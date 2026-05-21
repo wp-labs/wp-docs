@@ -47,7 +47,7 @@
             const path_to_root = "";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "searchindex-7e48997c.js";
+            window.path_to_searchindex_js = "searchindex-34b9bcaf.js";
         </script>
         <!-- Start loading toc.js asap -->
         <script src="toc-6562a10b.js"></script>
@@ -1953,9 +1953,7 @@ params = { base = "./out/sink", file = "safe.dat" }
 <pre><code class="language-toml">version = "1.0"
 
 [generator]
-mode = "sample"          # 生成模式：rule | sample
 count = 1000             # 生成总条数（可选）
-duration_secs = 60       # 生成持续时间（秒，可选，与 count 二选一）
 speed = 1000             # 恒定速率（行/秒），0 为无限速
 parallel = 1             # 并行度
 rule_root = "./rules"    # 规则目录（mode=rule 时使用）
@@ -2078,7 +2076,6 @@ variance = 0.1
 <pre><code class="language-toml">version = "1.0"
 
 [generator]
-mode = "sample"
 count = 10000
 speed = 5000
 parallel = 2
@@ -2096,10 +2093,7 @@ file_path = "./logs"
 <pre><code class="language-toml">version = "1.0"
 
 [generator]
-mode = "rule"
-duration_secs = 600      # 运行 10 分钟
 parallel = 4
-rule_root = "./rules"
 
 [generator.speed_profile]
 type = "ramp"
@@ -2120,8 +2114,6 @@ file_path = "./logs"
 <pre><code class="language-toml">version = "1.0"
 
 [generator]
-mode = "sample"
-duration_secs = 3600     # 运行 1 小时
 parallel = 8
 
 [generator.speed_profile]

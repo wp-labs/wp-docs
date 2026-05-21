@@ -10,9 +10,7 @@ wpgen 是数据生成工具，用于按照规则或样本生成测试数据。
 version = "1.0"
 
 [generator]
-mode = "sample"          # 生成模式：rule | sample
 count = 1000             # 生成总条数（可选）
-duration_secs = 60       # 生成持续时间（秒，可选，与 count 二选一）
 speed = 1000             # 恒定速率（行/秒），0 为无限速
 parallel = 1             # 并行度
 rule_root = "./rules"    # 规则目录（mode=rule 时使用）
@@ -176,7 +174,6 @@ variance = 0.1
 version = "1.0"
 
 [generator]
-mode = "sample"
 count = 10000
 speed = 5000
 parallel = 2
@@ -197,10 +194,7 @@ file_path = "./logs"
 version = "1.0"
 
 [generator]
-mode = "rule"
-duration_secs = 600      # 运行 10 分钟
 parallel = 4
-rule_root = "./rules"
 
 [generator.speed_profile]
 type = "ramp"
@@ -224,8 +218,6 @@ file_path = "./logs"
 version = "1.0"
 
 [generator]
-mode = "sample"
-duration_secs = 3600     # 运行 1 小时
 parallel = 8
 
 [generator.speed_profile]

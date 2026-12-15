@@ -46,10 +46,10 @@
             const path_to_root = "../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../toc-6562a10b.js"></script>
+        <script src="../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -385,7 +385,7 @@
 <p>WarpParse 的 sink 路由分为两类：</p>
 <ul>
 <li><code>business.d/</code>：面向具体业务场景的输出</li>
-<li><code>infra.d/</code>：系统级输出，例如 <code>default</code>、<code>miss</code>、<code>residue</code>、<code>error</code>、<code>monitor</code></li>
+<li><code>infra.d/</code>：系统级输出，例如 <code>default</code>、<code>miss</code>、<code>residue</code>、<code>error</code>、<code>monitor</code>（<code>intercept</code> 基础组已从运行时移除）</li>
 </ul>
 <p>这里的关键思路是：</p>
 <ul>
@@ -395,7 +395,7 @@
 </ul>
 <p>其中：</p>
 <ul>
-<li><code>filter</code> 是拦截条件，命中后不写该 sink，而是进入 <code>intercept</code></li>
+<li><code>filter</code> 是该 sink 的投递条件：读取表达式文件，求值结果等于 <code>filter_expect</code>（默认 <code>true</code>）才写入；不相等则跳过该 sink，不转发到 <code>intercept</code></li>
 <li><code>expect</code> 用于做比例或范围校验，帮助发现规则漂移、路由异常或输出丢失</li>
 </ul>
 <h2 id="高吞吐设计落点"><a class="header" href="#高吞吐设计落点">高吞吐设计落点</a></h2>

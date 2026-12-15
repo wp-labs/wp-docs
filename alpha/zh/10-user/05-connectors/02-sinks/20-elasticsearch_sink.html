@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -191,7 +191,7 @@
                         <h1 id="elasticsearch-sink"><a class="header" href="#elasticsearch-sink">Elasticsearch Sink</a></h1>
 <p>Elasticsearch sink 用于将解析后的记录批量写入 Elasticsearch 索引，适合检索、聚合与可视化场景。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
-<p>推荐使用仓库自带模板（位于 <code>connectors/sink.d/90-elasticsearch.toml</code>）：</p>
+<p>内置连接器 id 是 <code>elasticsearch_sink</code>。初始化时按 id 排序生成 <code>connectors/sink.d/{nn}-elasticsearch_sink.toml</code>。</p>
 <pre><code class="language-toml">[[connectors]]
 id = "elasticsearch_sink"
 type = "elasticsearch"
@@ -199,24 +199,24 @@ allow_override = [
   "protocol",
   "host",
   "port",
+  "index",
   "username",
   "password",
-  "index",
   "timeout_secs",
+  "timeout",
   "max_retries",
-  "batch_size"
+  "retries"
 ]
 
 [connectors.params]
 protocol = "http"
 host = "localhost"
-port = "9200"
-username = "${SEC_USERNAME}"
-password = "${SEC_PASSWORD}"
-index = "wp_nginx"
-timeout_secs = 30
+port = 9200
+index = "wp_logs"
+username = "elastic"
+password = ""
+timeout_secs = 60
 max_retries = 3
-batch_size = 100_0000
 </code></pre>
 <h2 id="可用参数"><a class="header" href="#可用参数">可用参数</a></h2>
 <div class="table-wrapper">
@@ -227,13 +227,12 @@ batch_size = 100_0000
 <tbody>
 <tr><td><code>protocol</code></td><td>string</td><td>协议（<code>http</code> 或 <code>https</code>，默认 <code>http</code>）</td></tr>
 <tr><td><code>host</code></td><td>string</td><td>Elasticsearch 主机地址（必填）</td></tr>
-<tr><td><code>port</code></td><td>string/int</td><td>Elasticsearch 端口（默认 <code>9200</code>）</td></tr>
-<tr><td><code>username</code></td><td>string</td><td>用户名（可选）</td></tr>
-<tr><td><code>password</code></td><td>string</td><td>密码（可选）</td></tr>
-<tr><td><code>index</code></td><td>string</td><td>目标索引名称（必填）</td></tr>
-<tr><td><code>timeout_secs</code></td><td>int</td><td>单次请求超时秒数（默认 <code>30</code>）</td></tr>
-<tr><td><code>max_retries</code></td><td>int</td><td>写入失败重试次数（默认 <code>3</code>）</td></tr>
-<tr><td><code>batch_size</code></td><td>int</td><td>批量写入大小（默认 <code>1000000</code>）</td></tr>
+<tr><td><code>port</code></td><td>int</td><td>Elasticsearch 端口（默认 <code>9200</code>，范围 1–65535）。必须是整数，不能写成字符串</td></tr>
+<tr><td><code>username</code></td><td>string</td><td>用户名（必填，不能为空；工厂默认 <code>elastic</code>）</td></tr>
+<tr><td><code>password</code></td><td>string</td><td>密码（可选，默认空字符串）</td></tr>
+<tr><td><code>index</code></td><td>string</td><td>目标索引名称（必填，工厂默认 <code>wp_logs</code>）</td></tr>
+<tr><td><code>timeout_secs</code></td><td>int</td><td>单次请求超时秒数（默认 <code>60</code>，必须大于 0）。别名 <code>timeout</code>；工厂默认已写入主键，只改别名不会覆盖它</td></tr>
+<tr><td><code>max_retries</code></td><td>int</td><td>写入失败重试次数（默认 <code>3</code>）。别名 <code>retries</code>，同样先读主键</td></tr>
 </tbody>
 </table>
 </div>
@@ -254,13 +253,12 @@ connect = "elasticsearch_sink"
 [sink_group.sinks.params]
 protocol = "http"
 host = "localhost"
-port = "9200"
-username = "${SEC_USERNAME}"
+port = 9200
+username = "elastic"
 password = "${SEC_PASSWORD}"
 index = "wp_nginx"
-timeout_secs = 30
+timeout_secs = 60
 max_retries = 3
-batch_size = 100_0000
 </code></pre>
 <h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
 <ul>
@@ -274,11 +272,11 @@ batch_size = 100_0000
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/20-arrow_ipc_sink.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/21-clickhouse.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/21-arrow_file_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/24-dmdb_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -288,11 +286,11 @@ batch_size = 100_0000
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/20-arrow_ipc_sink.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/21-clickhouse.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/21-arrow_file_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/24-dmdb_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

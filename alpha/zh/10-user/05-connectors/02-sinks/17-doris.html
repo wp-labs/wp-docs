@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -191,37 +191,34 @@
                         <h1 id="doris-sink"><a class="header" href="#doris-sink">Doris Sink</a></h1>
 <p>Doris sink 用于通过 Stream Load API 将数据批量写入 Apache Doris，适合日志类、明细类数据的高吞吐落库场景。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
-<p>推荐使用仓库自带模板（位于 <code>connectors/sink.d/60-doris.toml</code>）：</p>
+<p>工厂定义（<code>wp-connectors</code> <code>DorisSinkFactory</code>）：</p>
 <pre><code class="language-toml">[[connectors]]
 id = "doris_sink"
 type = "doris"
 allow_override = [
   "endpoint",
-  "user",
-  "password",
   "database",
   "table",
+  "user",
+  "password",
   "timeout_secs",
+  "timeout",
   "max_retries",
+  "retries",
   "headers",
-  "batch_size"
+  "protocol"
 ]
 
 [connectors.params]
 endpoint = "http://localhost:8040"
+database = "wp_data"
+table = "wp_events"
 user = "root"
 password = ""
-database = "test_db"
-table = "events_parsed"
-timeout_secs = 30
+timeout_secs = 60
 max_retries = 3
-batch_size = 100_0000
-
-[connectors.params.headers]
-strip_outer_array = "false"
-max_filter_ratio = "0.1"
-strict_mode = "false"
 </code></pre>
+<p><code>timeout</code>、<code>retries</code> 分别是 <code>timeout_secs</code>、<code>max_retries</code> 的别名，解析时先读主键。工厂默认参数里已经有主键，只写别名不会盖掉默认超时或重试。没有 <code>batch_size</code>。<code>protocol = "arrow"</code> 时把记录编码成 Arrow IPC 再 Stream Load；省略或其他值走 JSON Lines。</p>
 <h2 id="可用参数"><a class="header" href="#可用参数">可用参数</a></h2>
 <div class="table-wrapper">
 <table>
@@ -234,10 +231,10 @@ strict_mode = "false"
 <tr><td><code>password</code></td><td>string</td><td>Doris 密码（可选）</td></tr>
 <tr><td><code>database</code></td><td>string</td><td>目标数据库（必填）</td></tr>
 <tr><td><code>table</code></td><td>string</td><td>目标表名（必填）。支持从解析结果中获取表名，例如 <code>wp_nginx_#{referer}</code></td></tr>
-<tr><td><code>timeout_secs</code></td><td>int</td><td>单次请求超时秒数（默认 <code>30</code>）</td></tr>
-<tr><td><code>max_retries</code></td><td>int</td><td>写入失败重试次数（默认 <code>3</code>）</td></tr>
-<tr><td><code>batch_size</code></td><td>int</td><td>批量写入大小（默认 <code>1000000</code>）</td></tr>
-<tr><td><code>headers</code></td><td>table</td><td>Stream Load 自定义 Header（可选），如 <code>columns</code>、<code>strict_mode</code>、<code>max_filter_ratio</code></td></tr>
+<tr><td><code>timeout_secs</code></td><td>int</td><td>单次请求超时秒数（默认 <code>60</code>，必须大于 0）。别名 <code>timeout</code></td></tr>
+<tr><td><code>max_retries</code></td><td>int</td><td>写入失败重试次数（默认 <code>3</code>，须 <code>&gt;= -1</code>）。别名 <code>retries</code></td></tr>
+<tr><td><code>headers</code></td><td>table</td><td>Stream Load 自定义 Header（可选），值为字符串，如 <code>columns</code>、<code>strict_mode</code>、<code>max_filter_ratio</code></td></tr>
+<tr><td><code>protocol</code></td><td>string</td><td><code>arrow</code> 走 Arrow Stream Load；省略则为文本 JSON Lines</td></tr>
 </tbody>
 </table>
 </div>
@@ -261,9 +258,8 @@ database = "test_db"
 table = "wp_nginx"
 user = "root"
 password = ""
-timeout_secs = 30
+timeout_secs = 60
 max_retries = 1
-batch_size = 10_0000
 </code></pre>
 <h3 id="指定-stream-load-列映射"><a class="header" href="#指定-stream-load-列映射">指定 Stream Load 列映射</a></h3>
 <pre><code class="language-toml">[sink_group.sinks.params.headers]
@@ -280,9 +276,8 @@ database = "test_db"
 table = "wp_nginx_#{referer}"
 user = "root"
 password = ""
-timeout_secs = 30
+timeout_secs = 60
 max_retries = 3
-batch_size = 10_0000
 </code></pre>
 <p>如果输入记录中 <code>referer = "bucket_0001"</code>，最终会写入：</p>
 <pre><code class="language-text">test_db.wp_nginx_bucket_0001
@@ -302,9 +297,9 @@ day = "20260528"
 <li>一个 <code>_stream_load</code> 请求只能写入一张 Doris 表。</li>
 <li>当一个批次中出现多个最终表名时，Doris sink 会先按最终表名分组，再对每张表分别发起一次 Stream Load 请求。</li>
 <li>同一个批次内，目标表相同的记录会合并到同一个请求中。</li>
-<li>动态表占位符字段只用于计算表名，不会写入 Doris JSON payload。</li>
+<li>动态表占位符字段仍会写入 JSON payload，目标表需要能接受这些列。</li>
 </ul>
-<p>例如 <code>table = "wp_nginx_#{referer}"</code> 时，<code>referer</code> 字段会被用于生成表名，但不会作为普通列写入 Doris。因此目标表通常不需要包含 <code>referer</code> 列。</p>
+<p>例如 <code>table = "wp_nginx_#{referer}"</code> 时，<code>referer</code> 既参与表名，也会作为普通列出现在 JSON 行里。</p>
 <h4 id="动态表字段要求"><a class="header" href="#动态表字段要求">动态表字段要求</a></h4>
 <ul>
 <li>占位符字段必须存在。</li>
@@ -330,11 +325,11 @@ wp_nginx_bucket_0002
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/16-victorialogs.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/23-postgresql_sink.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/18-kafka_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/21-clickhouse.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -344,11 +339,11 @@ wp_nginx_bucket_0002
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/16-victorialogs.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/23-postgresql_sink.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/18-kafka_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/21-clickhouse.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

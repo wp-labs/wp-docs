@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -191,17 +191,24 @@
                         <h1 id="kafka-sink"><a class="header" href="#kafka-sink">Kafka Sink</a></h1>
 <p>Kafka sink 用于将数据输出到 Apache Kafka。启动时会尝试创建目标 topic（使用 <code>num_partitions</code>/<code>replication</code> 作为分区与副本配置）。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
-<p>推荐使用仓库自带模板（位于 <code>connectors/sink.d/30-kafka.toml</code>）：</p>
+<p>内置连接器 id 是 <code>kafka_sink</code>。初始化时按 id 排序生成 <code>connectors/sink.d/{nn}-kafka_sink.toml</code>。</p>
 <pre><code class="language-toml">[[connectors]]
 id = "kafka_sink"
 type = "kafka"
-allow_override = ["topic", "config", "num_partitions", "replication", "brokers"]
+allow_override = [
+  "brokers", "topic", "fmt", "protocol",
+  "num_partitions", "replication", "config",
+  "data_format", "tag"
+]
 
 [connectors.params]
 brokers = "localhost:9092"
-topic = "wparse_output"
+topic = "wp_events"
+fmt = "json"
+protocol = "text"
 num_partitions = 1
 replication = 1
+data_format = "arrow_ipc"
 # config = ["compression.type=snappy", "acks=all"]
 </code></pre>
 <h2 id="可用参数"><a class="header" href="#可用参数">可用参数</a></h2>
@@ -211,11 +218,15 @@ replication = 1
 <tr><th>参数</th><th>类型</th><th>说明</th></tr>
 </thead>
 <tbody>
-<tr><td><code>brokers</code></td><td>string</td><td>Kafka bootstrap servers（逗号分隔，必填）</td></tr>
-<tr><td><code>topic</code></td><td>string</td><td>目标 topic（必填）</td></tr>
+<tr><td><code>brokers</code></td><td>string</td><td>Kafka bootstrap servers（逗号分隔，必填）。默认 <code>localhost:9092</code></td></tr>
+<tr><td><code>topic</code></td><td>string</td><td>目标 topic（必填）。默认 <code>wp_events</code></td></tr>
+<tr><td><code>fmt</code></td><td>string</td><td>文本协议下的输出格式：<code>json</code>、<code>csv</code>、<code>show</code>、<code>kv</code>、<code>raw</code>、<code>proto</code>、<code>proto-text</code>。默认 <code>json</code></td></tr>
+<tr><td><code>protocol</code></td><td>string</td><td><code>arrow</code> 时按 Arrow 发送；其他值或省略为文本。默认 <code>text</code></td></tr>
+<tr><td><code>data_format</code></td><td>string</td><td>仅 <code>protocol = "arrow"</code> 时生效：<code>arrow_ipc</code>（默认）或 <code>arrow_framed</code></td></tr>
+<tr><td><code>tag</code></td><td>string</td><td><code>arrow_framed</code> 的帧标签，默认空字符串</td></tr>
 <tr><td><code>num_partitions</code></td><td>int</td><td>自动创建 topic 的分区数（默认 1）</td></tr>
 <tr><td><code>replication</code></td><td>int</td><td>自动创建 topic 的副本数（默认 1）</td></tr>
-<tr><td><code>config</code></td><td>string/array</td><td>生产者配置列表，<code>key=value</code> 形式（可选）</td></tr>
+<tr><td><code>config</code></td><td>string/array</td><td>生产者配置，<code>key=value</code>，键使用 librdkafka 点号形式。值在第一个 <code>=</code> 处截断</td></tr>
 </tbody>
 </table>
 </div>
@@ -250,9 +261,18 @@ config = [
   "linger.ms=5"
 ]
 </code></pre>
+<h3 id="arrow"><a class="header" href="#arrow">Arrow</a></h3>
+<pre><code class="language-toml">[sink_group.sinks.params]
+topic = "wp_events"
+protocol = "arrow"
+data_format = "arrow_framed"
+tag = "events"
+</code></pre>
+<p><code>data_format</code> 默认 <code>arrow_ipc</code>。只有 <code>protocol = "arrow"</code> 时才会按它编码。</p>
 <h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
 <ul>
-<li><code>config</code> 参数会透传给 Kafka producer（rdkafka），格式必须是 <code>key=value</code> 字符串。</li>
+<li><code>config</code> 传给 Kafka producer（rdkafka），条目写成 <code>key=value</code>，键使用点号（如 <code>compression.type</code>、<code>linger.ms</code>）。Sink 用 <code>split('=')</code>，只保留第一个 <code>=</code> 之后的那一段；值里再出现 <code>=</code> 会被截掉。Source 用 <code>split_once('=')</code>，等号右侧整段都保留。</li>
+<li><code>protocol = "arrow"</code> 时忽略 <code>fmt</code>，按 <code>data_format</code> 发送 Arrow IPC；<code>arrow_framed</code> 会带上 <code>tag</code>。</li>
 <li>若集群禁用自动建 topic，请提前在 Kafka 中创建目标 topic。</li>
 <li>完整示例可参考 <code>wp-examples/extensions/kafka/README.md</code>。</li>
 </ul>
@@ -261,11 +281,11 @@ config = [
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/17-doris.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/29-udp_sink.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/19-mysql_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/22-http.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -275,11 +295,11 @@ config = [
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/17-doris.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/29-udp_sink.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/19-mysql_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/22-http.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

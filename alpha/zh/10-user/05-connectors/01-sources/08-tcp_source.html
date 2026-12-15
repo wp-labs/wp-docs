@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -196,24 +196,28 @@
 <ul>
 <li><code>line</code>：按换行符分帧；行末的 CR/空格/Tab 会被去除</li>
 <li><code>len</code>：长度前缀（RFC 6587 octet-counting）：<code>&lt;len&gt;&lt;SP&gt;&lt;payload&gt;</code></li>
-<li><code>auto</code>（默认）：自动选择；默认优先 <code>len</code>，当 <code>prefer_newline=true</code> 时优先按行</li>
+<li><code>auto</code>（默认）：先尝试长度前缀，取不到再按行</li>
 </ul>
 </li>
 </ul>
 <h2 id="连接器定义sourced"><a class="header" href="#连接器定义sourced">连接器定义（source.d）</a></h2>
-<pre><code class="language-toml"># connectors/source.d/12-tcp.toml
+<pre><code class="language-toml"># 生成文件名：connectors/source.d/{nn}-tcp_src.toml
 [[connectors]]
 id = "tcp_src"
 type = "tcp"
 # 允许覆写的键，兼容 syslog 的常见命名
-allow_override = ["addr", "port", "framing", "tcp_recv_bytes", "instances"]
+allow_override = [
+  "addr", "port", "framing", "tcp_recv_bytes", "instances",
+  "data_format", "tls", "compression", "encryption"
+]
 
 [connectors.params]
 addr = "0.0.0.0"
 port = 9000
 framing = "auto"          # auto|line|len
-tcp_recv_bytes = 256000   # 256KB
-# instances = 1             # 可选：多实例并行，默认 1，最大 16
+tcp_recv_bytes = 256000
+instances = 1             # 1..=16
+data_format = "ndjson"    # ndjson | arrow_ipc | arrow_framed
 </code></pre>
 <h2 id="源配置wpsrctoml"><a class="header" href="#源配置wpsrctoml">源配置（wpsrc.toml）</a></h2>
 <pre><code class="language-toml">[[sources]]
@@ -222,10 +226,11 @@ connect = "tcp_src"
 enable = true
 tags = ["source:tcp", "type:raw"]
 
-[[sources.params]]
+[sources.params]
 port = 19000
 framing = "auto"
 instances = 2
+data_format = "ndjson"
 </code></pre>
 <h2 id="分帧模式详解"><a class="header" href="#分帧模式详解">分帧模式详解</a></h2>
 <h3 id="line换行"><a class="header" href="#line换行">line（换行）</a></h3>
@@ -241,35 +246,46 @@ instances = 2
 </ul>
 <h3 id="auto自动"><a class="header" href="#auto自动">auto（自动）</a></h3>
 <ul>
-<li>默认优先尝试 <code>len</code>，若解析失败则回退按行</li>
-<li>若已检测到“长度前缀进行中“（读到 <code>&lt;digits&gt;&lt;SP&gt;</code> 但 payload 未到齐），会继续等待，而不会回退按行，避免误切分</li>
+<li>先尝试长度前缀，取不到再按行</li>
+<li>若已检测到“长度前缀进行中”（读到 <code>&lt;digits&gt;&lt;SP&gt;</code> 但 payload 未到齐），会继续等待，而不会回退按行，避免误切分</li>
 </ul>
-<h2 id="与-tcp-sink-联动回环链路"><a class="header" href="#与-tcp-sink-联动回环链路">与 TCP Sink 联动（回环链路）</a></h2>
-<p>为了便于端到端联调，本项目提供了通用 TCP Sink（kind=<code>tcp</code>）：</p>
-<ul>
-<li>sink connectors：<code>connectors/sink.d/12-tcp.toml</code></li>
-<li>sink 参数：<code>addr</code>/<code>port</code>/<code>framing(line|len)</code></li>
-<li>示例：<code>wpgen</code> 输出到 <code>tcp_sink</code>，<code>wparse</code> 以 <code>tcp_src</code> 监听同端口，实现本机回环</li>
-</ul>
-<h3 id="示例-wpgenconfwpgentoml"><a class="header" href="#示例-wpgenconfwpgentoml">示例 wpgen（conf/wpgen.toml）</a></h3>
-<pre><code class="language-toml">[generator]
-mode = "sample"
-count = 10000
+<h2 id="data_format"><a class="header" href="#data_format">data_format</a></h2>
+<p><code>data_format</code> 决定收到的字节如何解码，取值 <code>ndjson</code>（默认）、<code>arrow_ipc</code>、<code>arrow_framed</code>。未知值会在校验阶段失败。它不改变分帧方式：分帧仍由 <code>framing</code> 决定。</p>
+<h2 id="tls压缩与加密"><a class="header" href="#tls压缩与加密">TLS、压缩与加密</a></h2>
+<p>这三项是对象，写在连接器参数里。<code>tls.enabled</code> 不是 <code>true</code> 时不启用 TLS。Source 作为服务端时，<code>cert</code> 与 <code>key</code> 必须成对出现；<code>ca</code> 可选，用于校验客户端证书。</p>
+<pre><code class="language-toml">[sources.params.tls]
+enabled = true
+cert = "/path/server.crt"
+key = "/path/server.key"
+# ca = "/path/client-ca.crt"
 
-[output]
+[sources.params.compression]
+enabled = true
+algo = "zstd"    # gzip | zstd，默认 zstd
+level = 3
+
+[sources.params.encryption]
+enabled = true
+algo = "aes-256-gcm"   # aes-256-gcm | sm4-gcm
+key = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+</code></pre>
+<p>压缩在加密之前编码，接收端按同一组参数解码。<code>encryption.key</code> 为 hex。</p>
+<h2 id="与-tcp-sink-联动"><a class="header" href="#与-tcp-sink-联动">与 TCP Sink 联动</a></h2>
+<p>对端使用内置 <code>tcp_sink</code>（kind=<code>tcp</code>）。两边的 <code>framing</code> 需要一致；启用 TLS 或压缩/加密时，两端参数也要一致。</p>
+<pre><code class="language-toml">version = "2.0"
+
+[sink_group]
+name = "/sink/tcp_out"
+
+[[sink_group.sinks]]
+name = "tcp_out"
 connect = "tcp_sink"
 
-[output.params]
+[sink_group.sinks.params]
 addr = "127.0.0.1"
 port = 19000
-framing = "line"  # 或 "len"
+framing = "line"
 </code></pre>
-<h2 id="完整用例usecasecoretcp_roundtrip"><a class="header" href="#完整用例usecasecoretcp_roundtrip">完整用例（usecase/core/tcp_roundtrip）</a></h2>
-<p>目录：<code>usecase/core/tcp_roundtrip</code></p>
-<ul>
-<li>启动：<code>./case_verify.sh</code></li>
-<li>步骤：启动 wparse（tcp 源）→ wpgen 推送（tcp sink）→ 校验文件输出</li>
-</ul>
 <h2 id="常见问题faq"><a class="header" href="#常见问题faq">常见问题（FAQ）</a></h2>
 <ul>
 <li>问：文本以“数字+空格“开头会不会被误判为长度前缀？
@@ -299,7 +315,7 @@ framing = "line"  # 或 "len"
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/05-connectors/01-sources/05-http_source.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/05-connectors/01-sources/07-postgres_source.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -313,7 +329,7 @@ framing = "line"  # 或 "len"
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/05-connectors/01-sources/05-http_source.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/05-connectors/01-sources/07-postgres_source.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

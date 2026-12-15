@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>extract_main_word PipeFun - Warp Parse Documentation [ALPHA]</title>
+        <title>extract_main_word PipeFun Guide - Warp Parse Documentation [ALPHA]</title>
 
 
         <!-- Custom HTML head -->
@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-b2bd10d1.js";
+            window.path_to_searchindex_js = "../../../searchindex-efa3fb22.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-8c420458.js"></script>
+        <script src="../../../toc-13a3f7af.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,201 +188,201 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="extract_main_word-pipefun-使用指南"><a class="header" href="#extract_main_word-pipefun-使用指南">extract_main_word PipeFun 使用指南</a></h1>
-<h2 id="概述"><a class="header" href="#概述">概述</a></h2>
-<p><code>extract_main_word</code> 是一个基于 jieba-rs 中文分词的 PipeFun，用于从文本中提取第一个主要词（核心词）。它支持中英文混合文本，并针对日志分析场景进行了优化。</p>
-<h2 id="功能特性"><a class="header" href="#功能特性">功能特性</a></h2>
-<h3 id="1-智能分词"><a class="header" href="#1-智能分词">1. 智能分词</a></h3>
-<p>使用 jieba-rs 对中英文文本统一分词，无需区分语言：</p>
+                        <h1 id="extract_main_word-pipefun-guide"><a class="header" href="#extract_main_word-pipefun-guide">extract_main_word PipeFun Guide</a></h1>
+<h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
+<p><code>extract_main_word</code> is a PipeFun built on jieba-rs Chinese segmentation. It extracts the first main word (head term) from text. It supports mixed Chinese–English text and is tuned for log analysis.</p>
+<h2 id="features"><a class="header" href="#features">Features</a></h2>
+<h3 id="1-smart-segmentation"><a class="header" href="#1-smart-segmentation">1. Smart segmentation</a></h3>
+<p>Uses jieba-rs to segment Chinese and English uniformly—no separate language handling:</p>
 <pre><code class="language-oml">name: extract_word_example
 ---
 main_word = pipe read(message) | extract_main_word ;
 </code></pre>
-<h3 id="2-词性标注筛选"><a class="header" href="#2-词性标注筛选">2. 词性标注筛选</a></h3>
-<p>基于词性（POS）标注筛选核心词，优先返回：</p>
+<h3 id="2-pos-based-filtering"><a class="header" href="#2-pos-based-filtering">2. POS-based filtering</a></h3>
+<p>Filters head terms using part-of-speech (POS) tags, preferring:</p>
 <ul>
-<li><strong>名词类</strong>：n（普通名词）、nr（人名）、ns（地名）、nt（机构名）、nz（专名）、ng（名词性语素）</li>
-<li><strong>动词类</strong>：v（动词）、vn（名动词）、vd（副动词）</li>
-<li><strong>形容词类</strong>：a（形容词）、ad（副形词）、an（名形词）</li>
-<li><strong>其他</strong>：eng（英文）、m（数词）、x（字符串/代码）</li>
+<li><strong>Nouns</strong>: n (common noun), nr (person name), ns (place name), nt (organization), nz (proper noun), ng (nominal morpheme)</li>
+<li><strong>Verbs</strong>: v (verb), vn (verbal noun), vd (adverbial verb)</li>
+<li><strong>Adjectives</strong>: a (adjective), ad (adverbial adjective), an (nominal adjective)</li>
+<li><strong>Other</strong>: eng (English), m (numeral), x (string/code)</li>
 </ul>
-<h3 id="3-停用词过滤"><a class="header" href="#3-停用词过滤">3. 停用词过滤</a></h3>
-<p>自动过滤常见停用词：</p>
+<h3 id="3-stopword-filtering"><a class="header" href="#3-stopword-filtering">3. Stopword filtering</a></h3>
+<p>Automatically filters common stopwords:</p>
 <ul>
-<li><strong>中文停用词</strong>：的、了、在、是、我、有、和、就、不、都、一、上、也、很、到、说、要、去、你、会、着、没有、看、好、自己、这</li>
-<li><strong>英文停用词</strong>：the、a、an、is、are、was、were、be、been、being、of、at、in、to、for、and、or、but</li>
+<li><strong>Chinese</strong>: 的、了、在、是、我、有、和、就、不、都、一、上、也、很、到、说、要、去、你、会、着、没有、看、好、自己、这</li>
+<li><strong>English</strong>: the, a, an, is, are, was, were, be, been, being, of, at, in, to, for, and, or, but</li>
 </ul>
-<h3 id="4-日志领域词优先"><a class="header" href="#4-日志领域词优先">4. 日志领域词优先</a></h3>
-<p>优先识别并返回日志领域关键词（最高优先级）：</p>
+<h3 id="4-log-domain-keywords-first"><a class="header" href="#4-log-domain-keywords-first">4. Log-domain keywords first</a></h3>
+<p>Prioritizes log-domain keywords (highest priority):</p>
 <ul>
-<li><strong>日志级别</strong>：error、warn、info、debug、fatal、trace</li>
-<li><strong>系统相关</strong>：exception、failure、timeout、connection、database、server、client、request、response、login、logout、auth、authentication、permission、access</li>
-<li><strong>网络相关</strong>：http、https、tcp、udp、ip、port、socket</li>
-<li><strong>安全相关</strong>：attack、virus、malware、threat、alert、blocked、denied</li>
+<li><strong>Log levels</strong>: error, warn, info, debug, fatal, trace</li>
+<li><strong>System</strong>: exception, failure, timeout, connection, database, server, client, request, response, login, logout, auth, authentication, permission, access</li>
+<li><strong>Network</strong>: http, https, tcp, udp, ip, port, socket</li>
+<li><strong>Security</strong>: attack, virus, malware, threat, alert, blocked, denied</li>
 </ul>
-<h2 id="使用示例"><a class="header" href="#使用示例">使用示例</a></h2>
-<h3 id="示例-1英文文本"><a class="header" href="#示例-1英文文本">示例 1：英文文本</a></h3>
+<h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
+<h3 id="example-1-english-text"><a class="header" href="#example-1-english-text">Example 1: English text</a></h3>
 <pre><code class="language-oml">name: english_example
 ---
-# 输入: "hello world test"
+# Input: "hello world test"
 main_word = pipe read(message) | extract_main_word ;
-# 输出: "hello"
+# Output: "hello"
 </code></pre>
-<h3 id="示例-2中文文本"><a class="header" href="#示例-2中文文本">示例 2：中文文本</a></h3>
+<h3 id="example-2-chinese-text"><a class="header" href="#example-2-chinese-text">Example 2: Chinese text</a></h3>
 <pre><code class="language-oml">name: chinese_example
 ---
-# 输入: "中文分词测试"
+# Input: "中文分词测试"
 main_word = pipe read(message) | extract_main_word ;
-# 输出: "中文" (名词)
+# Output: "中文" (noun)
 
-# 输入: "我们中出了一个叛徒"
+# Input: "我们中出了一个叛徒"
 main_word = pipe read(message) | extract_main_word ;
-# 输出: "出" (动词)
+# Output: "出" (verb)
 </code></pre>
-<h3 id="示例-3日志分析领域词优先"><a class="header" href="#示例-3日志分析领域词优先">示例 3：日志分析（领域词优先）</a></h3>
+<h3 id="example-3-log-analysis-domain-keywords-first"><a class="header" href="#example-3-log-analysis-domain-keywords-first">Example 3: Log analysis (domain keywords first)</a></h3>
 <pre><code class="language-oml">name: log_analysis
 ---
-# 输入: "error: connection timeout"
+# Input: "error: connection timeout"
 keyword = pipe read(log_message) | extract_main_word ;
-# 输出: "error" (领域关键词，优先级最高)
+# Output: "error" (domain keyword, highest priority)
 
-# 输入: "database connection failed"
+# Input: "database connection failed"
 keyword = pipe read(log_message) | extract_main_word ;
-# 输出: "database" (领域关键词)
+# Output: "database" (domain keyword)
 
-# 输入: "用户登录失败异常"
+# Input: "用户登录失败异常"
 keyword = pipe read(log_message) | extract_main_word ;
-# 输出: "用户" (名词)
+# Output: "用户" (noun)
 </code></pre>
-<h3 id="示例-4混合文本"><a class="header" href="#示例-4混合文本">示例 4：混合文本</a></h3>
+<h3 id="example-4-mixed-text"><a class="header" href="#example-4-mixed-text">Example 4: Mixed text</a></h3>
 <pre><code class="language-oml">name: mixed_text
 ---
-# 输入: "HTTP请求超时"
+# Input: "HTTP请求超时"
 keyword = pipe read(message) | extract_main_word ;
-# 输出: "HTTP" (英文 + 中文混合)
+# Output: "HTTP" (English + Chinese mix)
 </code></pre>
-<h3 id="示例-5链式处理"><a class="header" href="#示例-5链式处理">示例 5：链式处理</a></h3>
+<h3 id="example-5-chaining"><a class="header" href="#example-5-chaining">Example 5: Chaining</a></h3>
 <pre><code class="language-oml">name: pipe_chain
 ---
-# 从日志中提取主要词，转为小写
+# Extract main word from log, then lowercase
 keyword = pipe read(log) | extract_main_word | to_str ;
 
-# 提取主要词后进行条件判断
+# Branch on extracted main word
 is_error = match keyword {
     "error" =&gt; true,
     "exception" =&gt; true,
     _ =&gt; false
 };
 </code></pre>
-<h2 id="工作原理"><a class="header" href="#工作原理">工作原理</a></h2>
-<h3 id="处理流程"><a class="header" href="#处理流程">处理流程</a></h3>
-<pre><code>输入文本
+<h2 id="how-it-works"><a class="header" href="#how-it-works">How it works</a></h2>
+<h3 id="pipeline"><a class="header" href="#pipeline">Pipeline</a></h3>
+<pre><code>Input text
     ↓
-清洗文本（trim）
+Trim text
     ↓
-jieba 分词 + 词性标注
+jieba segmentation + POS tagging
     ↓
-规则筛选：
-  1. 领域关键词？→ 直接返回
-  2. 核心词性 + 非停用词？→ 返回
-  3. 回退：返回第一个非空词
+Rule selection:
+  1. Domain keyword? → return immediately
+  2. Core POS + not stopword? → return
+  3. Fallback: first non-empty token
     ↓
-输出结果
+Output
 </code></pre>
-<h3 id="规则优先级"><a class="header" href="#规则优先级">规则优先级</a></h3>
+<h3 id="rule-priority"><a class="header" href="#rule-priority">Rule priority</a></h3>
 <ol>
-<li><strong>最高优先级</strong>：日志领域关键词（LOG_DOMAIN）</li>
-<li><strong>中等优先级</strong>：核心词性（CORE_POS）+ 非停用词（!LOG_STOP）</li>
-<li><strong>回退策略</strong>：第一个非空分词结果</li>
+<li><strong>Highest</strong>: log-domain keywords (LOG_DOMAIN)</li>
+<li><strong>Medium</strong>: core POS (CORE_POS) + not stopword (!LOG_STOP)</li>
+<li><strong>Fallback</strong>: first non-empty token</li>
 </ol>
-<h2 id="性能优化"><a class="header" href="#性能优化">性能优化</a></h2>
-<h3 id="全局单例"><a class="header" href="#全局单例">全局单例</a></h3>
-<p>jieba 分词器使用 <code>lazy_static!</code> 实现全局单例，只初始化一次，提高性能：</p>
+<h2 id="performance"><a class="header" href="#performance">Performance</a></h2>
+<h3 id="global-singleton"><a class="header" href="#global-singleton">Global singleton</a></h3>
+<p>The jieba segmenter uses <code>lazy_static!</code> as a process-wide singleton, initialized once:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>lazy_static! {
     static ref JIEBA: Jieba = Jieba::new();
 }
 <span class="boring">}</span></code></pre>
-<h3 id="词典缓存"><a class="header" href="#词典缓存">词典缓存</a></h3>
-<p>jieba-rs 内部会缓存词典，多次调用分词不会重复加载。</p>
-<h2 id="边界情况处理"><a class="header" href="#边界情况处理">边界情况处理</a></h2>
+<h3 id="dictionary-cache"><a class="header" href="#dictionary-cache">Dictionary cache</a></h3>
+<p>jieba-rs caches dictionaries internally; repeated segmentation does not reload them.</p>
+<h2 id="edge-cases"><a class="header" href="#edge-cases">Edge cases</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>输入</th><th>输出</th><th>说明</th></tr>
+<tr><th>Input</th><th>Output</th><th>Notes</th></tr>
 </thead>
 <tbody>
-<tr><td>空字符串 <code>""</code></td><td><code>""</code></td><td>返回空字符串</td></tr>
-<tr><td>全空格 <code>"   "</code></td><td><code>""</code></td><td>trim 后为空</td></tr>
-<tr><td>全停用词 <code>"的是在了不"</code></td><td><code>"的"</code></td><td>回退到第一个词</td></tr>
-<tr><td>单个词 <code>"测试"</code></td><td><code>"测试"</code></td><td>直接返回</td></tr>
-<tr><td>英文大小写 <code>"Error Message"</code></td><td><code>"error"</code></td><td>识别领域词（不区分大小写）</td></tr>
+<tr><td>Empty string <code>""</code></td><td><code>""</code></td><td>Returns empty string</td></tr>
+<tr><td>All spaces <code>"   "</code></td><td><code>""</code></td><td>Empty after trim</td></tr>
+<tr><td>All stopwords <code>"的是在了不"</code></td><td><code>"的"</code></td><td>Falls back to first token</td></tr>
+<tr><td>Single token <code>"测试"</code></td><td><code>"测试"</code></td><td>Returned as-is</td></tr>
+<tr><td>English casing <code>"Error Message"</code></td><td><code>"error"</code></td><td>Domain word (case-insensitive)</td></tr>
 </tbody>
 </table>
 </div>
-<h2 id="扩展与定制"><a class="header" href="#扩展与定制">扩展与定制</a></h2>
-<h3 id="添加自定义领域词"><a class="header" href="#添加自定义领域词">添加自定义领域词</a></h3>
-<p>修改 <code>LOG_DOMAIN</code> 集合添加新的领域关键词：</p>
+<h2 id="customization"><a class="header" href="#customization">Customization</a></h2>
+<h3 id="add-domain-keywords"><a class="header" href="#add-domain-keywords">Add domain keywords</a></h3>
+<p>Extend the <code>LOG_DOMAIN</code> set:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>static ref LOG_DOMAIN: HashSet&lt;&amp;'static str&gt; = {
     let mut set = HashSet::new();
     set.insert("error");
-    set.insert("custom_keyword");  // 添加自定义词
+    set.insert("custom_keyword");  // custom keyword
     // ...
     set
 };
 <span class="boring">}</span></code></pre>
-<h3 id="调整停用词"><a class="header" href="#调整停用词">调整停用词</a></h3>
-<p>修改 <code>LOG_STOP</code> 集合添加或删除停用词：</p>
+<h3 id="adjust-stopwords"><a class="header" href="#adjust-stopwords">Adjust stopwords</a></h3>
+<p>Modify the <code>LOG_STOP</code> set:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>static ref LOG_STOP: HashSet&lt;&amp;'static str&gt; = {
     let mut set = HashSet::new();
     set.insert("的");
-    // set.insert("是");  // 注释掉不需要过滤的词
+    // set.insert("是");  // comment out words you do not want filtered
     // ...
     set
 };
 <span class="boring">}</span></code></pre>
-<h3 id="调整核心词性"><a class="header" href="#调整核心词性">调整核心词性</a></h3>
-<p>修改 <code>CORE_POS</code> 集合调整关注的词性：</p>
+<h3 id="adjust-core-pos-tags"><a class="header" href="#adjust-core-pos-tags">Adjust core POS tags</a></h3>
+<p>Modify the <code>CORE_POS</code> set:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>static ref CORE_POS: HashSet&lt;&amp;'static str&gt; = {
     let mut set = HashSet::new();
-    set.insert("n");   // 名词
-    set.insert("v");   // 动词
-    // 添加或删除词性标签
+    set.insert("n");   // noun
+    set.insert("v");   // verb
+    // add or remove POS tags
     set
 };
 <span class="boring">}</span></code></pre>
-<h2 id="与其他-pipefun-组合"><a class="header" href="#与其他-pipefun-组合">与其他 PipeFun 组合</a></h2>
-<h3 id="与-to_str-组合"><a class="header" href="#与-to_str-组合">与 to_str 组合</a></h3>
+<h2 id="combining-with-other-pipefun"><a class="header" href="#combining-with-other-pipefun">Combining with other PipeFun</a></h2>
+<h3 id="with-to_str"><a class="header" href="#with-to_str">With <code>to_str</code></a></h3>
 <pre><code class="language-oml">result = pipe read(text) | extract_main_word | to_str ;
 </code></pre>
-<h3 id="与-skip_empty-组合"><a class="header" href="#与-skip_empty-组合">与 skip_empty 组合</a></h3>
+<h3 id="with-skip_empty"><a class="header" href="#with-skip_empty">With <code>skip_empty</code></a></h3>
 <pre><code class="language-oml">result = pipe read(text) | extract_main_word | skip_empty ;
 </code></pre>
-<h3 id="与-base64_encode-组合"><a class="header" href="#与-base64_encode-组合">与 base64_encode 组合</a></h3>
+<h3 id="with-base64_encode"><a class="header" href="#with-base64_encode">With <code>base64_encode</code></a></h3>
 <pre><code class="language-oml">encoded = pipe read(text) | extract_main_word | base64_encode ;
 </code></pre>
-<h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
+<h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
 <ol>
-<li><strong>词性依赖</strong>：分词结果依赖 jieba-rs 的词性标注准确性</li>
-<li><strong>领域词更新</strong>：根据实际日志场景定期更新领域关键词列表</li>
-<li><strong>性能考虑</strong>：首次调用会初始化 jieba 词典，后续调用性能稳定</li>
-<li><strong>编码要求</strong>：输入必须是有效的 UTF-8 字符串</li>
+<li><strong>POS dependency</strong>: Results depend on jieba-rs POS accuracy.</li>
+<li><strong>Domain list</strong>: Refresh domain keywords for your log sources.</li>
+<li><strong>Performance</strong>: First call initializes the jieba dictionary; later calls are stable.</li>
+<li><strong>Encoding</strong>: Input must be valid UTF-8.</li>
 </ol>
-<h2 id="相关资源"><a class="header" href="#相关资源">相关资源</a></h2>
+<h2 id="related-links"><a class="header" href="#related-links">Related links</a></h2>
 <ul>
-<li><a href="./oml_pipefun_development_guide.html">OML PipeFun 开发指南</a></li>
-<li><a href="https://github.com/messense/jieba-rs">jieba-rs GitHub</a></li>
-<li><a href="https://docs.rs/jieba-rs">jieba-rs 文档</a></li>
+<li><a href="../index.html">OML PipeFun development guide</a></li>
+<li><a href="https://github.com/messense/jieba-rs">jieba-rs on GitHub</a></li>
+<li><a href="https://docs.rs/jieba-rs">jieba-rs docs</a></li>
 </ul>
 <hr>
-<p>更新时间：2026-01-31</p>
+<p>Last updated: 2026-01-31</p>
 
                     </main>
 

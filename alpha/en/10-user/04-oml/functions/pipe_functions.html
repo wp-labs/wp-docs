@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>OML 管道函数完整参考 - Warp Parse Documentation [ALPHA]</title>
+        <title>OML Pipe Functions - Warp Parse Documentation [ALPHA]</title>
 
 
         <!-- Custom HTML head -->
@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-b2bd10d1.js";
+            window.path_to_searchindex_js = "../../../searchindex-efa3fb22.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-8c420458.js"></script>
+        <script src="../../../toc-13a3f7af.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,99 +188,91 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="oml-管道函数完整参考"><a class="header" href="#oml-管道函数完整参考">OML 管道函数完整参考</a></h1>
-<p>本文档列出了 OML 支持的所有管道函数（PipeFun），包括详细说明、参数、示例和注意事项。</p>
-<h2 id="目录"><a class="header" href="#目录">目录</a></h2>
+                        <h1 id="oml-pipe-functions-reference"><a class="header" href="#oml-pipe-functions-reference">OML Pipe Functions Reference</a></h1>
+<p>This page lists every OML pipe function (PipeFun) with syntax, parameters, examples, and notes.</p>
+<h2 id="table-of-contents"><a class="header" href="#table-of-contents">Table of contents</a></h2>
 <ul>
-<li><a href="#编码与转义">编码与转义</a></li>
-<li><a href="#时间转换">时间转换</a></li>
-<li><a href="#数据提取与转换">数据提取与转换</a></li>
-<li><a href="#网络与路径">网络与路径</a></li>
-<li><a href="#nlp-文本处理">NLP 文本处理</a></li>
+<li><a href="#encoding-and-escaping">Encoding and escaping</a></li>
+<li><a href="#time-conversion">Time conversion</a></li>
+<li><a href="#data-extraction-and-conversion">Data extraction and conversion</a></li>
+<li><a href="#network-and-paths">Network and paths</a></li>
+<li><a href="#nlp-text-processing">NLP text processing</a></li>
 </ul>
 <hr>
-<h2 id="编码与转义"><a class="header" href="#编码与转义">编码与转义</a></h2>
+<h2 id="encoding-and-escaping"><a class="header" href="#encoding-and-escaping">Encoding and escaping</a></h2>
 <h3 id="base64_encode"><a class="header" href="#base64_encode">base64_encode</a></h3>
-<p>将字符串编码为 Base64 格式。</p>
-<p><strong>语法</strong></p>
+<p>Encodes a string as Base64.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(field) | base64_encode ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (字符串)
-<strong>输出类型</strong>: <code>chars</code> (Base64 编码字符串)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: <code>chars</code> (string)<br><strong>Output</strong>: <code>chars</code> (Base64 string)</p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_base64_encode
 ---
 password : chars = take() ;
 encoded_password = pipe read(password) | base64_encode ;
 
-# 输入: "hello123"
-# 输出: "aGVsbG8xMjM="
+# Input: "hello123"
+# Output: "aGVsbG8xMjM="
 </code></pre>
-<p><strong>实现位置</strong></p>
+<p><strong>Implementation</strong></p>
 <ul>
-<li>定义: <code>crates/wp-oml/src/language/syntax/functions/pipe/base64.rs</code></li>
-<li>实现: <code>crates/wp-oml/src/core/evaluator/transform/pipe/base64.rs</code></li>
+<li>Definition: <code>crates/wp-oml/src/language/syntax/functions/pipe/base64.rs</code></li>
+<li>Evaluator: <code>crates/wp-oml/src/core/evaluator/transform/pipe/base64.rs</code></li>
 </ul>
 <hr>
 <h3 id="base64_decode"><a class="header" href="#base64_decode">base64_decode</a></h3>
-<p>将 Base64 编码的字符串解码为指定编码的文本。</p>
-<p><strong>语法</strong></p>
-<pre><code class="language-oml"># 默认使用 UTF-8 编码
+<p>Decodes Base64 into text using a chosen encoding.</p>
+<p><strong>Syntax</strong></p>
+<pre><code class="language-oml"># Default UTF-8
 result = pipe read(field) | base64_decode() ;
 
-# 指定编码格式
+# Explicit encoding
 result = pipe read(field) | base64_decode(Gbk) ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (Base64 编码字符串)
-<strong>输出类型</strong>: <code>chars</code> (解码后的字符串)</p>
-<p><strong>参数</strong></p>
+<p><strong>Input</strong>: <code>chars</code> (Base64)<br><strong>Output</strong>: <code>chars</code> (decoded string)</p>
+<p><strong>Parameters</strong></p>
 <ul>
-<li><code>encoding</code> (可选) - 目标编码格式，支持：
+<li><code>encoding</code> (optional):
 <ul>
-<li><code>Utf8</code> (默认)</li>
-<li><code>Utf16le</code> - UTF-16 小端</li>
-<li><code>Utf16be</code> - UTF-16 大端</li>
-<li><code>Gbk</code> - GBK 编码</li>
-<li><code>Gb18030</code> - GB18030 编码</li>
-<li><code>Big5</code> - Big5 繁体中文</li>
-<li><code>ShiftJIS</code> - 日文编码</li>
-<li><code>EucJp</code> - 日文 EUC-JP</li>
-<li><code>EucKr</code> - 韩文 EUC-KR</li>
-<li><code>Latin1</code> - ISO-8859-1</li>
+<li><code>Utf8</code> (default)</li>
+<li><code>Utf16le</code> — UTF-16 little-endian</li>
+<li><code>Utf16be</code> — UTF-16 big-endian</li>
+<li><code>Gbk</code></li>
+<li><code>Gb18030</code></li>
+<li><code>Big5</code> — Traditional Chinese</li>
+<li><code>ShiftJIS</code> — Japanese</li>
+<li><code>EucJp</code> — Japanese EUC-JP</li>
+<li><code>EucKr</code> — Korean EUC-KR</li>
+<li><code>Latin1</code> — ISO-8859-1</li>
 </ul>
 </li>
 </ul>
-<p><strong>示例</strong></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_base64_decode
 ---
 encoded : chars = take() ;
 
-# UTF-8 解码
 decoded_utf8 = pipe read(encoded) | base64_decode() ;
-
-# GBK 解码
 decoded_gbk = pipe read(encoded) | base64_decode(Gbk) ;
-
-# UTF-16LE 解码
 decoded_utf16 = pipe read(encoded) | base64_decode(Utf16le) ;
 
-# 输入: "aGVsbG8xMjM="
-# 输出 (UTF-8): "hello123"
+# Input: "aGVsbG8xMjM="
+# Output (UTF-8): "hello123"
 </code></pre>
-<p><strong>注意事项</strong></p>
+<p><strong>Notes</strong></p>
 <ul>
-<li>如果输入不是有效的 Base64 字符串，返回原值</li>
-<li>编码转换失败时返回原值</li>
+<li>Invalid Base64 returns the original value</li>
+<li>Encoding failure returns the original value</li>
 </ul>
 <hr>
 <h3 id="html_escape"><a class="header" href="#html_escape">html_escape</a></h3>
-<p>将字符串中的 HTML 特殊字符转义为 HTML 实体。</p>
-<p><strong>语法</strong></p>
+<p>Escapes HTML special characters to entities.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(field) | html_escape ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (字符串)
-<strong>输出类型</strong>: <code>chars</code> (HTML 转义后的字符串)</p>
-<p><strong>转义规则</strong></p>
+<p><strong>Input</strong>: <code>chars</code><br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Rules</strong></p>
 <ul>
 <li><code>&amp;</code> → <code>&amp;amp;</code></li>
 <li><code>&lt;</code> → <code>&amp;lt;</code></li>
@@ -288,598 +280,544 @@ decoded_utf16 = pipe read(encoded) | base64_decode(Utf16le) ;
 <li><code>"</code> → <code>&amp;quot;</code></li>
 <li><code>'</code> → <code>&amp;#x27;</code></li>
 </ul>
-<p><strong>示例</strong></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_html_escape
 ---
 raw_html : chars = take() ;
 escaped = pipe read(raw_html) | html_escape ;
 
-# 输入: "&lt;div&gt;Hello &amp; World&lt;/div&gt;"
-# 输出: "&amp;lt;div&amp;gt;Hello &amp;amp; World&amp;lt;/div&amp;gt;"
+# Input: "&lt;div&gt;Hello &amp; World&lt;/div&gt;"
+# Output: "&amp;lt;div&amp;gt;Hello &amp;amp; World&amp;lt;/div&amp;gt;"
 </code></pre>
 <hr>
 <h3 id="html_unescape"><a class="header" href="#html_unescape">html_unescape</a></h3>
-<p>将 HTML 实体转换回原始字符。</p>
-<p><strong>语法</strong></p>
+<p>Reverses HTML entity escaping.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(field) | html_unescape ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (HTML 转义字符串)
-<strong>输出类型</strong>: <code>chars</code> (还原后的字符串)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: <code>chars</code> (escaped HTML)<br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_html_unescape
 ---
 escaped : chars = take() ;
 unescaped = pipe read(escaped) | html_unescape ;
 
-# 输入: "&amp;lt;div&amp;gt;Hello &amp;amp; World&amp;lt;/div&amp;gt;"
-# 输出: "&lt;div&gt;Hello &amp; World&lt;/div&gt;"
+# Input: "&amp;lt;div&amp;gt;Hello &amp;amp; World&amp;lt;/div&amp;gt;"
+# Output: "&lt;div&gt;Hello &amp; World&lt;/div&gt;"
 
-# 往返转换
+# Round trip
 round_trip = pipe read(raw) | html_escape | html_unescape ;
 </code></pre>
 <hr>
 <h3 id="json_escape"><a class="header" href="#json_escape">json_escape</a></h3>
-<p>将字符串中的 JSON 特殊字符转义。</p>
-<p><strong>语法</strong></p>
+<p>Escapes JSON special characters in a string.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(field) | json_escape ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (字符串)
-<strong>输出类型</strong>: <code>chars</code> (JSON 转义后的字符串)</p>
-<p><strong>转义规则</strong></p>
+<p><strong>Input</strong>: <code>chars</code><br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Rules</strong></p>
 <ul>
 <li><code>"</code> → <code>\"</code></li>
 <li><code>\</code> → <code>\\</code></li>
 <li><code>/</code> → <code>\/</code></li>
-<li>换行 → <code>\n</code></li>
-<li>制表符 → <code>\t</code></li>
-<li>回车 → <code>\r</code></li>
-<li>换页 → <code>\f</code></li>
-<li>退格 → <code>\b</code></li>
+<li>newline → <code>\n</code></li>
+<li>tab → <code>\t</code></li>
+<li>carriage return → <code>\r</code></li>
+<li>form feed → <code>\f</code></li>
+<li>backspace → <code>\b</code></li>
 </ul>
-<p><strong>示例</strong></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_json_escape
 ---
 text : chars = take() ;
 json_escaped = pipe read(text) | json_escape ;
 
-# 输入: "Hello\nWorld"
-# 输出: "Hello\\nWorld"
+# Input: "Hello\nWorld"
+# Output: "Hello\\nWorld"
 </code></pre>
 <hr>
 <h3 id="json_unescape"><a class="header" href="#json_unescape">json_unescape</a></h3>
-<p>将 JSON 转义字符还原为原始字符。</p>
-<p><strong>语法</strong></p>
+<p>Reverses JSON escape sequences.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(field) | json_unescape ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (JSON 转义字符串)
-<strong>输出类型</strong>: <code>chars</code> (还原后的字符串)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: <code>chars</code><br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_json_unescape
 ---
 escaped : chars = take() ;
 unescaped = pipe read(escaped) | json_unescape ;
 
-# 输入: "Hello\\nWorld"
-# 输出: "Hello\nWorld"
+# Input: "Hello\\nWorld"
+# Output: "Hello\nWorld"
 </code></pre>
 <hr>
 <h3 id="str_escape"><a class="header" href="#str_escape">str_escape</a></h3>
-<p>字符串转义函数，处理特殊字符。</p>
-<p><strong>语法</strong></p>
+<p>General string escaping for special characters.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(field) | str_escape ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (字符串)
-<strong>输出类型</strong>: <code>chars</code> (转义后的字符串)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: <code>chars</code><br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_str_escape
 ---
 raw : chars = take() ;
 escaped = pipe read(raw) | str_escape ;
 </code></pre>
 <hr>
-<h2 id="时间转换"><a class="header" href="#时间转换">时间转换</a></h2>
+<h2 id="time-conversion"><a class="header" href="#time-conversion">Time conversion</a></h2>
 <h3 id="timeto_ts"><a class="header" href="#timeto_ts">Time::to_ts</a></h3>
-<p>将时间字段转换为 UNIX 时间戳（秒级）。</p>
-<p><strong>语法</strong></p>
+<p>Converts a time field to a UNIX timestamp (seconds).</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(time_field) | Time::to_ts ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>time</code> (时间类型)
-<strong>输出类型</strong>: <code>digit</code> (整数时间戳，单位：秒)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: <code>time</code><br><strong>Output</strong>: <code>digit</code> (seconds)</p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_time_to_ts
 ---
 occur_time : time = take() ;
 timestamp = pipe read(occur_time) | Time::to_ts ;
 
-# 输入: 2000-10-10 00:00:00
-# 输出: 971107200 (秒级时间戳)
+# Input: 2000-10-10 00:00:00
+# Output: 971107200
 </code></pre>
-<p><strong>用途</strong></p>
+<p><strong>Uses</strong></p>
 <ul>
-<li>时间标准化</li>
-<li>数据库存储</li>
-<li>时间计算和比较</li>
+<li>Normalize timestamps</li>
+<li>Database storage</li>
+<li>Compare and compute deltas</li>
 </ul>
 <hr>
 <h3 id="timeto_ts_ms"><a class="header" href="#timeto_ts_ms">Time::to_ts_ms</a></h3>
-<p>将时间字段转换为毫秒级时间戳。</p>
-<p><strong>语法</strong></p>
+<p>Milliseconds since epoch.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(time_field) | Time::to_ts_ms ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>time</code> (时间类型)
-<strong>输出类型</strong>: <code>digit</code> (整数时间戳，单位：毫秒)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: <code>time</code><br><strong>Output</strong>: <code>digit</code> (milliseconds)</p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_time_to_ts_ms
 ---
 occur_time : time = take() ;
 timestamp_ms = pipe read(occur_time) | Time::to_ts_ms ;
 
-# 输入: 2000-10-10 00:00:00
-# 输出: 971107200000 (毫秒级时间戳)
+# Input: 2000-10-10 00:00:00
+# Output: 971107200000
 </code></pre>
 <hr>
 <h3 id="timeto_ts_us"><a class="header" href="#timeto_ts_us">Time::to_ts_us</a></h3>
-<p>将时间字段转换为微秒级时间戳。</p>
-<p><strong>语法</strong></p>
+<p>Microseconds since epoch.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(time_field) | Time::to_ts_us ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>time</code> (时间类型)
-<strong>输出类型</strong>: <code>digit</code> (整数时间戳，单位：微秒)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: <code>time</code><br><strong>Output</strong>: <code>digit</code> (microseconds)</p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_time_to_ts_us
 ---
 occur_time : time = take() ;
 timestamp_us = pipe read(occur_time) | Time::to_ts_us ;
 
-# 输入: 2000-10-10 00:00:00
-# 输出: 971107200000000 (微秒级时间戳)
+# Input: 2000-10-10 00:00:00
+# Output: 971107200000000
 </code></pre>
 <hr>
 <h3 id="timeto_ts_zone"><a class="header" href="#timeto_ts_zone">Time::to_ts_zone</a></h3>
-<p>按指定时区转换时间为时间戳。</p>
-<p><strong>语法</strong></p>
-<pre><code class="language-oml"># 东8区，秒级时间戳
+<p>Timestamp with explicit time zone and unit.</p>
+<p><strong>Syntax</strong></p>
+<pre><code class="language-oml"># UTC+8, seconds
 result = pipe read(time_field) | Time::to_ts_zone(8, s) ;
 
-# 西5区，毫秒级时间戳
+# UTC-5, milliseconds
 result = pipe read(time_field) | Time::to_ts_zone(-5, ms) ;
 
-# 零时区，微秒级时间戳
+# UTC, microseconds
 result = pipe read(time_field) | Time::to_ts_zone(0, us) ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>time</code> (时间类型)
-<strong>输出类型</strong>: <code>digit</code> (整数时间戳)</p>
-<p><strong>参数</strong></p>
+<p><strong>Input</strong>: <code>time</code><br><strong>Output</strong>: <code>digit</code></p>
+<p><strong>Parameters</strong></p>
 <ul>
-<li><code>zone</code> - 时区偏移量（整数）
+<li><code>zone</code> — offset hours
 <ul>
-<li>正数：东时区（如东8区 = 8）</li>
-<li>负数：西时区（如西5区 = -5）</li>
-<li>零：UTC 时区</li>
+<li>Positive: east (e.g. UTC+8 → <code>8</code>)</li>
+<li>Negative: west (e.g. UTC-5 → <code>-5</code>)</li>
+<li>Zero: UTC</li>
 </ul>
 </li>
-<li><code>unit</code> - 时间戳单位
+<li><code>unit</code>:
 <ul>
-<li><code>s</code> - 秒</li>
-<li><code>ms</code> - 毫秒</li>
-<li><code>us</code> - 微秒</li>
+<li><code>s</code> — seconds</li>
+<li><code>ms</code> — milliseconds</li>
+<li><code>us</code> — microseconds</li>
 </ul>
 </li>
 </ul>
-<p><strong>示例</strong></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_time_to_ts_zone
 ---
 occur_time : time = take() ;
 
-# 东8区（北京时间）秒级时间戳
 ts_utc8_s = pipe read(occur_time) | Time::to_ts_zone(8, s) ;
-
-# 东9区（日本时间）毫秒级时间戳
 ts_utc9_ms = pipe read(occur_time) | Time::to_ts_zone(9, ms) ;
-
-# 西5区（美东时间）微秒级时间戳
 ts_utc_minus5_us = pipe read(occur_time) | Time::to_ts_zone(-5, us) ;
-
-# 零时区（UTC）
 ts_utc = pipe read(occur_time) | Time::to_ts_zone(0, s) ;
 </code></pre>
-<p><strong>注意事项</strong></p>
+<p><strong>Notes</strong></p>
 <ul>
-<li>时区范围：-12 到 +14</li>
-<li>时间戳计算会自动调整时区偏移</li>
+<li>Zone range: -12 to +14</li>
+<li>Offset is applied when computing the timestamp</li>
 </ul>
 <hr>
-<h2 id="数据提取与转换"><a class="header" href="#数据提取与转换">数据提取与转换</a></h2>
+<h2 id="data-extraction-and-conversion"><a class="header" href="#data-extraction-and-conversion">Data extraction and conversion</a></h2>
 <h3 id="nth"><a class="header" href="#nth">nth</a></h3>
-<p>从数组中提取第 N 个元素（从 0 开始索引）。</p>
-<p><strong>语法</strong></p>
-<pre><code class="language-oml">result = pipe read(array_field) | nth(0) ;  # 第一个元素
-result = pipe read(array_field) | nth(2) ;  # 第三个元素
+<p>Returns the Nth array element (0-based index).</p>
+<p><strong>Syntax</strong></p>
+<pre><code class="language-oml">result = pipe read(array_field) | nth(0) ;  # first
+result = pipe read(array_field) | nth(2) ;  # third
 </code></pre>
-<p><strong>输入类型</strong>: <code>array</code> (数组)
-<strong>输出类型</strong>: 数组元素的类型</p>
-<p><strong>参数</strong></p>
+<p><strong>Input</strong>: <code>array</code><br><strong>Output</strong>: element type</p>
+<p><strong>Parameters</strong></p>
 <ul>
-<li><code>index</code> - 数组索引（从 0 开始）</li>
+<li><code>index</code> — 0-based index</li>
 </ul>
-<p><strong>示例</strong></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_nth
 ---
-# 收集字段到数组
 items : array = collect take(keys: [field1, field2, field3, field4]) ;
 
-# 提取第一个元素
 first = pipe read(items) | nth(0) ;
-
-# 提取第三个元素
 third = pipe read(items) | nth(2) ;
 
-# 输入: ["hello1", "hello2", "hello3", "hello4"]
+# Input: ["hello1", "hello2", "hello3", "hello4"]
 # nth(0) → "hello1"
 # nth(2) → "hello3"
 </code></pre>
-<p><strong>注意事项</strong></p>
+<p><strong>Notes</strong></p>
 <ul>
-<li>索引超出范围时返回原值</li>
-<li>负数索引不支持</li>
+<li>Out-of-range index returns the original value</li>
+<li>Negative indices are not supported</li>
 </ul>
 <hr>
 <h3 id="get"><a class="header" href="#get">get</a></h3>
-<p>从对象中获取指定字段的值。</p>
-<p><strong>语法</strong></p>
+<p>Reads a field from an object.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(object_field) | get(field_name) ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>obj</code> (对象)
-<strong>输出类型</strong>: 字段值的类型</p>
-<p><strong>参数</strong></p>
+<p><strong>Input</strong>: <code>obj</code><br><strong>Output</strong>: field value type</p>
+<p><strong>Parameters</strong></p>
 <ul>
-<li><code>field_name</code> - 要获取的字段名</li>
+<li><code>field_name</code></li>
 </ul>
-<p><strong>示例</strong></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_get
 ---
 user : obj = take() ;
 
-# 从对象中获取字段
 username = pipe read(user) | get(name) ;
 user_id = pipe read(user) | get(id) ;
 
-# 假设 user = { "name": "Alice", "id": 123 }
+# user = { "name": "Alice", "id": 123 }
 # get(name) → "Alice"
 # get(id) → 123
 </code></pre>
 <hr>
 <h3 id="to_str"><a class="header" href="#to_str">to_str</a></h3>
-<p>将字段值转换为字符串表示。</p>
-<p><strong>语法</strong></p>
+<p>String representation of any value.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(field) | to_str ;
 </code></pre>
-<p><strong>输入类型</strong>: 任意类型
-<strong>输出类型</strong>: <code>chars</code> (字符串)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: any<br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_to_str
 ---
 num : digit = take() ;
 num_str = pipe read(num) | to_str ;
 
-# 输入: 12345 (整数)
-# 输出: "12345" (字符串)
+# Input: 12345
+# Output: "12345"
 
 ip : ip = take() ;
 ip_str = pipe read(ip) | to_str ;
 
-# 输入: 192.168.1.1
-# 输出: "192.168.1.1"
+# Input: 192.168.1.1
+# Output: "192.168.1.1"
 </code></pre>
-<p><strong>用途</strong></p>
+<p><strong>Uses</strong></p>
 <ul>
-<li>类型转换</li>
-<li>字符串拼接准备</li>
-<li>调试输出</li>
+<li>Coerce types</li>
+<li>Prepare for concatenation</li>
+<li>Debug output</li>
 </ul>
 <hr>
 <h3 id="to_json"><a class="header" href="#to_json">to_json</a></h3>
-<p>将字段值转换为 JSON 字符串。</p>
-<p><strong>语法</strong></p>
+<p>Serializes a value to a JSON string.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(field) | to_json ;
 </code></pre>
-<p><strong>输入类型</strong>: 任意类型（特别是 <code>array</code>, <code>obj</code>）
-<strong>输出类型</strong>: <code>chars</code> (JSON 字符串)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: any (especially <code>array</code>, <code>obj</code>)<br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_to_json
 ---
 items : array = collect take(keys: [f1, f2, f3]) ;
 items_json = pipe read(items) | to_json ;
 
-# 输入: ["hello1", "hello2", "hello3"]
-# 输出: "[\"hello1\",\"hello2\",\"hello3\"]"
+# Input: ["hello1", "hello2", "hello3"]
+# Output: "[\"hello1\",\"hello2\",\"hello3\"]"
 
 user : obj = take() ;
 user_json = pipe read(user) | to_json ;
 
-# 输入: { "name": "Alice", "age": 30 }
-# 输出: "{\"name\":\"Alice\",\"age\":30}"
+# Input: { "name": "Alice", "age": 30 }
+# Output: "{\"name\":\"Alice\",\"age\":30}"
 </code></pre>
-<p><strong>用途</strong></p>
+<p><strong>Uses</strong></p>
 <ul>
-<li>序列化数据</li>
-<li>API 数据传输</li>
-<li>日志记录</li>
+<li>Serialize structures</li>
+<li>API payloads</li>
+<li>Structured logging</li>
 </ul>
 <hr>
 <h3 id="skip_empty"><a class="header" href="#skip_empty">skip_empty</a></h3>
-<p>跳过空值字段，只传递非空值。</p>
-<p><strong>语法</strong></p>
+<p>Passes through only non-empty values.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(field) | skip_empty ;
 </code></pre>
-<p><strong>输入类型</strong>: 任意类型
-<strong>输出类型</strong>: 原类型（或空）</p>
-<p><strong>判断规则</strong></p>
+<p><strong>Input</strong>: any<br><strong>Output</strong>: same type or empty</p>
+<p><strong>Empty means</strong></p>
 <ul>
-<li>空字符串 <code>""</code> → 跳过</li>
-<li>空数组 <code>[]</code> → 跳过</li>
-<li>空对象 <code>{}</code> → 跳过</li>
-<li><code>null</code> → 跳过</li>
+<li><code>""</code></li>
+<li><code>[]</code></li>
+<li><code>{}</code></li>
+<li><code>null</code></li>
 </ul>
-<p><strong>示例</strong></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_skip_empty
 ---
 message : chars = take() ;
 
-# 只处理非空消息
 valid_message = pipe read(message) | skip_empty | process_function ;
 
-# 如果 message 为空，valid_message 将不会被创建
+# If message is empty, valid_message is not produced
 </code></pre>
-<p><strong>用途</strong></p>
+<p><strong>Uses</strong></p>
 <ul>
-<li>数据清洗</li>
-<li>避免处理无效数据</li>
-<li>条件处理</li>
+<li>Clean data</li>
+<li>Skip invalid rows</li>
+<li>Conditional pipelines</li>
 </ul>
 <hr>
-<h2 id="网络与路径"><a class="header" href="#网络与路径">网络与路径</a></h2>
+<h2 id="network-and-paths"><a class="header" href="#network-and-paths">Network and paths</a></h2>
 <h3 id="url"><a class="header" href="#url">url</a></h3>
-<p>解析 URL 并提取指定部分。</p>
-<p><strong>语法</strong></p>
+<p>Parses a URL and extracts a part.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(url_field) | url(domain) ;
 result = pipe read(url_field) | url(host) ;
 result = pipe read(url_field) | url(path) ;
 result = pipe read(url_field) | url(params) ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (URL 字符串)
-<strong>输出类型</strong>: <code>chars</code> (提取的部分)</p>
-<p><strong>参数</strong></p>
+<p><strong>Input</strong>: <code>chars</code> (URL)<br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Parameters</strong></p>
 <ul>
-<li><code>type</code> - 提取类型：
+<li><code>type</code>:
 <ul>
-<li><code>domain</code> - 域名（不含端口）</li>
-<li><code>host</code> - 主机（包含端口）</li>
-<li><code>uri</code> - 完整 URI</li>
-<li><code>path</code> - 路径部分</li>
-<li><code>params</code> - 查询参数</li>
+<li><code>domain</code> — host without port</li>
+<li><code>host</code> — host with port</li>
+<li><code>uri</code> — full URI</li>
+<li><code>path</code> — path</li>
+<li><code>params</code> — query string</li>
 </ul>
 </li>
 </ul>
-<p><strong>示例</strong></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_url
 ---
 http_url : chars = take() ;
 
-# 提取域名
 domain = pipe read(http_url) | url(domain) ;
-
-# 提取主机（包含端口）
 host = pipe read(http_url) | url(host) ;
-
-# 提取路径
 path = pipe read(http_url) | url(path) ;
-
-# 提取查询参数
 params = pipe read(http_url) | url(params) ;
 
-# 输入: "https://example.com:8080/path/to/page?id=123&amp;name=test"
+# Input: "https://example.com:8080/path/to/page?id=123&amp;name=test"
 # url(domain) → "example.com"
 # url(host) → "example.com:8080"
 # url(path) → "/path/to/page"
 # url(params) → "id=123&amp;name=test"
 </code></pre>
-<p><strong>注意事项</strong></p>
+<p><strong>Notes</strong></p>
 <ul>
-<li>无效 URL 返回原值或空字符串</li>
-<li>不同部分缺失时返回空字符串</li>
+<li>Invalid URL may return original or empty string</li>
+<li>Missing parts return empty string</li>
 </ul>
 <hr>
 <h3 id="path"><a class="header" href="#path">path</a></h3>
-<p>解析文件路径并提取部分。</p>
-<p><strong>语法</strong></p>
+<p>Splits a file path.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(path_field) | path(name) ;
 result = pipe read(path_field) | path(path) ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (路径字符串)
-<strong>输出类型</strong>: <code>chars</code> (提取的部分)</p>
-<p><strong>参数</strong></p>
+<p><strong>Input</strong>: <code>chars</code><br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Parameters</strong></p>
 <ul>
-<li><code>type</code> - 提取类型：
+<li><code>type</code>:
 <ul>
-<li><code>name</code> - 文件名</li>
-<li><code>path</code> - 目录路径</li>
+<li><code>name</code> — file name</li>
+<li><code>path</code> — directory</li>
 </ul>
 </li>
 </ul>
-<p><strong>示例</strong></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_path
 ---
 file_path : chars = take() ;
 
-# 提取文件名
 filename = pipe read(file_path) | path(name) ;
-
-# 提取目录路径
 directory = pipe read(file_path) | path(path) ;
 
-# 输入: "/var/log/system.log"
+# Input: "/var/log/system.log"
 # path(name) → "system.log"
 # path(path) → "/var/log"
 
-# Windows 路径
-# 输入: "C:\\Users\\Admin\\file.txt"
+# Windows:
+# Input: "C:\\Users\\Admin\\file.txt"
 # path(name) → "file.txt"
 # path(path) → "C:\\Users\\Admin"
 </code></pre>
 <hr>
 <h3 id="ip4_to_int"><a class="header" href="#ip4_to_int">ip4_to_int</a></h3>
-<p>将 IPv4 地址转换为 32 位整数表示。</p>
-<p><strong>语法</strong></p>
+<p>Maps an IPv4 address to a 32-bit integer.</p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(ip_field) | ip4_to_int ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>ip</code> (IPv4 地址)
-<strong>输出类型</strong>: <code>digit</code> (整数)</p>
-<p><strong>示例</strong></p>
+<p><strong>Input</strong>: <code>ip</code> (IPv4)<br><strong>Output</strong>: <code>digit</code></p>
+<p><strong>Example</strong></p>
 <pre><code class="language-oml">name : example_ip4_to_int
 ---
 src_ip : ip = take() ;
 ip_int = pipe read(src_ip) | ip4_to_int ;
 
-# 输入: 127.0.0.1
-# 输出: 2130706433
+# Input: 127.0.0.1
+# Output: 2130706433
 
-# 输入: 192.168.1.1
-# 输出: 3232235777
+# Input: 192.168.1.1
+# Output: 3232235777
 </code></pre>
-<p><strong>计算公式</strong></p>
+<p><strong>Formula</strong></p>
 <pre><code>IP = a.b.c.d
-整数 = (a × 256³) + (b × 256²) + (c × 256) + d
+integer = (a × 256³) + (b × 256²) + (c × 256) + d
 </code></pre>
-<p><strong>注意事项</strong></p>
+<p><strong>Notes</strong></p>
 <ul>
-<li>只支持 IPv4 地址</li>
-<li>IPv6 地址会返回原值</li>
-<li>用于 IP 范围比较、地理位置查询等</li>
+<li>IPv4 only; IPv6 returns original value</li>
+<li>Useful for range checks and geo lookups</li>
 </ul>
 <hr>
-<h2 id="nlp-文本处理"><a class="header" href="#nlp-文本处理">NLP 文本处理</a></h2>
+<h2 id="nlp-text-processing"><a class="header" href="#nlp-text-processing">NLP text processing</a></h2>
 <h3 id="extract_main_word"><a class="header" href="#extract_main_word">extract_main_word</a></h3>
-<p>从文本中提取第一个主要关键词，支持中英文混合。</p>
-<p>详细文档请参考：<a href="./extract_main_word.html">extract_main_word 使用指南</a></p>
-<p><strong>语法</strong></p>
+<p>Extracts the first main keyword from mixed Chinese–English text.</p>
+<p>Full guide: <a href="./extract_main_word.html">extract_main_word PipeFun Guide</a></p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(text_field) | extract_main_word ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (文本字符串)
-<strong>输出类型</strong>: <code>chars</code> (提取的关键词)</p>
-<p><strong>快速示例</strong></p>
+<p><strong>Input</strong>: <code>chars</code><br><strong>Output</strong>: <code>chars</code></p>
+<p><strong>Quick example</strong></p>
 <pre><code class="language-oml">name : example_extract_main_word
 ---
 log_message : chars = take() ;
 keyword = pipe read(log_message) | extract_main_word ;
 
-# 输入: "error: connection timeout"
-# 输出: "error" (领域关键词优先)
+# Input: "error: connection timeout"
+# Output: "error" (domain keyword preferred)
 
-# 输入: "用户登录失败"
-# 输出: "用户" (中文核心词)
+# Input: "用户登录失败"
+# Output: "用户"
 </code></pre>
-<p><strong>特性</strong></p>
+<p><strong>Features</strong></p>
 <ul>
-<li>智能中英文分词</li>
-<li>词性过滤（名词、动词、形容词优先）</li>
-<li>停用词过滤</li>
-<li>日志领域词优先识别</li>
+<li>Chinese–English segmentation</li>
+<li>POS filtering (nouns, verbs, adjectives first)</li>
+<li>Stopword filtering</li>
+<li>Log-domain keyword priority</li>
 </ul>
 <hr>
 <h3 id="extract_subject_object"><a class="header" href="#extract_subject_object">extract_subject_object</a></h3>
-<p>提取日志文本的主客体结构（Subject-Action-Object-Status）。</p>
-<p>详细文档请参考：<a href="./extract_subject_object.html">extract_subject_object 使用指南</a></p>
-<p><strong>语法</strong></p>
+<p>Extracts subject, action, object, and status from log lines.</p>
+<p>Full guide: <a href="./extract_subject_object.html">extract_subject_object PipeFun Guide</a></p>
+<p><strong>Syntax</strong></p>
 <pre><code class="language-oml">result = pipe read(log_field) | extract_subject_object ;
 </code></pre>
-<p><strong>输入类型</strong>: <code>chars</code> (日志文本)
-<strong>输出类型</strong>: <code>obj</code> (对象，包含 subject/action/object/status 字段)</p>
-<p><strong>快速示例</strong></p>
+<p><strong>Input</strong>: <code>chars</code><br><strong>Output</strong>: <code>obj</code> with <code>subject</code>, <code>action</code>, <code>object</code>, <code>status</code></p>
+<p><strong>Quick example</strong></p>
 <pre><code class="language-oml">name : example_extract_subject_object
 ---
 log : chars = take() ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 提取各个字段
 subject = structure.subject ;
 action = structure.action ;
 object = structure.object ;
 status = structure.status ;
 
-# 输入: "Server failed to connect database"
-# 输出:
+# Input: "Server failed to connect database"
 #   subject: "Server"
 #   action: "connect"
 #   object: "database"
 #   status: "failed"
 </code></pre>
-<p><strong>特性</strong></p>
+<p><strong>Features</strong></p>
 <ul>
-<li>自动识别主体、动作、对象、状态</li>
-<li>支持中英文混合日志</li>
-<li>基于词性标注和词缀规则</li>
-<li>可选 debug 模式输出详细分析信息</li>
+<li>Subject / action / object / status detection</li>
+<li>Mixed Chinese–English logs</li>
+<li>POS and affix rules</li>
+<li>Optional debug output</li>
 </ul>
 <hr>
-<h2 id="函数组合示例"><a class="header" href="#函数组合示例">函数组合示例</a></h2>
-<h3 id="示例-1完整的编码转换链"><a class="header" href="#示例-1完整的编码转换链">示例 1：完整的编码转换链</a></h3>
+<h2 id="composition-examples"><a class="header" href="#composition-examples">Composition examples</a></h2>
+<h3 id="example-1-encoding-chain"><a class="header" href="#example-1-encoding-chain">Example 1: Encoding chain</a></h3>
 <pre><code class="language-oml">name : encode_chain
 ---
 raw_data : chars = take() ;
 
-# 多级编码：原始 → Base64 → HTML 转义
 encoded = pipe read(raw_data)
     | base64_encode
     | html_escape ;
 
-# 多级解码：HTML 反转义 → Base64 解码
 decoded = pipe read(encoded)
     | html_unescape
     | base64_decode() ;
 </code></pre>
-<h3 id="示例-2时间标准化处理"><a class="header" href="#示例-2时间标准化处理">示例 2：时间标准化处理</a></h3>
+<h3 id="example-2-time-normalization"><a class="header" href="#example-2-time-normalization">Example 2: Time normalization</a></h3>
 <pre><code class="language-oml">name : time_normalize
 ---
 timestamp : time = take() ;
 
-# 转换为不同格式
 ts_sec = pipe read(timestamp) | Time::to_ts ;
 ts_ms = pipe read(timestamp) | Time::to_ts_ms ;
 ts_utc8 = pipe read(timestamp) | Time::to_ts_zone(8, s) ;
 
-# 转换为字符串用于显示
 ts_str = pipe read(ts_sec) | to_str ;
 </code></pre>
-<h3 id="示例-3url-完整解析"><a class="header" href="#示例-3url-完整解析">示例 3：URL 完整解析</a></h3>
+<h3 id="example-3-full-url-parse"><a class="header" href="#example-3-full-url-parse">Example 3: Full URL parse</a></h3>
 <pre><code class="language-oml">name : url_full_parse
 ---
 request_url : chars = take() ;
 
-# 提取所有部分
 url_domain = pipe read(request_url) | url(domain) ;
 url_host = pipe read(request_url) | url(host) ;
 url_path = pipe read(request_url) | url(path) ;
 url_params = pipe read(request_url) | url(params) ;
 
-# 组合判断
 is_https = match url_host {
     "*.443" =&gt; true,
     _ =&gt; false
 };
 </code></pre>
-<h3 id="示例-4nlp-日志分析流水线"><a class="header" href="#示例-4nlp-日志分析流水线">示例 4：NLP 日志分析流水线</a></h3>
+<h3 id="example-4-nlp-log-pipeline"><a class="header" href="#example-4-nlp-log-pipeline">Example 4: NLP log pipeline</a></h3>
 <pre><code class="language-oml">name : log_nlp_pipeline
 ---
 log_message : chars = take() ;
 
-# 提取关键词
 keyword = pipe read(log_message) | extract_main_word ;
-
-# 提取主客体结构
 structure = pipe read(log_message) | extract_subject_object ;
 
-# 判断是否为错误日志
 is_error = match keyword {
     "error" =&gt; true,
     "exception" =&gt; true,
@@ -887,58 +825,54 @@ is_error = match keyword {
     _ =&gt; false
 };
 
-# 提取动作和状态
 action = structure.action ;
 status = structure.status ;
 </code></pre>
 <hr>
-<h2 id="性能参考"><a class="header" href="#性能参考">性能参考</a></h2>
+<h2 id="performance-overview"><a class="header" href="#performance-overview">Performance overview</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>函数类型</th><th>性能等级</th><th>说明</th></tr>
+<tr><th>Category</th><th>Cost</th><th>Notes</th></tr>
 </thead>
 <tbody>
-<tr><td>编码转换</td><td>中等</td><td>Base64、HTML 转义等涉及字符串分配</td></tr>
-<tr><td>时间转换</td><td>高</td><td>数值计算，性能优秀</td></tr>
-<tr><td>数据提取</td><td>高</td><td>直接访问，几乎无开销</td></tr>
-<tr><td>URL/路径解析</td><td>中等</td><td>需要解析和提取</td></tr>
-<tr><td>NLP 处理</td><td>低</td><td>涉及分词和词性标注，相对耗时</td></tr>
+<tr><td>Encoding</td><td>Medium</td><td>Base64, HTML escapes allocate strings</td></tr>
+<tr><td>Time</td><td>High</td><td>Numeric; very fast</td></tr>
+<tr><td>Extraction</td><td>High</td><td>Direct access</td></tr>
+<tr><td>URL/path</td><td>Medium</td><td>Parse and slice</td></tr>
+<tr><td>NLP</td><td>Lower</td><td>Segmentation and POS</td></tr>
 </tbody>
 </table>
 </div>
-<p><strong>优化建议</strong></p>
+<p><strong>Tips</strong></p>
 <ul>
-<li>避免重复调用 NLP 函数</li>
-<li>合并多个编码转换为链式调用</li>
-<li>对于高频路径，考虑缓存结果</li>
+<li>Avoid duplicate NLP passes on the same line</li>
+<li>Chain encodings in one pipe expression</li>
+<li>Cache hot paths if needed</li>
 </ul>
 <hr>
-<h2 id="开发新的管道函数"><a class="header" href="#开发新的管道函数">开发新的管道函数</a></h2>
-<p>如果需要开发新的管道函数，请参考：</p>
-<ul>
-<li><a href="../../guide/oml_pipefun_development_guide.html">OML PipeFun 开发指南</a></li>
-</ul>
-<p><strong>快速清单</strong></p>
+<h2 id="adding-a-new-pipe-function"><a class="header" href="#adding-a-new-pipe-function">Adding a new pipe function</a></h2>
+<p>See <a href="../index.html">OML PipeFun development guide</a>.</p>
+<p><strong>Checklist</strong></p>
 <ol>
-<li>在 <code>language/syntax/functions/pipe/</code> 定义结构体</li>
-<li>在 <code>core/evaluator/transform/pipe/</code> 实现 <code>ValueProcessor</code></li>
-<li>在 <code>parser/pipe_prm.rs</code> 添加解析器</li>
-<li>编写测试用例</li>
-<li>更新文档</li>
+<li>Define struct in <code>language/syntax/functions/pipe/</code></li>
+<li>Implement <code>ValueProcessor</code> in <code>core/evaluator/transform/pipe/</code></li>
+<li>Add parser support in <code>parser/pipe_prm.rs</code></li>
+<li>Add tests</li>
+<li>Update docs</li>
 </ol>
 <hr>
-<p>更新时间：2026-02-01</p>
+<p>Last updated: 2026-02-01</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/04-oml/functions/match_functions.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/04-oml/functions/static_blocks.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/04-oml/functions/starts_with.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/10-monitor/guide.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -948,11 +882,11 @@ status = structure.status ;
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/04-oml/functions/match_functions.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/04-oml/functions/static_blocks.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/04-oml/functions/starts_with.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/10-monitor/guide.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-6562a10b.js"></script>
+        <script src="../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -194,7 +194,7 @@
 <p>说明：</p>
 <ol>
 <li><code>match</code> 条件函数单独整理在 <a href="./functions/match_functions.html">functions/match_functions.md</a></li>
-<li>历史文档中的 <code>sxf_get(...)</code> 不在当前解析器支持范围内</li>
+<li>隐私管道的参数见 <a href="./functions/privacy_pipes.html">functions/privacy_pipes.md</a></li>
 <li>管道表达式既可以写成 <code>pipe read(x) | ...</code>，也可以省略 <code>pipe</code> 写成 <code>read(x) | ...</code></li>
 </ol>
 </blockquote>
@@ -212,6 +212,7 @@
 <tr><td><code>Now::time()</code></td><td>当前时间</td><td><code>event_time = Now::time() ;</code></td></tr>
 <tr><td><code>Now::date()</code></td><td>当前日期，返回 <code>YYYYMMDD</code> 数字</td><td><code>today = Now::date() ;</code></td></tr>
 <tr><td><code>Now::hour()</code></td><td>当前小时，返回 <code>YYYYMMDDHH</code> 数字</td><td><code>hour = Now::hour() ;</code></td></tr>
+<tr><td><code>access_direct(src, dst)</code></td><td>判断访问方向（<code>L2L</code>/<code>L2W</code>/<code>W2L</code>/<code>W2W</code>）</td><td>`dir = access_direct(read(sip), read(dip))</td></tr>
 </tbody>
 </table>
 </div>
@@ -228,18 +229,31 @@
 <tr><td>映射</td><td><code>map_to(value)</code></td><td>`flag = read(level)</td></tr>
 <tr><td>编解码</td><td><code>base64_encode</code></td><td>`encoded = read(msg)</td></tr>
 <tr><td>编解码</td><td><code>base64_decode([EncodeType])</code></td><td>`decoded = read(msg)</td></tr>
+<tr><td>编解码</td><td><code>hex_decode</code></td><td>`text = read(raw)</td></tr>
 <tr><td>转义</td><td><code>html_escape</code></td><td>`safe = read(html)</td></tr>
 <tr><td>转义</td><td><code>html_unescape</code></td><td>`raw = read(html)</td></tr>
 <tr><td>转义</td><td><code>str_escape</code></td><td>`escaped = read(message)</td></tr>
 <tr><td>转义</td><td><code>json_escape</code></td><td>`escaped = read(text)</td></tr>
 <tr><td>转义</td><td><code>json_unescape</code></td><td>`raw = read(text)</td></tr>
-<tr><td>时间</td><td><code>Time::to_ts</code></td><td>`ts = read(time)</td></tr>
-<tr><td>时间</td><td><code>Time::to_ts_ms</code></td><td>`ts = read(time)</td></tr>
-<tr><td>时间</td><td><code>Time::to_ts_us</code></td><td>`ts = read(time)</td></tr>
+<tr><td>时间</td><td><code>Time::to_ts([zone])</code></td><td>`ts = read(time)</td></tr>
+<tr><td>时间</td><td><code>Time::to_ts_ms([zone])</code></td><td>`ts = read(time)</td></tr>
+<tr><td>时间</td><td><code>Time::to_ts_us([zone])</code></td><td>`ts = read(time)</td></tr>
 <tr><td>时间</td><td><code>Time::to_ts_zone(zone, unit)</code></td><td>`ts = read(time)</td></tr>
+<tr><td>时间</td><td><code>Time::from_ts([zone])</code></td><td>`t = read(ts)</td></tr>
+<tr><td>时间</td><td><code>Time::from_ts_ms([zone])</code></td><td>`t = read(ts_ms)</td></tr>
+<tr><td>时间</td><td><code>Time::from_ts_us([zone])</code></td><td>`t = read(ts_us)</td></tr>
 <tr><td>转换</td><td><code>to_json</code></td><td>`payload = read(arr)</td></tr>
 <tr><td>转换</td><td><code>to_str</code></td><td>`ip_s = read(ip)</td></tr>
 <tr><td>转换</td><td><code>ip4_to_int</code></td><td>`ip_i = read(src_ip)</td></tr>
+<tr><td>转换</td><td><code>ip_to_biguint</code></td><td>`ip_num = read(src_ip)</td></tr>
+<tr><td>网络</td><td><code>intranet_ip</code></td><td>`side = read(src_ip)</td></tr>
+<tr><td>网络</td><td><code>intranet_replace([替换值])</code></td><td>`mask_ip = read(src_ip)</td></tr>
+<tr><td>控制</td><td><code>on_fail('值')</code></td><td>`side = read(src_ip)</td></tr>
+<tr><td>隐私</td><td><code>mask(kind, ...)</code></td><td>`mail = read(mail)</td></tr>
+<tr><td>隐私</td><td><code>mask_text(kind, ...)</code></td><td>`line = read(msg)</td></tr>
+<tr><td>隐私</td><td><code>hash([algo], ...)</code></td><td>`user = read(user)</td></tr>
+<tr><td>隐私</td><td><code>tokenize(...)</code></td><td>`session = read(session)</td></tr>
+<tr><td>隐私</td><td><code>remove</code></td><td>`secret = read(secret)</td></tr>
 <tr><td>提取</td><td>`path([name</td><td>path])`</td></tr>
 <tr><td>提取</td><td>`url([domain</td><td>host</td></tr>
 <tr><td>控制</td><td><code>skip_empty</code></td><td>`v = read(maybe_empty)</td></tr>
@@ -332,26 +346,55 @@ risk_score : float = lookup_nocase(score_map, read(status), 40.0) ;
 <pre><code class="language-oml">current_hour : digit = Now::hour() ;
 </code></pre>
 <hr>
+<h3 id="access_directsrc-dst"><a class="header" href="#access_directsrc-dst"><code>access_direct(src, dst)</code></a></h3>
+<p>组合 src/dst 两个 IP 的内外归属得到访问方向，返回 <code>L2L</code>/<code>L2W</code>/<code>W2L</code>/<code>W2W</code>。</p>
+<p><strong>语法</strong></p>
+<pre><code class="language-oml">direction = access_direct(read(sip), read(dip)) ;
+direction = access_direct(read(sip), read(dip)) | on_fail('unknown') ;
+</code></pre>
+<p><strong>说明</strong></p>
+<ul>
+<li>内/外判定使用内网网段知识（<code>knowdb.toml</code> 的 <code>[intranet_nets]</code> 节），结果标签是 <code>LAN</code> / <code>WAN</code>，不是 <code>intranet</code> / <code>internet</code></li>
+<li>src/dst 缺失或非法输出 <code>Ignore</code>，可用管道 <code>| on_fail('unknown')</code> 兜底</li>
+<li>支持 IPv4 + IPv6</li>
+</ul>
+<p><strong>示例</strong></p>
+<pre><code class="language-oml">name : example_access_direct
+---
+sip : ip = take() ;
+dip : ip = take() ;
+direction = access_direct(read(sip), read(dip)) | on_fail('unknown') ;
+
+// 内网→内网: "L2L"；内网→外网: "L2W"；外网→内网: "W2L"；外网→外网: "W2W"
+// src/dst 缺失: "unknown"
+</code></pre>
+<hr>
 <h2 id="管道函数-1"><a class="header" href="#管道函数-1">管道函数</a></h2>
 <h3 id="基本写法"><a class="header" href="#基本写法">基本写法</a></h3>
 <pre><code class="language-oml">result = pipe read(field) | function1 | function2(param) ;
 result = read(field) | function1 | function2(param) ;
 </code></pre>
-<p>管道起点当前必须是：</p>
+<p>管道起点可以是：</p>
 <ul>
-<li><code>read(...)</code></li>
-<li><code>take(...)</code></li>
-<li><code>@field</code></li>
+<li><code>read(...)</code> / <code>take(...)</code>，包括 <code>read(字段) { _ : ... }</code> 这种带默认值的写法</li>
+<li><code>@field</code>。顶层右值以 <code>@</code> 开头时必须保留 <code>pipe</code>，写成 <code>pipe @field | ...</code>。<code>read</code> / <code>take</code> 可以省略 <code>pipe</code></li>
+<li><code>object { ... }</code>、<code>array { ... }</code>、<code>match ... { ... }</code></li>
+<li><code>fmt(...)</code>、<code>collect ...</code>、<code>calc(...)</code>、<code>lookup_nocase(...)</code></li>
+<li><code>access_direct(src, dst)</code>（如 <code>access_direct(a, b) | on_fail('x')</code>）</li>
+<li><code>Now::time()</code> / <code>Now::date()</code> / <code>Now::hour()</code></li>
+<li>值字面量，如 <code>chars(hello) | mask(text)</code></li>
+<li>已经声明过的 static 符号</li>
 </ul>
-<p>不能直接把裸标识符当作无前缀管道起点。</p>
+<p><code>select ... where ...</code> 也在管道源候选列表里。当前 <code>oml_sql</code> 会一直读到分号，分号前的 <code>|</code> 会进 WHERE 文本，所以不要写成 <code>select ... | 管道 ;</code>。需要先查询再转换时，先把查询结果赋给字段，再对该字段接管道。</p>
+<p>未声明的裸标识符不能当作管道起点。</p>
 <hr>
 <h2 id="访问类"><a class="header" href="#访问类">访问类</a></h2>
 <h3 id="nthindex"><a class="header" href="#nthindex"><code>nth(index)</code></a></h3>
-<p>读取数组中的第 <code>index</code> 个元素。</p>
+<p>读取数组中的第 <code>index</code> 个元素。下标越界，或输入不是数组时，保留原值，不变成 <code>ignore</code>。</p>
 <pre><code class="language-oml">first_item = read(items) | nth(0) ;
 </code></pre>
 <h3 id="getname"><a class="header" href="#getname"><code>get(name)</code></a></h3>
-<p>从对象或嵌套结构中按键读取值；参数由实现里的 <code>take_key</code> 解析，因此常见的路径样式如 <code>a/b/c</code> 也可直接写入。</p>
+<p>从对象或嵌套结构中按键读取值；参数由实现里的 <code>take_key</code> 解析，因此常见的路径样式如 <code>a/b/c</code> 也可直接写入。输入不是对象，或路径各段都取不到时，保留原值。多段路径上，某一前缀缺失或中间层不是对象时，实现仍会在当前对象上继续试后面的键，因此可能取到同级其它键，而不一定整段失败。</p>
 <pre><code class="language-oml">status = read(obj) | get(status) ;
 nested = read(obj) | get(one/two) ;
 </code></pre>
@@ -370,7 +413,7 @@ query = read(url) | url(params) ;
 <h2 id="条件--映射类"><a class="header" href="#条件--映射类">条件 / 映射类</a></h2>
 <h3 id="starts_withprefix"><a class="header" href="#starts_withprefix"><code>starts_with('prefix')</code></a></h3>
 <p>仅当输入字符串以前缀开头时保留原值，否则返回 <code>ignore</code>。</p>
-<pre><code class="language-oml">https_only = read(url) | starts_with('https://') ;
+<pre><code class="language-oml">https_only = read(url) | starts_with('https:') ;
 </code></pre>
 <h3 id="map_tovalue"><a class="header" href="#map_tovalue"><code>map_to(value)</code></a></h3>
 <p>将非 <code>ignore</code> 输入映射成一个固定值。</p>
@@ -395,6 +438,10 @@ bucket = read(status) | starts_with('5') | map_to(500) ;
 decoded_gbk = read(payload) | base64_decode(Gbk) ;
 </code></pre>
 <p><code>EncodeType</code> 以实现中的枚举为准，常见值包括 <code>Utf8</code>、<code>Gbk</code>、<code>Ascii</code>、<code>Imap</code> 等。</p>
+<h3 id="hex_decode"><a class="header" href="#hex_decode"><code>hex_decode</code></a></h3>
+<p>无参数。把十六进制字符串还原成 UTF-8 文本。非法十六进制，或解码结果不是合法 UTF-8，或输入不是字符串时，保留原值，管道继续。</p>
+<pre><code class="language-oml">text = read(raw) | hex_decode ;
+</code></pre>
 <h3 id="html_escape"><a class="header" href="#html_escape"><code>html_escape</code></a></h3>
 <pre><code class="language-oml">safe_html = read(raw_html) | html_escape ;
 </code></pre>
@@ -412,20 +459,27 @@ decoded_gbk = read(payload) | base64_decode(Gbk) ;
 </code></pre>
 <hr>
 <h2 id="时间转换类"><a class="header" href="#时间转换类">时间转换类</a></h2>
-<h3 id="timeto_ts"><a class="header" href="#timeto_ts"><code>Time::to_ts</code></a></h3>
+<p>未写 <code>zone</code> 时按东 8 区解释。<code>zone</code> 是整点小时，正东负西，<code>0</code> 表示 UTC，解析期要求 <code>-23</code> 到 <code>23</code>，超出或不是整数则解析失败。输入类型不符，或时间戳越界时，保留原值。</p>
+<h3 id="timeto_tszone"><a class="header" href="#timeto_tszone"><code>Time::to_ts([zone])</code></a></h3>
 <p>转为秒级时间戳。</p>
-<pre><code class="language-oml">ts = read(event_time) | Time::to_ts ;
+<pre><code class="language-oml">// 默认东8区
+ts = read(event_time) | Time::to_ts ;
+ts_utc = read(event_time) | Time::to_ts(0) ;
 </code></pre>
-<h3 id="timeto_ts_ms"><a class="header" href="#timeto_ts_ms"><code>Time::to_ts_ms</code></a></h3>
+<h3 id="timeto_ts_mszone"><a class="header" href="#timeto_ts_mszone"><code>Time::to_ts_ms([zone])</code></a></h3>
 <p>转为毫秒级时间戳。</p>
-<pre><code class="language-oml">ts = read(event_time) | Time::to_ts_ms ;
+<pre><code class="language-oml">// 默认东8区
+ts = read(event_time) | Time::to_ts_ms ;
+ts_utc = read(event_time) | Time::to_ts_ms(0) ;
 </code></pre>
-<h3 id="timeto_ts_us"><a class="header" href="#timeto_ts_us"><code>Time::to_ts_us</code></a></h3>
+<h3 id="timeto_ts_uszone"><a class="header" href="#timeto_ts_uszone"><code>Time::to_ts_us([zone])</code></a></h3>
 <p>转为微秒级时间戳。</p>
-<pre><code class="language-oml">ts = read(event_time) | Time::to_ts_us ;
+<pre><code class="language-oml">// 默认东8区
+ts = read(event_time) | Time::to_ts_us ;
+ts_utc = read(event_time) | Time::to_ts_us(0) ;
 </code></pre>
 <h3 id="timeto_ts_zonezone-unit"><a class="header" href="#timeto_ts_zonezone-unit"><code>Time::to_ts_zone(zone, unit)</code></a></h3>
-<p>按指定时区和单位转换时间戳。</p>
+<p>按指定时区和单位转换时间戳。与 <code>Time::to_ts(zone)</code> / <code>Time::to_ts_ms(zone)</code> / <code>Time::to_ts_us(zone)</code> 等价。</p>
 <p><code>unit</code> 当前支持：</p>
 <ul>
 <li><code>s</code></li>
@@ -436,6 +490,24 @@ decoded_gbk = read(payload) | base64_decode(Gbk) ;
 <pre><code class="language-oml">utc_ms = read(event_time) | Time::to_ts_zone(0, ms) ;
 local_s = read(event_time) | Time::to_ts_zone(8, s) ;
 </code></pre>
+<h3 id="timefrom_tszone"><a class="header" href="#timefrom_tszone"><code>Time::from_ts([zone])</code></a></h3>
+<p>秒级时间戳还原为时间。<code>Time::to_ts</code> 的逆操作。</p>
+<pre><code class="language-oml">// 默认东8区
+t = read(ts) | Time::from_ts ;
+t_utc = read(ts) | Time::from_ts(0) ;
+</code></pre>
+<h3 id="timefrom_ts_mszone"><a class="header" href="#timefrom_ts_mszone"><code>Time::from_ts_ms([zone])</code></a></h3>
+<p>毫秒级时间戳还原为时间。<code>Time::to_ts_ms</code> 的逆操作。</p>
+<pre><code class="language-oml">// 默认东8区
+t = read(ts_ms) | Time::from_ts_ms ;
+t_utc = read(ts_ms) | Time::from_ts_ms(0) ;
+</code></pre>
+<h3 id="timefrom_ts_uszone"><a class="header" href="#timefrom_ts_uszone"><code>Time::from_ts_us([zone])</code></a></h3>
+<p>微秒级时间戳还原为时间。<code>Time::to_ts_us</code> 的逆操作。</p>
+<pre><code class="language-oml">// 默认东8区
+t = read(ts_us) | Time::from_ts_us ;
+t_utc = read(ts_us) | Time::from_ts_us(0) ;
+</code></pre>
 <hr>
 <h2 id="转换--控制类"><a class="header" href="#转换--控制类">转换 / 控制类</a></h2>
 <h3 id="to_json"><a class="header" href="#to_json"><code>to_json</code></a></h3>
@@ -445,10 +517,43 @@ local_s = read(event_time) | Time::to_ts_zone(8, s) ;
 <pre><code class="language-oml">ip_text = read(src_ip) | to_str ;
 </code></pre>
 <h3 id="ip4_to_int"><a class="header" href="#ip4_to_int"><code>ip4_to_int</code></a></h3>
+<p>把 IPv4 转成 64 位整数。已经是 IPv4，或是可解析的 IPv4 字符串，都会转换。IPv6、空字符串、无法解析的字符串得到空结果。其它类型原样通过。新脚本做范围查询时用 <code>ip_to_biguint</code>。</p>
 <pre><code class="language-oml">ip_num = read(src_ip) | ip4_to_int ;
 </code></pre>
+<h3 id="ip_to_biguint"><a class="header" href="#ip_to_biguint"><code>ip_to_biguint</code></a></h3>
+<p>把 IPv4 / IPv6 编成任意精度无符号整数（字段类型 <code>BigInt</code>）。IPv4 落在 <code>0 .. 2^32 - 1</code>，IPv6 先取 128 位整数再加 <code>2^128</code>，两族区间不重叠。</p>
+<p>输入须为 IP。空值、空白字符串、<code>Null</code>、<code>Ignore</code> 得到空结果且不报错；其它非 IP 类型报错并得到空结果，后续 SQL 会跳过。</p>
+<pre><code class="language-oml">ip_num = read(src_ip) | ip_to_biguint ;
+</code></pre>
+<h3 id="intranet_ip"><a class="header" href="#intranet_ip"><code>intranet_ip</code></a></h3>
+<p>判断地址是否落在内网网段（<code>knowdb.toml</code> 的 <code>[intranet_nets]</code>）。内网返回 <code>LAN</code>，公网返回 <code>WAN</code>，支持 IPv4 和 IPv6。可解析的字符串会先转成 IP。</p>
+<p>空字符串、非法 IP、<code>Null</code>、<code>Ignore</code> 返回 <code>Ignore</code>。其它类型原样通过。<code>Ignore</code> 可用 <code>| on_fail('unknown')</code> 换成兜底字符串；成功的 <code>LAN</code> / <code>WAN</code> 不会被 <code>on_fail</code> 改写。</p>
+<pre><code class="language-oml">side = read(src_ip) | intranet_ip | on_fail('unknown') ;
+</code></pre>
+<h3 id="intranet_replace替换值"><a class="header" href="#intranet_replace替换值"><code>intranet_replace([替换值])</code></a></h3>
+<p>只处理已经是 IP 的值（字符串要先用 <code>: ip</code> 转成 IP）。内网换成同族占位地址，公网原样。非 IP（含 <code>Null</code>、<code>Ignore</code>、未转换的字符串）原样通过。</p>
+<ul>
+<li>不写参数：IPv4 → <code>192.0.2.1</code>，IPv6 → <code>2001:db8::1</code></li>
+<li>显式参数必须是引号里的合法 IP，非法字面量在解析期报错，例如 <code>intranet_replace('192.0.2.1')</code></li>
+<li>显式替换值与输入地址族不同（IPv4-mapped IPv6 先按 IPv4 归一）→ 运行期诊断，结果为 <code>Ignore</code>，不做跨族替换</li>
+</ul>
+<pre><code class="language-oml">mask_ip = read(src_ip) | intranet_replace ;
+mask_v4 : ip = read(src_ip) | intranet_replace('192.0.2.1') ;
+</code></pre>
+<h3 id="on_fail值"><a class="header" href="#on_fail值"><code>on_fail('值')</code></a></h3>
+<p>输入为 <code>Ignore</code> 或 <code>Null</code> 时换成给出的字符串，否则原样。参数是引号字符串。</p>
+<pre><code class="language-oml">side = read(src_ip) | intranet_ip | on_fail('unknown') ;
+</code></pre>
 <h3 id="skip_empty"><a class="header" href="#skip_empty"><code>skip_empty</code></a></h3>
-<p>空字符串时返回 <code>ignore</code>，否则透传原值。</p>
+<p>下列空值变成 <code>ignore</code>，其它值原样透传：</p>
+<ul>
+<li>空字符串（仅含空白的字符串不算空）</li>
+<li>整数 <code>0</code></li>
+<li>浮点 <code>0.0</code></li>
+<li>空数组</li>
+<li>空对象</li>
+</ul>
+<p><code>Null</code> 和 <code>Ignore</code> 不在此列，原样通过。</p>
 <pre><code class="language-oml">city = read(city) | skip_empty ;
 </code></pre>
 <hr>
@@ -458,8 +563,18 @@ local_s = read(event_time) | Time::to_ts_zone(8, s) ;
 <pre><code class="language-oml">keyword = read(message) | extract_main_word ;
 </code></pre>
 <h3 id="extract_subject_object"><a class="header" href="#extract_subject_object"><code>extract_subject_object</code></a></h3>
-<p>从文本中提取主客体结构。</p>
+<p>从文本中提取主客体结构。管道无参数（零参）。OML 里不能打开内部 debug 字段。</p>
 <pre><code class="language-oml">summary = read(message) | extract_subject_object ;
+</code></pre>
+<hr>
+<h2 id="隐私管道"><a class="header" href="#隐私管道">隐私管道</a></h2>
+<p><code>mask</code>、<code>mask_text</code>、<code>hash</code>、<code>tokenize</code>、<code>remove</code> 写在管道上。<code>remove</code> 必须是最后一个算子。密钥与各 kind 的参数见 <a href="./functions/privacy_pipes.html">functions/privacy_pipes.md</a>。</p>
+<p><code>mask</code> / <code>hash</code> 使用 <code>pii_salt</code>，<code>tokenize</code> 使用 <code>pii_key</code>，从 <code>.warp_parse/sec_key.toml</code> 的 <code>sec_pii_salt</code> / <code>sec_pii_key</code> 加载。处理量导出为 <code>oml_privacy_handled_total</code> 与 <code>oml_privacy_fragments_total</code>。</p>
+<pre><code class="language-oml">mail = read(mail) | mask(mail) ;
+line = read(message) | mask_text(pii) ;
+user = read(user) | hash() ;
+session = read(session) | tokenize() ;
+secret = read(secret) | remove ;
 </code></pre>
 <hr>
 <h2 id="相关文档"><a class="header" href="#相关文档">相关文档</a></h2>
@@ -467,6 +582,7 @@ local_s = read(event_time) | Time::to_ts_zone(8, s) ;
 <li><a href="./06-grammar-reference.html">06-grammar-reference.md</a></li>
 <li><a href="./functions/function_index.html">functions/function_index.md</a></li>
 <li><a href="./functions/match_functions.html">functions/match_functions.md</a></li>
+<li><a href="./functions/privacy_pipes.html">functions/privacy_pipes.md</a></li>
 </ul>
 
                     </main>

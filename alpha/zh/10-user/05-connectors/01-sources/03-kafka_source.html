@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -190,183 +190,93 @@
                     <main>
                         <h1 id="kafka-源配置"><a class="header" href="#kafka-源配置">Kafka 源配置</a></h1>
 <blockquote>
-<p><strong>⚠️ 注意</strong>：Kafka 源当前<strong>暂未实现</strong>。本文档为计划功能的设计文档，实际使用时请以代码实现为准。</p>
+<p>Kafka 源已在 <code>wp-connectors v0.27.0</code> 实现，并由 <code>warp-parse 0.42.0</code> 注册；使用时需启用包含 Kafka 的构建特性。</p>
 </blockquote>
-<p>本文档详细介绍如何配置和使用 Warp Parse 系统的 Kafka 数据源。</p>
-<h2 id="概述"><a class="header" href="#概述">概述</a></h2>
-<p>Kafka 源用于从 Apache Kafka 消息队列消费数据，支持消费单个主题和灵活的配置选项。</p>
-<blockquote>
-<p><strong>注意</strong>：系统会自动创建配置的主题（如果不存在），消费者组 ID 可以通过 <code>group_id</code> 参数配置，默认为 <code>wparse_default_group</code>。</p>
-</blockquote>
+<p>Kafka 源从 Apache Kafka 消费消息。主题可以是逗号分隔的字符串，也可以是字符串数组。消费者组、librdkafka 参数和凑批大小都在连接器参数里配置。</p>
+<p>启动时会尝试创建尚不存在的主题（1 个分区、副本因子 1）。创建失败且不是“主题已存在”时会记错误并继续。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
-<h3 id="基础-kafka-连接器"><a class="header" href="#基础-kafka-连接器">基础 Kafka 连接器</a></h3>
-<pre><code class="language-toml"># connectors/source.d/30-kafka.toml
-[[connectors]]
+<pre><code class="language-toml">[[connectors]]
 id = "kafka_src"
 type = "kafka"
-allow_override = ["topic", "group_id", "config"]
+allow_override = [
+  "brokers", "topic", "group_id", "config",
+  "data_format", "batch_size", "batch_timeout_ms", "batch_max_bytes"
+]
 
 [connectors.params]
 brokers = "localhost:9092"
-topic = ["access_log"]
-group_id = "wparse_default_group"
+topic = "wp_events"
+group_id = "wp_events_group"
+config = ["auto.offset.reset=latest", "enable.auto.commit=true"]
+data_format = "ndjson"
+batch_size = 0
+batch_timeout_ms = 1
+batch_max_bytes = 262144
 </code></pre>
 <h2 id="支持的参数"><a class="header" href="#支持的参数">支持的参数</a></h2>
-<h3 id="基础连接参数"><a class="header" href="#基础连接参数">基础连接参数</a></h3>
-<h4 id="brokers-必需"><a class="header" href="#brokers-必需">brokers (必需)</a></h4>
-<p>Kafka 集群地址，支持字符串格式</p>
-<pre><code class="language-toml">[[sources.params]]
-brokers = "localhost:9092"
-</code></pre>
-<h4 id="topic-必需"><a class="header" href="#topic-必需">topic (必需)</a></h4>
-<p>消费的主题名称（数组形式）</p>
-<pre><code class="language-toml">[[sources.params]]
-topic = ["access_log"]
-</code></pre>
-<h4 id="group_id-可选"><a class="header" href="#group_id-可选">group_id (可选)</a></h4>
-<p>消费者组 ID</p>
-<pre><code class="language-toml">[[sources.params]]
-group_id = "my_consumer_group"
-</code></pre>
-<h3 id="安全配置"><a class="header" href="#安全配置">安全配置</a></h3>
-<p>所有安全相关参数必须通过 <code>config</code> 数组配置，格式为 <code>key=value</code> 字符串。</p>
-<h4 id="ssltls-配置"><a class="header" href="#ssltls-配置">SSL/TLS 配置</a></h4>
-<pre><code class="language-toml">[[sources.params]]
-config = [
-    "security_protocol=SSL",
-    "ssl_ca_location=/path/to/ca.pem",
-    "ssl_certificate_location=/path/to/client.pem",
-    "ssl_key_location=/path/to/client.key",
-    "ssl_key_password=key_password"
-]
-</code></pre>
-<h4 id="sasl-认证"><a class="header" href="#sasl-认证">SASL 认证</a></h4>
-<pre><code class="language-toml">[[sources.params]]
-config = [
-    "security_protocol=SASL_PLAINTEXT",
-    "sasl_mechanisms=PLAIN",
-    "sasl_username=consumer_user",
-    "sasl_password=consumer_pass"
-]
-</code></pre>
-<h4 id="saslscram-认证"><a class="header" href="#saslscram-认证">SASL/SCRAM 认证</a></h4>
-<pre><code class="language-toml">[[sources.params]]
-config = [
-    "security_protocol=SASL_SSL",
-    "sasl_mechanisms=SCRAM-SHA-256",
-    "sasl_username=consumer_user",
-    "sasl_password=consumer_pass"
-]
-</code></pre>
-<h3 id="高级配置"><a class="header" href="#高级配置">高级配置</a></h3>
-<h4 id="消费策略"><a class="header" href="#消费策略">消费策略</a></h4>
-<pre><code class="language-toml">[[sources.params]]
-config = [
-    "auto_offset_reset=earliest",
-    "enable_auto_commit=false",
-    "auto_commit_interval_ms=5000"
-]
-</code></pre>
-<h4 id="会话和心跳配置"><a class="header" href="#会话和心跳配置">会话和心跳配置</a></h4>
-<pre><code class="language-toml">[[sources.params]]
-config = [
-    "session_timeout_ms=30000",
-    "heartbeat_interval_ms=3000",
-    "max_poll_interval_ms=300000"
-]
-</code></pre>
-<h4 id="批量消费配置"><a class="header" href="#批量消费配置">批量消费配置</a></h4>
-<pre><code class="language-toml">[[sources.params]]
-config = [
-    "max_poll_records=500",
-    "fetch_min_bytes=1",
-    "fetch_max_wait_ms=500"
-]
-</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>brokers</code></td><td>string</td><td><code>localhost:9092</code></td><td>bootstrap servers，不能为空</td></tr>
+<tr><td><code>topic</code></td><td>string 或 string 数组</td><td><code>wp_events</code></td><td>主题；字符串按逗号拆分</td></tr>
+<tr><td><code>group_id</code></td><td>string</td><td><code>wp_events_group</code></td><td>消费者组</td></tr>
+<tr><td><code>config</code></td><td>string 数组</td><td>见上</td><td>librdkafka 参数，<code>key=value</code>，键使用点号</td></tr>
+<tr><td><code>data_format</code></td><td>string</td><td><code>ndjson</code></td><td><code>ndjson</code>、<code>arrow_ipc</code>、<code>arrow_framed</code></td></tr>
+<tr><td><code>batch_size</code></td><td>int</td><td><code>0</code></td><td>单批最大条数；<code>0</code> 表示不按条数限制</td></tr>
+<tr><td><code>batch_timeout_ms</code></td><td>int</td><td><code>1</code></td><td>凑批时单次读取最长等待（毫秒）；<code>0</code> 表示不等待</td></tr>
+<tr><td><code>batch_max_bytes</code></td><td>int</td><td><code>262144</code></td><td>单批最大字节；<code>0</code> 表示不按字节限制</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>config</code> 的键是 librdkafka 的点号形式，例如 <code>auto.offset.reset</code>、<code>security.protocol</code>、<code>sasl.mechanisms</code>。下划线形式不会被库识别。等号右侧整段作为值。</p>
+<p><code>batch_size</code> 与 <code>batch_max_bytes</code> 同时为 <code>0</code> 且 <code>batch_timeout_ms &gt; 0</code> 会被拒绝（单批没有大小上限）。</p>
+<p><code>data_format</code> 决定 payload 如何解码为记录：<code>ndjson</code> 按行，<code>arrow_ipc</code> 为 Arrow IPC Stream，<code>arrow_framed</code> 为带 tag 的长度帧。未知值会在校验阶段失败。</p>
 <h2 id="配置示例"><a class="header" href="#配置示例">配置示例</a></h2>
-<h3 id="基础配置"><a class="header" href="#基础配置">基础配置</a></h3>
-<pre><code class="language-toml"># wpsrc.toml
-[[sources]]
+<h3 id="基础消费"><a class="header" href="#基础消费">基础消费</a></h3>
+<pre><code class="language-toml">[[sources]]
 enable = true
 key = "kafka_access_logs"
 connect = "kafka_src"
 
-[[sources.params]]
-topic = ["nginx_access_log"]
+[sources.params]
+brokers = "localhost:9092"
+topic = "nginx_access_log"
+group_id = "wp_events_group"
 </code></pre>
-<h3 id="高级配置-1"><a class="header" href="#高级配置-1">高级配置</a></h3>
-<pre><code class="language-toml"># wpsrc.toml
-[[sources]]
-enable = true
-key = "kafka_advanced"
-connect = "kafka_src"
-
-[[sources.params]]
-topic = ["access_log"]
+<p>多主题可以写成 <code>topic = "a,b"</code>，或 <code>topic = ["a", "b"]</code>。</p>
+<h3 id="librdkafka-参数"><a class="header" href="#librdkafka-参数">librdkafka 参数</a></h3>
+<pre><code class="language-toml">[sources.params]
 config = [
-    "auto_offset_reset=earliest",
-    "enable_auto_commit=false"
+  "auto.offset.reset=earliest",
+  "enable.auto.commit=false",
+  "session.timeout.ms=30000",
+  "fetch.min.bytes=1"
 ]
 </code></pre>
-<h3 id="安全集群配置"><a class="header" href="#安全集群配置">安全集群配置</a></h3>
-<pre><code class="language-toml"># wpsrc.toml
-[[sources]]
-enable = true
-key = "kafka_secure_logs"
-connect = "kafka_src"
-tags = ["env:production", "security:tls"]
-
-[[sources.params]]
-topic = ["secure_events"]
+<h3 id="sasl--tls"><a class="header" href="#sasl--tls">SASL / TLS</a></h3>
+<pre><code class="language-toml">[sources.params]
 config = [
-    "auto_offset_reset=latest",
-    "enable_auto_commit=true",
-    "auto_commit_interval_ms=1000"
+  "security.protocol=SASL_SSL",
+  "sasl.mechanisms=PLAIN",
+  "sasl.username=consumer_user",
+  "sasl.password=consumer_pass",
+  "ssl.ca.location=/path/to/ca.pem"
 ]
 </code></pre>
-<h2 id="数据处理特性"><a class="header" href="#数据处理特性">数据处理特性</a></h2>
-<h3 id="1-消息结构"><a class="header" href="#1-消息结构">1. 消息结构</a></h3>
-<p>每个 Kafka 消息被转换为数据包，包含：</p>
-<ul>
-<li><strong>消息体</strong>: 消息的实际内容（payload）</li>
-</ul>
-<p>示例：</p>
-<pre><code class="language-json">{
-  "data": "原始消息内容",
-  "tags": {
-    "access_source": "access_log",
-    "env": "production",
-    "type": "access_log"
-  }
-}
-</code></pre>
-<h3 id="3-消费语义"><a class="header" href="#3-消费语义">3. 消费语义</a></h3>
-<ul>
-<li><strong>消费者组 ID</strong>: 通过 <code>group_id</code> 参数配置</li>
-<li><strong>Topic 自动创建</strong>: 配置的主题不存在时会自动创建（1 个分区，复制因子为 1）</li>
-<li><strong>偏移量提交</strong>: 由底层 rdkafka 库处理，可通过 config 参数配置</li>
-</ul>
-<h2 id="性能优化"><a class="header" href="#性能优化">性能优化</a></h2>
-<h3 id="1-批量消费"><a class="header" href="#1-批量消费">1. 批量消费</a></h3>
-<pre><code class="language-toml">[[sources.params]]
-config = [
-    "max_poll_records=1000",
-    "fetch_min_bytes=1024",
-    "fetch_max_wait_ms=100"
-]
-</code></pre>
-<h3 id="2-连接优化"><a class="header" href="#2-连接优化">2. 连接优化</a></h3>
-<pre><code class="language-toml">[[sources.params]]
-config = [
-    "session_timeout_ms=60000",
-    "heartbeat_interval_ms=5000",
-    "max_poll_interval_ms=600000"
-]
+<h3 id="arrow-payload"><a class="header" href="#arrow-payload">Arrow payload</a></h3>
+<pre><code class="language-toml">[sources.params]
+data_format = "arrow_ipc"
+batch_size = 0
+batch_max_bytes = 262144
+batch_timeout_ms = 1
 </code></pre>
 <h2 id="相关文档"><a class="header" href="#相关文档">相关文档</a></h2>
 <ul>
 <li><a href="./01-sources_basics.html">源配置基础</a></li>
-<li><a href="../README.html">连接器管理</a></li>
+<li><a href="../index.html">连接器管理</a></li>
 </ul>
 
                     </main>

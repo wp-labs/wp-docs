@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -189,79 +189,47 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="postgresql-sink"><a class="header" href="#postgresql-sink">PostgreSQL Sink</a></h1>
-<p>PostgreSQL sink 用于将解析后的记录写入 PostgreSQL 表。它会根据 <code>columns</code> 生成 <code>INSERT IGNORE</code> 语句，适合幂等重试场景；仅接受 Record 数据（不支持 raw 输入）。</p>
-<h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
-<p>推荐使用仓库自带模板（位于 <code>connectors/sink.d/50-mysql.toml</code>，配置项与 MySQL 保持一致）：</p>
+<p>PostgreSQL Sink 的连接器类型是 <code>postgres</code>，定义 ID 为 <code>postgres_sink</code>。它把 OML 输出的 Record 按 <code>columns</code> 指定的顺序批量写入表；不接受 raw 输入。</p>
+<h2 id="配置"><a class="header" href="#配置">配置</a></h2>
+<p>工厂 <code>default_params</code> 是 <code>endpoint = "localhost:5432"</code>、<code>database = "wp_data"</code>、<code>table = "wp_events"</code>、<code>username = "root"</code>、<code>columns = ["wp_event_id", "payload"]</code>、<code>batch_size = 1024</code>。项目配置建议写成 <code>127.0.0.1:5432</code>。<code>password</code> 不在 <code>allow_override</code> 里，模板也不写该键。下面是可写进项目的连接器；密码放在连接器 params，不要指望 sink params 覆盖它，除非把 <code>password</code> 加进白名单。</p>
 <pre><code class="language-toml">[[connectors]]
-id = "postgresql_sink"
-type = "postgresql"
-allow_override = ["endpoint", "username", "password", "database", "table", "columns", "batch_size"]
+id = "postgres_sink"
+type = "postgres"
+allow_override = ["endpoint", "database", "table", "username", "batch", "columns"]
 
 [connectors.params]
-endpoint = "localhost:5432"
-username = "${SEC_USERNAME}"
+endpoint = "127.0.0.1:5432"
+database = "wp_data"
+username = "root"
 password = "${SEC_PASSWORD}"
-database = "wparse"
-table = "nginx_logs"
-columns = ["sip", "timestamp", "http/request", "status", "size", "referer", "http/agent", "wp_event_id"]
-batch_size = 1024
+table = "wp_events"
+columns = ["wp_event_id", "payload"]
 </code></pre>
-<h2 id="可用参数"><a class="header" href="#可用参数">可用参数</a></h2>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>参数</th><th>类型</th><th>说明</th></tr>
-</thead>
-<tbody>
-<tr><td><code>endpoint</code></td><td>string</td><td>PostgreSQL 地址（<code>host:port</code>，必填）</td></tr>
-<tr><td><code>username</code></td><td>string</td><td>用户名（可选，默认 <code>postgres</code>）</td></tr>
-<tr><td><code>password</code></td><td>string</td><td>密码（可选）</td></tr>
-<tr><td><code>database</code></td><td>string</td><td>目标数据库（必填）</td></tr>
-<tr><td><code>table</code></td><td>string</td><td>目标表名（必填）</td></tr>
-<tr><td><code>columns</code></td><td>array</td><td>列名列表，决定写入字段顺序（必填）</td></tr>
-<tr><td><code>batch_size</code></td><td>int</td><td>批量写入条数（可选）</td></tr>
-</tbody>
-</table>
-</div>
-<h2 id="配置示例"><a class="header" href="#配置示例">配置示例</a></h2>
-<h3 id="基础用法"><a class="header" href="#基础用法">基础用法</a></h3>
 <pre><code class="language-toml">version = "2.0"
 
 [sink_group]
-name = "all"
-oml = ["/*"]
-batch_timeout_ms=5000   # 当数据在设置的这个时间范围内不满足批量插入数量时自动插入
-parallel = 8
+name = "/sink/postgres"
+oml = ["nginx_access"]
 
 [[sink_group.sinks]]
 name = "main"
-connect = "postgresql_sink"
-
-[sink_group.sinks.params]
-endpoint = "localhost:5432"
-username = "${SEC_USERNAME}"
-password = "${SEC_PASSWORD}"
-database = "wparse"
-table = "nginx_logs"
-columns = ["sip", "timestamp", "http/request", "status", "size", "referer", "http/agent", "wp_event_id"]
-batch_size = 1024
+connect = "postgres_sink"
 </code></pre>
-<h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
-<ul>
-<li><code>columns</code> 中的字段名需与 OML 输出字段一致；缺失的表字段会以 <code>NULL</code> 写入。</li>
-<li>可通过环境变量 <code>POSTGRESQL_URL</code> 覆盖连接串（格式：<code>postgresql://user:pass@host:port/db</code>）。</li>
-<li>PostgreSQL 的配置项与 MySQL 完全一致，仅连接器 <code>type</code>、端口与连接信息不同。</li>
-</ul>
+<p><code>endpoint</code> 是 <code>host:port</code>，<code>database</code> 是数据库名，<code>table</code> 是目标表；<code>columns</code> 必须是字符串数组。记录缺少某列时，该列写入 <code>NULL</code>。连接 URL 可由进程环境变量 <code>POSTGRES_URL</code> 覆盖。</p>
+<p>参数缺失时回落 <code>PostgresConf</code> 默认值：<code>password = "dayu"</code>，<code>database = "wparse"</code>。工厂模板已经写了 <code>database = "wp_data"</code>，因此实际库名以模板为准，不会落到 <code>wparse</code>。</p>
+<p>当前工厂定义同时出现 <code>batch</code> 和 <code>batch_size</code>，但 Sink 实现直接写入上游交付的 Record 批次，没有使用这两个值控制批量。因此这里不把它们作为可用的批量调节参数介绍。</p>
+<p>当前实现生成 <code>INSERT INTO ... VALUES ...</code>，没有 <code>ON CONFLICT</code> 处理；若重试可能遇到唯一键冲突，需要在数据库侧或上游流程中处理。字段值会转成字符串并转义单引号，不提供数据库类型映射。</p>
+<p>依据：<code>wp-connectors v0.27.0</code> 的 <code>src/postgres/factory.rs</code>、<code>src/postgres/config.rs</code> 与 <code>src/postgres/sink.rs</code>。</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/22-http.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/19-mysql_sink.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/24-dmdb_dink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/17-doris.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -271,11 +239,11 @@ batch_size = 1024
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/22-http.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/19-mysql_sink.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/24-dmdb_dink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/17-doris.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

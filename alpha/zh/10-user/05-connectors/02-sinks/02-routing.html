@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -194,7 +194,7 @@
 <ul>
 <li>基于目录式 routes（business.d/infra.d）配置路由分发；理解业务组与基础组的差异及命名规则。</li>
 </ul>
-<p>核心概念（单点定义见 <code>../02-config/04-sinks_config.md</code>）</p>
+<p>核心概念（单点定义见 <a href="../../02-config/03-sinks.html">Sink 配置</a>）</p>
 <ul>
 <li>业务组 business.d：面向场景输出.</li>
 <li>基础组 infra.d：系统级输出（default/miss/residue/error/monitor）。</li>
@@ -203,7 +203,7 @@
 <ul>
 <li>业务组：<code>$SINK_ROOT/business.d/**/*.toml</code>，支持子目录递归；每个路由文件一个组。</li>
 <li>基础组：<code>$SINK_ROOT/infra.d/**/*.toml</code>，支持子目录递归；固定组名（default/miss/…）。</li>
-<li>连接器：从 <code>$WORK_ROOT/models/sinks</code> 起向上查找最近的 <code>connectors/sink.d/*.toml</code>。</li>
+<li>连接器：从 sink 根目录（默认 <code>$WORK_ROOT/topology/sinks</code>）向上查找最近的 <code>connectors/sink.d/*.toml</code>。</li>
 </ul>
 <p>最小示例（业务组）</p>
 <pre><code class="language-toml">version = "2.0"
@@ -226,6 +226,50 @@ name = "default"
 name = "default_sink"
 connect = "file_json_sink"
 </code></pre>
+<h2 id="组与-sink-字段"><a class="header" href="#组与-sink-字段">组与 sink 字段</a></h2>
+<p><code>[sink_group]</code> 上常用这些字段（路由文件对应 <code>wp-config</code> 的 <code>RouteGroup</code>）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>字段</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>oml</code></td><td>通配匹配 OML 输出名。命中 set 名会选中该 set 的全部 item；命中 <code>set.item</code> 只选这一项。同一条 WPL 规则可以因此绑到多个组</td></tr>
+<tr><td><code>rule</code></td><td>通配匹配 WPL 规则名，显式把规则绑到本组</td></tr>
+<tr><td><code>parallel</code></td><td>组内并行度。省略或 <code>0</code> 在运行时按 1；校验要求 <code>&lt;= 10</code></td></tr>
+<tr><td><code>tags</code></td><td>组级标签，用于注入或统计，不参与路由匹配</td></tr>
+<tr><td><code>wp_meta_disable</code></td><td>关闭文本 payload 里的元字段，只能写在组上。当前为 <code>wp_oml_name</code>、<code>wp_event_md5</code></td></tr>
+<tr><td><code>expect</code></td><td>组级期望：<code>basis</code>（<code>group_input</code> / <code>total_input</code> / <code>mdl:&lt;name&gt;</code>）、<code>window</code>、<code>min_samples</code>、<code>mode</code>（<code>warn</code> / <code>error</code> / <code>panic</code>）、<code>sum_tol</code>、<code>others_max</code></td></tr>
+<tr><td><code>batch_size</code></td><td>业务组批量条数。未写时取内存档位，标准档 256。infra 的 <code>default</code> 装载后固定 128，<code>miss</code> / <code>residue</code> / <code>error</code> 固定 1，路由里写的值不会被采用；<code>monitor</code> 未写时改为 1</td></tr>
+<tr><td><code>batch_timeout_ms</code></td><td>业务组批量超时（毫秒），默认 300。infra 的 <code>default</code> / <code>miss</code> / <code>residue</code> / <code>error</code> 装载时改回 300</td></tr>
+</tbody>
+</table>
+</div>
+<p>条件写在单个 sink 上，<code>[sink_group]</code> 没有 <code>filter</code>。</p>
+<p><code>[[sink_group.sinks]]</code> 上：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>字段</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>filter</code></td><td>表达式文件的路径，按进程当前工作目录打开。运行时读取该文件并求值，结果等于 <code>filter_expect</code> 才投递。这里写路径，不写行内表达式。wfusion 侧见同级目录 <code>wf-docs/01-sink-filter.md</code></td></tr>
+<tr><td><code>filter_expect</code></td><td>布尔，默认 <code>true</code>。设为 <code>false</code> 时，条件为假才投递</td></tr>
+<tr><td><code>drop_when_error</code></td><td>发送失败时丢弃本条/本批，而不是写救援文件。默认 <code>false</code></td></tr>
+<tr><td><code>expect</code></td><td>覆盖占比：<code>ratio</code> + <code>tol</code>，或 <code>min</code> + <code>max</code>，两套不能同时写</td></tr>
+<tr><td><code>tags</code></td><td>sink 级标签</td></tr>
+</tbody>
+</table>
+</div>
+<h2 id="oml-set-与输出名"><a class="header" href="#oml-set-与输出名">OML set 与输出名</a></h2>
+<p>单条 OML 模型的输出名就是模型 <code>name</code>。<code>oml</code> 通配直接对这个名字。</p>
+<p>OML set 里每个 <code>[[item]]</code> 的输出名是 <code>{set 名}.{item 名}</code>。例如 set <code>web_outputs</code> 的 item <code>x</code>、<code>y</code> 变成 <code>web_outputs.x</code>、<code>web_outputs.y</code>。</p>
+<ul>
+<li><code>oml = ["web_outputs"]</code> 选中该 set 的全部 item</li>
+<li><code>oml = ["web_outputs.x"]</code> 只选 <code>x</code></li>
+<li>更长的通配优先占有同一个 item</li>
+</ul>
+<p><code>rule</code> 是按 WPL 规则名直接绑定。<code>oml</code> 则先占有模型，再由模型自己的 rule 反查 WPL 规则。两条路径可以同时存在。</p>
 
                     </main>
 

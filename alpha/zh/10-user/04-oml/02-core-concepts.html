@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-6562a10b.js"></script>
+        <script src="../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -200,7 +200,7 @@
 </thead>
 <tbody>
 <tr><td><a href="#oml-设计理念"><strong>设计理念</strong></a></td><td>WPL 协作关系、声明式语法、不可变数据流</td></tr>
-<tr><td><a href="#类型系统"><strong>类型系统</strong></a></td><td>8 种基本类型、自动推断、类型转换</td></tr>
+<tr><td><a href="#类型系统"><strong>类型系统</strong></a></td><td>常用类型与完整 <code>data_type</code>（含 <code>bool</code>）、自动推断、类型转换</td></tr>
 <tr><td><a href="#读取语义read-vs-take"><strong>读取语义</strong></a></td><td>read vs take、破坏性与非破坏性、读取优先级</td></tr>
 <tr><td><a href="#表达式类型"><strong>表达式类型</strong></a></td><td>值表达式、函数调用、管道、条件、聚合</td></tr>
 <tr><td><a href="#数值表达式calc"><strong>数值表达式</strong></a></td><td>算术语法、类型规则、失败行为</td></tr>
@@ -230,18 +230,19 @@
 <p><strong>关键点</strong>：</p>
 <ul>
 <li>每个 OML 配置通过 <code>rule</code> 字段声明它处理哪些 WPL 规则的数据</li>
-<li>一个 WPL 规则可以对应多个 OML 配置</li>
+<li>一个 WPL 规则对应一个 OML set；set 内可以有多个 <code>[[item]]</code>，每个 item 产出一份输出</li>
 <li>支持通配符匹配，如 <code>rule : /nginx/*</code> 匹配所有 nginx 相关规则</li>
 </ul>
 <p><strong>示例</strong>：</p>
 <pre><code class="language-oml">name : nginx_access_handler
-rule : /nginx/access_log    # 只处理这个 WPL 规则的数据
+rule : /nginx/access_log
+// 只处理这个 WPL 规则的数据
 ---
-# 转换逻辑...
+// 转换逻辑...
 </code></pre>
 <h3 id="声明式而非命令式"><a class="header" href="#声明式而非命令式">声明式而非命令式</a></h3>
 <p>OML 采用声明式语法，你只需要描述<strong>想要什么结果</strong>，而不是<strong>如何实现</strong>：</p>
-<pre><code class="language-oml"># 声明式：描述结果
+<pre><code class="language-oml">// 声明式：描述结果
 user_info : obj = object {
     id : chars = read(user_id) ;
     name : chars = read(username) ;
@@ -265,44 +266,44 @@ convert_to_chars(user_info.name)
 </ul>
 <h2 id="类型系统"><a class="header" href="#类型系统">类型系统</a></h2>
 <h3 id="基本类型"><a class="header" href="#基本类型">基本类型</a></h3>
-<p>OML 提供 8 种基本数据类型：</p>
+<p>字段类型复用 WPL 的 datatype 解析，另外有 OML 自己的 <code>obj</code>。下面是常用声明。完整集合（含 <code>bool</code>、<code>time_iso</code> / <code>time/iso</code>、<code>url</code>、<code>domain</code>、<code>ip_net</code>、<code>array/digit</code> 等）见 <a href="./06-grammar-reference.html">06-grammar-reference.md</a>。快速入门里的表是同一套类型的常用子集，不是另一份清单。</p>
 <pre><code class="language-oml">name : types_example
 ---
-# 字符串
+// 字符串
 text : chars = chars(hello) ;
 
-# 整数
+// 整数
 count : digit = digit(42) ;
 
-# 浮点数
+// 浮点数
 ratio : float = float(3.14) ;
 
-# IP 地址
+// IP 地址
 address : ip = ip(192.168.1.1) ;
 
-# 时间
+// 时间
 timestamp : time = Now::time() ;
 
-# 布尔值
+// 布尔值
 flag : bool = bool(true) ;
 
-# 对象
+// 对象
 info : obj = object { ... } ;
 
-# 数组
+// 数组
 items : array = collect read(keys:[...]) ;
 </code></pre>
 <h3 id="自动类型推断"><a class="header" href="#自动类型推断">自动类型推断</a></h3>
 <p>当不指定类型时，OML 会自动推断：</p>
 <pre><code class="language-oml">name : auto_type
 ---
-# 自动推断为 chars
+// 自动推断为 chars
 name = read(name) ;
 
-# 自动推断为 digit
+// 自动推断为 digit
 count = digit(100) ;
 
-# 显式指定类型（推荐）
+// 显式指定类型（推荐）
 port : digit = read(port) ;
 </code></pre>
 <p><strong>最佳实践</strong>：对于重要字段，建议显式声明类型以避免意外。</p>
@@ -310,13 +311,13 @@ port : digit = read(port) ;
 <p>OML 会在必要时自动进行类型转换：</p>
 <pre><code class="language-oml">name : type_cast
 ---
-# 从字符串 "8080" 转换为整数 8080
+// 从字符串 "8080" 转换为整数 8080
 port : digit = read(port) ;
 
-# 从字符串 "192.168.1.1" 转换为 IP
+// 从字符串 "192.168.1.1" 转换为 IP
 ip_addr : ip = read(src_ip) ;
 
-# 从字符串转换为时间
+// 从字符串转换为时间
 event_time : time = read(timestamp) ;
 </code></pre>
 <h2 id="读取语义read-vs-take"><a class="header" href="#读取语义read-vs-take">读取语义：read vs take</a></h2>
@@ -336,11 +337,14 @@ event_time : time = read(timestamp) ;
 <p><strong>示例</strong>：</p>
 <pre><code class="language-oml">name : read_example
 ---
-# 假设输入：data = "hello"
+// 假设输入：data = "hello"
 
-field1 = read(data) ;  # field1 = "hello"，src.data 仍存在
-field2 = read(data) ;  # field2 = "hello"，可以再次读取
-field3 = read(data) ;  # field3 = "hello"，仍然可以读取
+field1 = read(data) ;
+// field1 = "hello"，src.data 仍存在
+field2 = read(data) ;
+// field2 = "hello"，可以再次读取
+field3 = read(data) ;
+// field3 = "hello"，仍然可以读取
 </code></pre>
 <h3 id="take破坏性读取"><a class="header" href="#take破坏性读取">take：破坏性读取</a></h3>
 <p><strong>特性</strong>：</p>
@@ -358,10 +362,12 @@ field3 = read(data) ;  # field3 = "hello"，仍然可以读取
 <p><strong>示例</strong>：</p>
 <pre><code class="language-oml">name : take_example
 ---
-# 假设输入：data = "hello"
+// 假设输入：data = "hello"
 
-field1 = take(data) ;  # field1 = "hello"，src.data 被移除
-field2 = take(data) ;  # 失败！data 已经不存在
+field1 = take(data) ;
+// field1 = "hello"，src.data 被移除
+field2 = take(data) ;
+// 失败！data 已经不存在
 </code></pre>
 <h3 id="读取优先级"><a class="header" href="#读取优先级">读取优先级</a></h3>
 <p><code>read</code> 和 <code>take</code> 都遵循以下查找顺序：</p>
@@ -371,30 +377,32 @@ field2 = take(data) ;  # 失败！data 已经不存在
 </ol>
 <pre><code class="language-oml">name : lookup_priority
 ---
-# 假设：src.value = "A"
+// 假设：src.value = "A"
 
-field1 = read(value) ;     # "A" (从 src 读取)
-field2 = read(field1) ;    # "A" (从 dst 读取，field1 已在目标中)
+field1 = read(value) ;
+// "A" (从 src 读取)
+field2 = read(field1) ;
+// "A" (从 dst 读取，field1 已在目标中)
 </code></pre>
 <h2 id="表达式类型"><a class="header" href="#表达式类型">表达式类型</a></h2>
 <h3 id="值表达式"><a class="header" href="#值表达式">值表达式</a></h3>
 <p>直接构造常量值：</p>
 <pre><code class="language-oml">name : value_expr
 ---
-# 字符串
+// 字符串
 text = chars(hello) ;
 
-# 整数
+// 整数
 count = digit(100) ;
 
-# IP
+// IP
 ip_addr = ip(192.168.1.1) ;
 </code></pre>
 <h3 id="函数调用"><a class="header" href="#函数调用">函数调用</a></h3>
 <p>调用内置函数：</p>
 <pre><code class="language-oml">name : function_call
 ---
-# 时间函数
+// 时间函数
 now = Now::time() ;
 today = Now::date() ;
 hour = Now::hour() ;
@@ -403,10 +411,10 @@ hour = Now::hour() ;
 <p>链式处理数据：</p>
 <pre><code class="language-oml">name : pipe_expr
 ---
-# 读取 → 转 JSON → Base64 编码
+// 读取 → 转 JSON → Base64 编码
 encoded = pipe read(data) | to_json | base64_encode ;
 
-# 也可以省略 pipe 关键字
+// 也可以省略 pipe 关键字
 encoded2 = read(data) | to_json | base64_encode ;
 </code></pre>
 <h3 id="数值表达式"><a class="header" href="#数值表达式">数值表达式</a></h3>
@@ -468,21 +476,38 @@ tier = match read(city) {
 <p>创建复合数据结构：</p>
 <pre><code class="language-oml">name : aggregate_expr
 ---
-# 对象聚合
+// 对象聚合
 info : obj = object {
     name = read(name) ;
     age = read(age) ;
 } ;
 
-# 数组聚合
+// 数组聚合：按 keys 收集已有字段
 items : array = collect read(keys:[a, b, c]) ;
+
+// 对象数组聚合：构造对象字面量列表
+signatures = array {
+    object { signer = read(process_sign) ; } ;
+    object { signer = read(process_parent_sign) ; } ;
+} ;
+</code></pre>
+<ul>
+<li><code>object { ... }</code> 构造单层或嵌套对象</li>
+<li><code>* = read(字段)</code> 把源对象的键值展开进当前对象。源字段缺失，或来源不是对象时，不写任何键。后面的具名成员覆盖同名键</li>
+<li><code>collect</code> 把输入字段按 <code>keys</code> 收集成数组</li>
+<li><code>array { ... }</code> 直接构造对象/值字面量数组（元素缺失自动跳过）</li>
+</ul>
+<pre><code class="language-oml">metric : obj = object {
+    * = read(metric) ;
+    tenant_id = read(option:[tenant_id]) ;
+} ;
 </code></pre>
 <h2 id="默认值机制"><a class="header" href="#默认值机制">默认值机制</a></h2>
 <h3 id="默认值语法"><a class="header" href="#默认值语法">默认值语法</a></h3>
 <p>当字段不存在或读取失败时，使用默认值：</p>
 <pre><code class="language-oml">name : default_value
 ---
-# 语法：read(...) { _ : &lt;默认值&gt; }
+// 语法：read(...) { _ : &lt;默认值&gt; }
 country = read(country) { _ : chars(CN) } ;
 version = read(version) { _ : chars(1.0.0) } ;
 port = read(port) { _ : digit(8080) } ;
@@ -490,13 +515,13 @@ port = read(port) { _ : digit(8080) } ;
 <h3 id="默认值可以是函数调用"><a class="header" href="#默认值可以是函数调用">默认值可以是函数调用</a></h3>
 <pre><code class="language-oml">name : default_with_function
 ---
-# 如果 timestamp 不存在，使用当前时间
+// 如果 timestamp 不存在，使用当前时间
 event_time = read(timestamp) { _ : Now::time() } ;
 </code></pre>
 <h3 id="默认值可以是读取"><a class="header" href="#默认值可以是读取">默认值可以是读取</a></h3>
 <pre><code class="language-oml">name : default_with_read
 ---
-# 如果 id 不存在，尝试读取 user_id
+// 如果 id 不存在，尝试读取 user_id
 user_id = read(id) { _ : read(user_id) } ;
 </code></pre>
 <h3 id="限制"><a class="header" href="#限制">限制</a></h3>
@@ -509,31 +534,34 @@ user_id = read(id) { _ : read(user_id) } ;
 <p>使用 <code>*</code> 匹配多个字段：</p>
 <pre><code class="language-oml">name : wildcard
 ---
-# 收集所有以 cpu_ 开头的字段
+// 收集所有以 cpu_ 开头的字段
 cpu_metrics = collect read(keys:[cpu_*]) ;
 
-# 收集所有以 /path 结尾的字段
+// 收集所有以 /path 结尾的字段
 paths = collect read(keys:[*/path]) ;
 </code></pre>
 <h3 id="批量目标"><a class="header" href="#批量目标">批量目标</a></h3>
 <p>目标字段名包含 <code>*</code> 时进入批量模式：</p>
 <pre><code class="language-oml">name : batch_target
 ---
-# 取走所有字段
+// 取走所有字段
 * = take() ;
 
-# 取走所有以 alert_ 开头的字段
+// 取走所有以 alert_ 开头的字段
 alert* = take() ;
 
-# 取走所有以 _log 结尾的字段
+// 取走所有以 _log 结尾的字段
 *_log = take() ;
+
+// read()/take() 后面可以再接管道
+*_mail = read() | mask(mail) ;
 </code></pre>
-<p><strong>限制</strong>：批量模式只支持 <code>read</code> 和 <code>take</code>，不支持其他表达式。</p>
+<p><strong>限制</strong>：批量模式的来源只支持 <code>read</code> / <code>take</code>（可带默认值），后面可以接管道。不能把 <code>calc</code>、<code>match</code>、<code>select</code> 等当作批量来源。<code>remove</code> 若出现，必须是管道最后一个算子。</p>
 <h2 id="参数化读取"><a class="header" href="#参数化读取">参数化读取</a></h2>
 <h3 id="option按优先级尝试"><a class="header" href="#option按优先级尝试">option：按优先级尝试</a></h3>
 <pre><code class="language-oml">name : option_param
 ---
-# 按顺序尝试读取 id、uid、user_id
+// 按顺序尝试读取 id、uid、user_id
 user_id = read(option:[id, uid, user_id]) ;
 </code></pre>
 <p><strong>行为</strong>：</p>
@@ -545,7 +573,7 @@ user_id = read(option:[id, uid, user_id]) ;
 <h3 id="keys收集多个字段"><a class="header" href="#keys收集多个字段">keys：收集多个字段</a></h3>
 <pre><code class="language-oml">name : keys_param
 ---
-# 收集多个字段为数组
+// 收集多个字段为数组
 ports = collect read(keys:[sport, dport]) ;
 </code></pre>
 <p><strong>行为</strong>：</p>
@@ -558,10 +586,10 @@ ports = collect read(keys:[sport, dport]) ;
 <p>读取嵌套数据：</p>
 <pre><code class="language-oml">name : json_path
 ---
-# 读取 /user/info/name
+// 读取 /user/info/name
 username = read(/user/info/name) ;
 
-# 读取数组元素 /items[0]/id
+// 读取数组元素 /items[0]/id
 first_id = read(/items[0]/id) ;
 </code></pre>
 <h2 id="表达式组合"><a class="header" href="#表达式组合">表达式组合</a></h2>
@@ -579,31 +607,70 @@ deployment : obj = object {
     } ;
 } ;
 </code></pre>
+<p>嵌套对象可以任意深度；对象、数组可以互相嵌套（如 <code>object</code> 内含 <code>array</code>，<code>array</code> 内含 <code>object</code>）。</p>
+<h3 id="对象数组"><a class="header" href="#对象数组">对象数组</a></h3>
+<p>用 <code>array { ... }</code> 构造对象字面量数组：</p>
+<pre><code class="language-oml">name : object_array
+---
+roles_obj = object {
+    source = object {
+        entity_type = chars(host) ;
+        host = object {
+            id = read(asset_id) ;
+            name = read(computer_name) ;
+            ip = read(ip) ;
+        } ;
+    } ;
+} ;
+
+signatures = array {
+    object { signer = read(process_sign) ; } ;
+    object { signer = read(process_parent_sign) ; } ;
+} ;
+</code></pre>
+<p>输出 JSON：</p>
+<pre><code class="language-json">{
+  "roles_obj": {
+    "source": {
+      "entity_type": "host",
+      "host": { "id": "2868257359929541780", "name": "DESKTOP-NGMF7JI", "ip": "10.95.209.76" }
+    }
+  },
+  "signatures": [
+    { "signer": "Microsoft Windows" },
+    { "signer": "Microsoft Windows Publisher" }
+  ]
+}
+</code></pre>
+<ul>
+<li>数组元素可以是 <code>object { ... }</code>、嵌套 <code>array { ... }</code>、<code>read/take</code>、值、函数等表达式</li>
+<li>元素缺失（<code>read</code> 不到）或为 null 时自动跳过，不进入数组</li>
+</ul>
 <h3 id="管道链"><a class="header" href="#管道链">管道链</a></h3>
 <pre><code class="language-oml">name : pipe_chain
 ---
-# 多级转换
+// 多级转换
 result = read(data) | to_json | base64_encode | html_escape ;
 
-# 数组操作
+// 数组操作
 first_user = read(users) | nth(0) | get(name) ;
 </code></pre>
 <h3 id="match-中的复杂表达式"><a class="header" href="#match-中的复杂表达式">match 中的复杂表达式</a></h3>
 <pre><code class="language-oml">name : complex_match
 ---
-# 单源 match + collect
+// 单源 match + collect
 status = match read(code) {
     in (digit(200), digit(299)) =&gt; collect read(keys:[a, b]) ;
     _ =&gt; read(default_value) ;
 } ;
 
-# 多源 match（支持任意数量源字段）
+// 多源 match（支持任意数量源字段）
 zone = match (read(city), read(region), read(country)) {
     (chars(bj), chars(north), chars(cn)) =&gt; chars(zone1) ;
     _ =&gt; chars(unknown) ;
 } ;
 
-# OR + 多源 match
+// OR + 多源 match
 priority = match (read(city), read(level)) {
     (chars(bj) | chars(sh), chars(high)) =&gt; chars(priority) ;
     (chars(gz), chars(low) | chars(mid)) =&gt; chars(normal) ;
@@ -616,20 +683,22 @@ priority = match (read(city), read(level)) {
 <pre><code class="language-oml">name : scope_example
 ---
 info : obj = object {
-    name = read(username) ;  # name 只在 info 对象内
+    name = read(username) ;
+    // name 只在 info 对象内
 } ;
 
-# 这里无法访问 name
-other = read(name) ;  # 失败！name 不在外部作用域
+// 这里无法访问 name
+other = read(name) ;
+// 失败！name 不在外部作用域
 </code></pre>
 <h3 id="全局目标字段"><a class="header" href="#全局目标字段">全局目标字段</a></h3>
 <p>顶层定义的字段可以被后续读取：</p>
 <pre><code class="language-oml">name : global_scope
 ---
-# 定义全局字段
+// 定义全局字段
 temp = read(data) ;
 
-# 后续可以读取
+// 后续可以读取
 result = read(temp) ;
 </code></pre>
 <h2 id="易错提醒"><a class="header" href="#易错提醒">易错提醒</a></h2>
@@ -638,37 +707,39 @@ result = read(temp) ;
 <li><strong>类型不匹配</strong>：显式类型声明与实际值不符会导致转换错误</li>
 <li><strong>take 后再读</strong>：使用 <code>take</code> 后该字段被移除，无法再次读取</li>
 <li><strong>@ref 限制</strong>：<code>@ref</code> 只能在特定位置使用，不支持默认值</li>
-<li><strong>批量模式限制</strong>：目标名含 <code>*</code> 时，右值只能是 <code>read</code> 或 <code>take</code></li>
+<li><strong>批量模式限制</strong>：目标名含 <code>*</code> 时，右值只能是 <code>read</code> 或 <code>take</code>，后面可以再接管道。<code>all_fields = take()</code> 不是批量，它按目标名读取字段 <code>all_fields</code>。<code>keys</code> 只有配 <code>collect</code> 才会按通配符收成数组</li>
+<li><strong>顶层逗号目标</strong>：<code>read</code> / <code>take</code> 只物化第一个目标。多列展开用于 <code>select</code>。对象字面量里的 <code>a, b = read()</code> 会拆成两条成员，各自按自己的名字读取</li>
 </ol>
 <h2 id="最佳实践"><a class="header" href="#最佳实践">最佳实践</a></h2>
 <h3 id="1-选择合适的读取模式"><a class="header" href="#1-选择合适的读取模式">1. 选择合适的读取模式</a></h3>
-<pre><code class="language-oml"># 推荐：字段复用时用 read
+<pre><code class="language-oml">// 推荐：字段复用时用 read
 temp = read(data) ;
 result1 = pipe read(temp) | to_json ;
 result2 = pipe read(temp) | base64_encode ;
 
-# 推荐：一次性使用时用 take
+// 推荐：一次性使用时用 take
 final = take(data) | to_json ;
 </code></pre>
 <h3 id="2-显式类型声明"><a class="header" href="#2-显式类型声明">2. 显式类型声明</a></h3>
-<pre><code class="language-oml"># 推荐：明确类型
+<pre><code class="language-oml">// 推荐：明确类型
 port : digit = read(port) ;
 ip_addr : ip = read(src_ip) ;
 
-# 可接受：简单场景自动推断
+// 可接受：简单场景自动推断
 name = read(name) ;
 </code></pre>
 <h3 id="3-提供默认值"><a class="header" href="#3-提供默认值">3. 提供默认值</a></h3>
-<pre><code class="language-oml"># 推荐：关键字段提供默认值
+<pre><code class="language-oml">// 推荐：关键字段提供默认值
 version = read(version) { _ : chars(1.0.0) } ;
 timeout = read(timeout) { _ : digit(30) } ;
 </code></pre>
 <h3 id="4-合理使用通配符"><a class="header" href="#4-合理使用通配符">4. 合理使用通配符</a></h3>
-<pre><code class="language-oml"># 推荐：明确的通配符模式
+<pre><code class="language-oml">// 推荐：明确的通配符模式
 cpu_metrics = collect read(keys:[cpu_*]) ;
 
-# 避免：过于宽泛的通配符
-all = collect read(keys:[*]) ;  # 可能包含不需要的字段
+// 避免：过于宽泛的通配符
+all = collect read(keys:[*]) ;
+// 可能包含不需要的字段
 </code></pre>
 <h2 id="下一步"><a class="header" href="#下一步">下一步</a></h2>
 <ul>

@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-6562a10b.js"></script>
+        <script src="../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,10 +195,10 @@
 <li>安全变量：用于密码、Token、连接串等敏感值</li>
 </ul>
 <p>在配置中，这两类变量都使用同一种引用方式：</p>
-<pre><code class="language-toml">${VAR_NAME}
+<pre><code class="language-text">${VAR_NAME}
 </code></pre>
 <p>如果变量不存在，也可以写缺省值：</p>
-<pre><code class="language-toml">${VAR_NAME:default_value}
+<pre><code class="language-text">${VAR_NAME:default_value}
 </code></pre>
 <h2 id="先记结论"><a class="header" href="#先记结论">先记结论</a></h2>
 <ul>
@@ -239,36 +239,43 @@ params = { file = "${OUTPUT_FILE}" }
 <ul>
 <li>数据库密码</li>
 <li>API Token</li>
-<li>完整连接串</li>
 <li>Access Key / Secret Key</li>
+<li>其他不宜明文出现在业务配置里的值</li>
 </ul>
+<p>MySQL sink 的 <code>endpoint</code> 必须是 <code>host:port</code>（例如 <code>127.0.0.1:3306</code>），不要写成 <code>mysql://...</code>。密码放安全变量；地址也可以放安全变量，但格式仍须是 <code>host:port</code>。</p>
 <h3 id="文件位置"><a class="header" href="#文件位置">文件位置</a></h3>
-<p>如果使用 <code>warp-parse</code> 现成 CLI，安全变量文件默认从以下位置查找：</p>
+<p>如果使用 <code>warp-parse</code> 现成 CLI，会先选定一个 <code>.warp_parse</code> <strong>目录</strong>，再读其中的 <code>sec_key.toml</code>：</p>
 <ol>
-<li>当前工作目录下的 <code>.warp_parse/sec_key.toml</code></li>
-<li>若不存在，则回退到 <code>$HOME/.warp_parse/sec_key.toml</code></li>
+<li>当前工作目录下存在 <code>./.warp_parse/</code> 目录时，只用这个目录（即使里面还没有 <code>sec_key.toml</code>）</li>
+<li>仅当 cwd 下<strong>没有</strong> <code>./.warp_parse/</code> 目录时，才改用 <code>$HOME/.warp_parse/</code></li>
 </ol>
+<p>选定目录后，若其中没有 <code>sec_key.toml</code>，会得到空字典，<strong>不会</strong>再去读另一处的同名文件。</p>
 <p>最常见的项目内写法是：</p>
 <pre><code class="language-text">./.warp_parse/sec_key.toml
 </code></pre>
 <h3 id="文件内容"><a class="header" href="#文件内容">文件内容</a></h3>
 <p><code>sec_key.toml</code> 使用普通 TOML 键值对，例如：</p>
-<pre><code class="language-toml">sec_mysql_url = "mysql://writer:replace-me@127.0.0.1:3306/wparse"
-sec_api_token = "replace-me"
-sec_db_password = "replace-me"
+<pre><code class="language-toml">mysql_endpoint = "127.0.0.1:3306"
+mysql_password = "replace-me"
+api_token = "replace-me"
 </code></pre>
-<p>因此上面的三个键，在配置里要这样引用：</p>
-<pre><code class="language-toml">${SEC_MYSQL_URL}
-${SEC_API_TOKEN}
-${SEC_DB_PASSWORD}
+<p>在配置字段中引用这些安全变量，例如：</p>
+<pre><code class="language-toml">endpoint = "${SEC_MYSQL_ENDPOINT}"
+password = "${SEC_MYSQL_PASSWORD}"
+token = "${SEC_API_TOKEN}"
 </code></pre>
 <h3 id="配置示例"><a class="header" href="#配置示例">配置示例</a></h3>
 <pre><code class="language-toml">[[sink_group.sinks]]
 connect = "mysql_sink"
 
 [sink_group.sinks.params]
-url = "${SEC_MYSQL_URL}"
+endpoint = "${SEC_MYSQL_ENDPOINT}"
 table = "nginx_prod"
+</code></pre>
+<p>密码一般写在连接器 <code>[connectors.params]</code>（<code>password</code> 默认不在 sink 的 <code>allow_override</code> 里），例如：</p>
+<pre><code class="language-toml">[connectors.params]
+endpoint = "${SEC_MYSQL_ENDPOINT}"
+password = "${SEC_MYSQL_PASSWORD}"
 </code></pre>
 <h2 id="环境变量与安全变量的关系"><a class="header" href="#环境变量与安全变量的关系">环境变量与安全变量的关系</a></h2>
 <p>两者可以同时使用。</p>
@@ -277,12 +284,12 @@ table = "nginx_prod"
 connect = "mysql_sink"
 
 [sink_group.sinks.params]
-url = "${SEC_MYSQL_URL}"
+endpoint = "${SEC_MYSQL_ENDPOINT}"
 table = "nginx_${ENV}"
 </code></pre>
 <p>这里：</p>
 <ul>
-<li><code>${SEC_MYSQL_URL}</code> 来自 <code>sec_key.toml</code></li>
+<li><code>${SEC_MYSQL_ENDPOINT}</code> 来自 <code>sec_key.toml</code></li>
 <li><code>${ENV}</code> 来自 shell 环境变量</li>
 </ul>
 <h2 id="变量不存在时会怎样"><a class="header" href="#变量不存在时会怎样">变量不存在时会怎样</a></h2>
@@ -304,16 +311,18 @@ table = "nginx_${ENV}"
 <ul>
 <li>普通值放环境变量，例如 <code>ENV</code>、<code>WORK_ROOT</code>、<code>OUTPUT_FILE</code></li>
 <li>敏感值放 <code>sec_key.toml</code></li>
+<li>MySQL <code>endpoint</code> 统一写成 <code>127.0.0.1:3306</code> 这种 <code>host:port</code></li>
 <li>在配置里统一通过 <code>${...}</code> 引用</li>
 <li>把 <code>.warp_parse/sec_key.toml</code> 加入 <code>.gitignore</code></li>
 <li>控制 <code>sec_key.toml</code> 文件权限，避免其他用户读取</li>
 </ul>
 <h2 id="不推荐做法"><a class="header" href="#不推荐做法">不推荐做法</a></h2>
 <ul>
-<li>把密码、Token、连接串直接写进配置文件</li>
-<li>在 <code>sec_key.toml</code> 里写 <code>SEC_MYSQL_URL = "..."</code><br>这样会被处理成 <code>SEC_SEC_MYSQL_URL</code></li>
+<li>把密码、Token 直接写进配置文件</li>
+<li>把 <code>endpoint</code> 写成 <code>mysql://user:pass@host:port/db</code>（MySQL sink 不接受该格式）</li>
 <li>把敏感值放进 <code>tags</code>、<code>name</code>、<code>id</code> 这类容易出现在日志和诊断输出的位置</li>
 </ul>
+<p><code>sec_key.toml</code> 中的键名会统一转换为大写，并自动补上 <code>SEC_</code> 前缀；已经带有此前缀的键不会重复添加。本文示例使用 <code>mysql_endpoint</code>，在配置中引用为 <code>${SEC_MYSQL_ENDPOINT}</code>。</p>
 <h2 id="常见示例"><a class="header" href="#常见示例">常见示例</a></h2>
 <h3 id="示例-1日志目录使用环境变量"><a class="header" href="#示例-1日志目录使用环境变量">示例 1：日志目录使用环境变量</a></h3>
 <pre><code class="language-bash">export WORK_ROOT=/srv/wp
@@ -321,27 +330,34 @@ table = "nginx_${ENV}"
 <pre><code class="language-toml">[log_conf.file]
 path = "${WORK_ROOT}/data/logs"
 </code></pre>
-<h3 id="示例-2mysql-连接串使用安全变量"><a class="header" href="#示例-2mysql-连接串使用安全变量">示例 2：MySQL 连接串使用安全变量</a></h3>
+<h3 id="示例-2mysql-地址与密码使用安全变量"><a class="header" href="#示例-2mysql-地址与密码使用安全变量">示例 2：MySQL 地址与密码使用安全变量</a></h3>
 <p><code>./.warp_parse/sec_key.toml</code></p>
-<pre><code class="language-toml">mysql_url = "mysql://writer:replace-me@127.0.0.1:3306/wparse"
+<pre><code class="language-toml">mysql_endpoint = "127.0.0.1:3306"
+mysql_password = "replace-me"
 </code></pre>
-<p>业务 route：</p>
+<p>业务 route（地址可按 <code>allow_override</code> 覆盖）：</p>
 <pre><code class="language-toml">[[sink_group.sinks]]
 connect = "mysql_sink"
 
 [sink_group.sinks.params]
-url = "${SEC_MYSQL_URL}"
+endpoint = "${SEC_MYSQL_ENDPOINT}"
 table = "nginx_prod"
+</code></pre>
+<p>连接器侧放密码：</p>
+<pre><code class="language-toml">[connectors.params]
+endpoint = "${SEC_MYSQL_ENDPOINT}"
+password = "${SEC_MYSQL_PASSWORD}"
 </code></pre>
 <h3 id="示例-3环境变量与安全变量混用"><a class="header" href="#示例-3环境变量与安全变量混用">示例 3：环境变量与安全变量混用</a></h3>
 <pre><code class="language-bash">export ENV=prod
 </code></pre>
 <p><code>./.warp_parse/sec_key.toml</code></p>
-<pre><code class="language-toml">mysql_url = "mysql://writer:replace-me@127.0.0.1:3306/wparse"
+<pre><code class="language-toml">mysql_endpoint = "127.0.0.1:3306"
+mysql_password = "replace-me"
 </code></pre>
 <p>配置：</p>
 <pre><code class="language-toml">[sink_group.sinks.params]
-url = "${SEC_MYSQL_URL}"
+endpoint = "${SEC_MYSQL_ENDPOINT}"
 table = "nginx_${ENV}"
 </code></pre>
 <h2 id="排错建议"><a class="header" href="#排错建议">排错建议</a></h2>
@@ -352,16 +368,22 @@ table = "nginx_${ENV}"
 <li>检查是不是在同一个终端里启动程序</li>
 </ul>
 </li>
-<li><code>${SEC_MYSQL_URL}</code> 没替换：
+<li><code>${SEC_MYSQL_ENDPOINT}</code> 没替换：
 <ul>
 <li>检查 <code>./.warp_parse/sec_key.toml</code> 是否存在</li>
 <li>检查当前工作目录是否正确</li>
-<li>检查文件里是否写成了 <code>SEC_MYSQL_URL = "..."</code>，这属于错误写法</li>
+<li>确认文件中存在 <code>mysql_endpoint</code> 或 <code>SEC_MYSQL_ENDPOINT</code> 对应的键值</li>
+</ul>
+</li>
+<li>MySQL 连不上且报地址格式错误：
+<ul>
+<li>确认 <code>endpoint</code> 是 <code>127.0.0.1:3306</code>，不是 <code>mysql://...</code></li>
 </ul>
 </li>
 <li>想确认 fallback：
 <ul>
-<li>项目目录没有 <code>.warp_parse/sec_key.toml</code> 时，会继续尝试 <code>$HOME/.warp_parse/sec_key.toml</code></li>
+<li>回退看的是 <strong>目录</strong> <code>./.warp_parse</code> 是否存在，不是文件是否存在</li>
+<li>若项目里已经有空的 <code>./.warp_parse/</code>，不会再读 <code>$HOME/.warp_parse/sec_key.toml</code>；把密钥文件放进项目目录，或删掉空目录后再依赖 HOME</li>
 </ul>
 </li>
 </ul>
@@ -370,11 +392,11 @@ table = "nginx_${ENV}"
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../10-user/02-config/08-logging.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../10-user/02-config/07-knowdb_config.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../10-user/03-wpl/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../10-user/05-connectors/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -384,11 +406,11 @@ table = "nginx_${ENV}"
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../10-user/02-config/08-logging.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../10-user/02-config/07-knowdb_config.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../10-user/03-wpl/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../10-user/05-connectors/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

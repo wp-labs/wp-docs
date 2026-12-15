@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -193,12 +193,12 @@
 <ul>
 <li>配置期望（比例/阈值/窗口）并理解分母口径与忽略规则；在 CLI 中进行校验。</li>
 </ul>
-<p>核心概念（权威见 <code>../02-config/04-sinks_config.md</code>）</p>
+<p>核心概念（权威见 <a href="../../02-config/03-sinks.html">Sink 配置</a>）</p>
 <ul>
 <li>defaults：组的默认期望，<code>$SINK_ROOT/defaults.toml</code> 中的 <code>[defaults.expect]</code>；可被组/单 sink 覆盖。</li>
 <li>group expect：<code>[sink_group].expect</code>；优先于 defaults。</li>
 <li>sink expect：<code>[[sink_group.sinks]].expect</code>；仅支持局部字段（ratio/tol 或 min/max，二者不可混用）。</li>
-<li>分母口径：<code>total_input | group_input | model</code>（具体定义见权威文档）。</li>
+<li>分母口径：<code>total_input</code>、<code>group_input</code> 或 <code>mdl:&lt;name&gt;</code>。<code>mode</code> 只能是 <code>warn</code>、<code>error</code>、<code>panic</code>。</li>
 </ul>
 <p>示例（defaults）</p>
 <pre><code class="language-toml">version = "2.0"
@@ -214,7 +214,7 @@ mode = "warn"
 name = "/sink/demo"
 [sink_group.expect]
 basis = "group_input"
-mode  = "fail"
+mode  = "error"
 
 [[sink_group.sinks]]
 name = "ff"

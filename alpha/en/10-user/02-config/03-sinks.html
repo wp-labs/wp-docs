@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-b2bd10d1.js";
+            window.path_to_searchindex_js = "../../searchindex-efa3fb22.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-8c420458.js"></script>
+        <script src="../../toc-13a3f7af.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,7 +195,7 @@
 <p>sink_root: Typically <code>&lt;case&gt;/sink</code> within use cases</p>
 <ul>
 <li>business.d/**/*.toml: Business group routes (scenario outputs, supports subdirectories)</li>
-<li>infra.d/**/*.toml: Infrastructure group routes (default/miss/residue/intercept/error/monitor, supports subdirectories)</li>
+<li>infra.d/**/*.toml: Infrastructure group routes (default/miss/residue/error/monitor, supports subdirectories). Group names must be one of these five; <code>intercept</code> has been removed from the runtime and is ignored if written</li>
 <li>defaults.toml: Default group-level expectations [defaults.expect]</li>
 </ul>
 </li>
@@ -224,20 +224,42 @@
 <li>connect: References connector id (backward compatible with <code>use</code>/<code>connector</code>)</li>
 <li>params: Whitelist override of connector default parameters (keys must be in connector allow_override list)</li>
 <li>expect: Optional, single sink expectation (only ratio/tol/min/max, mutually exclusive: ratio/tol and min/max cannot be mixed)</li>
-<li>filter: Optional, interception condition file path; when evaluated to true, data is dropped from this sink and sent to intercept</li>
+<li>filter: Optional path to a condition expression file (not an inline expression). The sink is written only when the evaluation result equals <code>filter_expect</code> (default <code>true</code>); otherwise this sink is skipped</li>
 </ul>
 </li>
+</ul>
+<h2 id="variable-example"><a class="header" href="#variable-example">Variable Example</a></h2>
+<pre><code class="language-toml">version = "2.0"
+
+[sink_group]
+name = "mysql_${ENV}"
+oml = ["*"]
+
+[[sink_group.sinks]]
+name = "writer"
+connect = "mysql_sink"
+tags = ["env:${ENV}"]
+
+[sink_group.sinks.params]
+endpoint = "${SEC_MYSQL_ENDPOINT}"
+table = "nginx_${ENV}"
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li>Route names, sink names, tags, and string values in <code>params</code> can all use <code>${VAR}</code></li>
+<li>Prefer <code>SEC_</code> variables for accounts, passwords, DSNs, and tokens</li>
+<li>Variable sources and <code>sec_key.toml</code> conventions: <a href="08-variables_and_sec_key.html">Variables and security dictionary (<code>${VAR}</code> / <code>sec_key.toml</code>)</a></li>
 </ul>
 <h2 id="configuration-examples"><a class="header" href="#configuration-examples">Configuration Examples:</a></h2>
 <h3 id="infrastructure-group"><a class="header" href="#infrastructure-group">Infrastructure Group</a></h3>
 <pre><code class="language-toml">version = "2.0"
 [sink_group]
-name = "intercept"
+name = "default"
 
 [[sink_group.sinks]]
-name = "intercept"
+name = "default_sink"
 connect = "file_kv_sink"
-params = { base = "./out", file = "intercept.dat" }
+params = { base = "./out", file = "default.dat" }
 </code></pre>
 <h3 id="business-group-filter"><a class="header" href="#business-group-filter">Business Group (filter)</a></h3>
 <pre><code class="language-toml">version = "2.0"
@@ -254,7 +276,7 @@ params = { base = "./out/sink", file = "all.dat" }
 [[sink_group.sinks]]
 name = "safe"
 connect = "file_kv_sink"
-filter = "./sink/business.d/filter.conf"   # Match -&gt; intercept, not written to safe
+filter = "./sink/business.d/filter.conf"   # Write to safe when expression is true
 params = { base = "./out/sink", file = "safe.dat" }
 </code></pre>
 <h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
@@ -267,8 +289,10 @@ params = { base = "./out/sink", file = "safe.dat" }
 </li>
 <li>Filter Semantics
 <ul>
-<li>filter is an “interception condition”: when the expression evaluates to true, the data is not written to that sink, but forwarded to the infrastructure group intercept (framework/intercept)</li>
-<li>Each sink can independently set filter; independent of expect</li>
+<li><code>filter</code> is the delivery condition for that sink: read the expression file and write only when the result equals <code>filter_expect</code> (default <code>true</code>)</li>
+<li>When the result does not match, only that sink is skipped; nothing is forwarded to intercept (that infrastructure group has been removed)</li>
+<li>Each sink can set filter independently; independent of expect</li>
+<li>Do not put <code>filter</code> on <code>[sink_group]</code>; unknown fields fail route loading</li>
 </ul>
 </li>
 </ul>
@@ -278,21 +302,22 @@ params = { base = "./out/sink", file = "safe.dat" }
 <ul>
 <li>basis = total_input: Total input</li>
 <li>basis = group_input: Sum of line counts of each sink in the group (or group input in stats)</li>
-<li>basis = model: Statistics by model granularity (currently substituted by sum of sink line counts within group)</li>
+<li><code>basis = "mdl:&lt;name&gt;"</code>: By named model. <code>basis = "model"</code> cannot be parsed from config. Offline validation still uses the sum of sink line counts in the group as the denominator and does not split by model name</li>
 </ul>
 </li>
 <li>min_samples: When denominator is 0 or less than this value, group validation is ignored (prints warning, does not fail)</li>
-<li>When route writes to non-file type fmt, validate will indicate “fmt is determined by backend, ignored”.</li>
+<li>Route files have no standalone <code>fmt</code> field. Output format comes from connector params; built-in file sinks keep <code>fmt</code> out of <code>allow_override</code>, so route <code>params</code> cannot change it. To change format: switch to the matching built-in id (e.g. <code>file_json_sink</code> / <code>file_kv_sink</code>), or add another connector under <code>connectors/sink.d/*.toml</code> (new <code>id</code>, <code>type = "file"</code>, put the target <code>fmt</code> in <code>[connectors.params]</code>). See <a href="../05-connectors/02-sinks/12-file_sink.html">File Sink</a>.</li>
 </ul>
 <h2 id="common-troubleshooting"><a class="header" href="#common-troubleshooting">Common Troubleshooting</a></h2>
 <ul>
-<li>Connector not found: Check if corresponding id exists in connectors/sink.d; <code>wproj sinks list</code> shows reference relationships</li>
+<li>Connector not found: Check if corresponding id exists in connectors/sink.d; run <code>wproj model sinks</code> to inspect sink groups and routes</li>
 <li>Override parameters not effective: Check allow_override whitelist</li>
+<li><code>${VAR}</code> not substituted: Check whether the parent process injected the variable map, then spelling and <code>sec_key.toml</code> / environment values</li>
 <li>Filter not effective:
 <ul>
-<li>Path resolution is relative to current working directory (recommend writing relative path from sink_root)</li>
-<li>Logs will print “found path/not found filter …”</li>
-<li>Expression syntax must pass TCondParser; test with simple expressions first</li>
+<li>Paths open relative to the process working directory, not the route file directory</li>
+<li>Logs will print “found path / not found filter …”</li>
+<li>Expressions are parsed by <code>WarpConditionParser</code>; test with simple expressions first</li>
 </ul>
 </li>
 </ul>

@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -193,31 +193,23 @@
 <h2 id="概述"><a class="header" href="#概述">概述</a></h2>
 <p>Syslog Sink 将数据以 RFC3164 文本格式发送到 Syslog 服务器，支持 UDP 与 TCP。消息格式：<code>&lt;PRI&gt;TIMESTAMP HOSTNAME APP_NAME: MESSAGE</code>。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
-<p>使用仓库内置模板（<code>connectors/sink.d/10-syslog-udp.toml</code>、<code>11-syslog-tcp.toml</code>）：</p>
+<p>社区构建内置连接器 id 是 <code>syslog_sink</code>。UDP 与 TCP 共用这一个定义，由 <code>protocol</code> 选择。</p>
 <pre><code class="language-toml">[[connectors]]
-id = "syslog_udp_sink"
+id = "syslog_sink"
 type = "syslog"
 allow_override = ["addr", "port", "protocol", "app_name"]
+
 [connectors.params]
 addr = "127.0.0.1"
 port = 1514
 protocol = "udp"
-
-[[connectors]]
-id = "syslog_tcp_sink"
-type = "syslog"
-allow_override = ["addr", "port", "protocol", "app_name"]
-[connectors.params]
-addr = "127.0.0.1"
-port = 1514
-protocol = "tcp"
 </code></pre>
 <h2 id="可用参数路由-params"><a class="header" href="#可用参数路由-params">可用参数（路由 <code>params</code>）</a></h2>
 <ul>
-<li><code>addr</code>：Syslog 服务器地址（IP 或主机名）。</li>
-<li><code>port</code>：端口（1–65535）。</li>
-<li><code>protocol</code>：<code>udp</code> 或 <code>tcp</code>（大小写不敏感）。</li>
-<li><code>app_name</code>：应用名称，默认为当前进程名（如 <code>wp-engine</code>）。</li>
+<li><code>addr</code>：Syslog 服务器地址（IP 或主机名）。工厂默认 <code>127.0.0.1</code>。</li>
+<li><code>port</code>：端口（1–65535）。工厂默认 <code>1514</code>。</li>
+<li><code>protocol</code>：<code>udp</code> 或 <code>tcp</code>（大小写不敏感）。工厂默认 <code>udp</code>。</li>
+<li><code>app_name</code>：应用名。未设置或只有空白时，使用该 sink 的 <code>name</code>。</li>
 </ul>
 <h2 id="配置示例"><a class="header" href="#配置示例">配置示例</a></h2>
 <ol>
@@ -230,7 +222,7 @@ oml  = ["application_logs"]
 
 [[sink_group.sinks]]
 name = "syslog_output"
-connect = "syslog_udp_sink"
+connect = "syslog_sink"
 params = { addr = "syslog.example.com", port = 1514, protocol = "udp" }
 </code></pre>
 <ol start="2">
@@ -242,14 +234,14 @@ name = "/sink/syslog_by_cond"
 
 [[sink_group.sinks]]
 name = "error"
-connect = "syslog_tcp_sink"
-filter = "./error_filter.wpl"
-params = { addr = "syslog-errors.example.com", port = 514, protocol = "tcp" }
+connect = "syslog_sink"
+filter = "./error_filter.txt"
+params = { addr = "syslog-errors.example.com", port = 514, protocol = "tcp", app_name = "wp-error" }
 
 [[sink_group.sinks]]
 name = "info"
-connect = "syslog_udp_sink"
-filter = "./info_filter.wpl"
+connect = "syslog_sink"
+filter = "./info_filter.txt"
 params = { addr = "syslog-info.example.com", port = 1514, protocol = "udp" }
 </code></pre>
 
@@ -261,7 +253,7 @@ params = { addr = "syslog-info.example.com", port = 1514, protocol = "udp" }
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/14-prometheus_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/15-tcp_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -275,7 +267,7 @@ params = { addr = "syslog-info.example.com", port = 1514, protocol = "udp" }
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/14-prometheus_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/15-tcp_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

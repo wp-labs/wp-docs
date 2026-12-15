@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Wpgen配置 - Warp Parse 文档 [ALPHA]</title>
+        <title>Wpgen 配置 - Warp Parse 文档 [ALPHA]</title>
 
 
         <!-- Custom HTML head -->
@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-6562a10b.js"></script>
+        <script src="../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -198,8 +198,8 @@
 count = 1000             # 生成总条数（可选）
 speed = 1000             # 恒定速率（行/秒），0 为无限速
 parallel = 1             # 并行度
-rule_root = "./rules"    # 规则目录（mode=rule 时使用）
-sample_pattern = "*.txt" # 样本文件匹配模式（mode=sample 时使用）
+rule_root = "./rules"    # WPL 规则目录
+sample_pattern = "*.txt" # 样本文件匹配模式
 
 [output]
 # 引用 connectors/sink.d 中的连接器 id
@@ -218,11 +218,10 @@ file_path = "./data/logs/"
 <pre><code class="language-toml">version = "1.0"
 
 [generator]
-mode = "rule"
 rule_root = "${WORK_ROOT}/models/wpl"
 
 [output]
-connect = "file_${ENV}"
+connect = "file_kv_sink"
 name = "gen_${ENV}"
 params = { base = "${WORK_ROOT}/data/out", file = "${OUTPUT_FILE}" }
 
@@ -377,7 +376,7 @@ variance = 0.15
 
 [output]
 connect = "tcp_sink"
-params = { host = "127.0.0.1", port = 9000 }
+params = { addr = "127.0.0.1", port = 9000 }
 
 [logging]
 level = "info"
@@ -397,12 +396,10 @@ file_path = "./logs"
 <p>当配置了 <code>parallel &gt; 1</code> 时，速度模型会自动按并行度分配，确保总速率符合预期</p>
 </li>
 <li>
-<p><code>count</code> 和 <code>duration_secs</code> 二选一：</p>
-<ul>
-<li>设置 <code>count</code> 时，生成指定条数后停止</li>
-<li>设置 <code>duration_secs</code> 时，运行指定秒数后停止</li>
-<li>两者都未设置时，将持续运行直到手动停止</li>
-</ul>
+<p><code>count</code> 用于设置生成条数，默认值为 <code>1000</code>；达到条数后生成任务停止。</p>
+</li>
+<li>
+<p><code>speed_profile</code> 中的 <code>duration_secs</code> 用于控制速度曲线阶段的持续时间，不控制整个生成任务的运行时长。</p>
 </li>
 </ul>
 

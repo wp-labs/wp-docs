@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -194,16 +194,17 @@
 <p>文件源用于从本地文件系统读取数据，支持多种编码格式；路径配置采用 <code>base + file</code>，其中仅 <code>file</code> 支持通配符。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
 <h3 id="基础文件连接器"><a class="header" href="#基础文件连接器">基础文件连接器</a></h3>
-<pre><code class="language-toml"># connectors/source.d/00-file-default.toml
+<pre><code class="language-toml"># 生成文件名：connectors/source.d/{nn}-file_src.toml
 [[connectors]]
 id = "file_src"
 type = "file"
-allow_override = ["base", "file", "encode"]
+allow_override = ["base", "file", "encode", "data_format"]
 
 [connectors.params]
-base = "data/in_dat"
+base = "./data/in_dat"
 file = "gen.dat"
 encode = "text"
+data_format = "ndjson"
 </code></pre>
 <h2 id="支持的参数"><a class="header" href="#支持的参数">支持的参数</a></h2>
 <h3 id="路径配置"><a class="header" href="#路径配置">路径配置</a></h3>
@@ -212,7 +213,7 @@ encode = "text"
 key = "file_composed"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log"
 file = "access.log"
 </code></pre>
@@ -222,16 +223,33 @@ file = "access.log"
 <p><code>file</code> 支持通配符（如 <code>app-*.log</code>）。</p>
 </blockquote>
 <h4 id="instances多实例并行读取"><a class="header" href="#instances多实例并行读取">instances（多实例并行读取）</a></h4>
-<pre><code class="language-toml">[[sources.params]]
-instances = 4   # 1-32，默认为 1
+<p>内置 <code>file_src</code> 的 <code>allow_override</code> <strong>不包含</strong> <code>instances</code>。只有连接器白名单里写了 <code>instances</code>，源实例才能覆盖它；否则该键会被拒绝。解析时缺省为 1，若出现在已合并的参数里则夹到 <code>1..=32</code>。</p>
+<p><code>data_format</code> 为 <code>arrow_ipc</code> 或 <code>arrow_framed</code> 时按整文件读取，不做行切分，<code>instances</code> 不生效。</p>
+<pre><code class="language-toml"># 自建连接器需把 instances 放进 allow_override 后，源实例才能写：
+[sources.params]
+instances = 4
 </code></pre>
 <blockquote>
-<p>当 <code>instances &gt; 1</code> 时，文件会被按行边界分割为多个范围，由多个实例并行读取。</p>
-<p><strong>多实例命名规则</strong>：当 <code>instances &gt; 1</code> 时，每个实例的 key 会自动添加后缀，如 <code>file_src-1</code>、<code>file_src-2</code> 等。</p>
+<p>当 <code>instances &gt; 1</code> 且 <code>data_format = "ndjson"</code> 时，文件按行边界切成多段并行读。</p>
+<p><strong>多实例命名规则</strong>：当 <code>instances &gt; 1</code> 时，每个实例的 key 是源配置的 <code>key</code> 加 <code>-1</code>、<code>-2</code>（例如 key 为 <code>access</code> 时得到 <code>access-1</code>、<code>access-2</code>）。</p>
 </blockquote>
+<h4 id="data_format"><a class="header" href="#data_format">data_format</a></h4>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>值</th><th>行为</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ndjson</code></td><td>默认。按行读取文本（仍受 <code>encode</code> 影响）</td></tr>
+<tr><td><code>arrow_ipc</code></td><td>整文件 Arrow IPC Stream</td></tr>
+<tr><td><code>arrow_framed</code></td><td>整文件带 tag 的 Arrow 帧</td></tr>
+</tbody>
+</table>
+</div>
+<p>未知值会在校验阶段失败。</p>
 <h3 id="编码格式"><a class="header" href="#编码格式">编码格式</a></h3>
 <h4 id="text-编码默认"><a class="header" href="#text-编码默认">text 编码（默认）</a></h4>
-<pre><code class="language-toml">[[sources.params]]
+<pre><code class="language-toml">[sources.params]
 encode = "text"
 </code></pre>
 <h2 id="配置示例"><a class="header" href="#配置示例">配置示例</a></h2>
@@ -242,7 +260,7 @@ enable = true
 key = "access_log"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log/nginx"
 file = "access.log"
 </code></pre>
@@ -253,7 +271,7 @@ enable = true
 key = "nginx_access"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log/nginx"
 file = "access.log"
 
@@ -262,7 +280,7 @@ enable = true
 key = "nginx_error"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log/nginx"
 file = "error.log"
 </code></pre>
@@ -273,7 +291,7 @@ enable = true
 key = "nginx_shards"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log/nginx"
 file = "access-*.log"
 </code></pre>
@@ -293,7 +311,7 @@ file = "access-*.log"
 key = "base64_data"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "./data"
 file = "encoded.b64"
 encode = "base64"
@@ -303,7 +321,7 @@ encode = "base64"
 key = "hex_data"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "./data"
 file = "encoded.hex"
 encode = "hex"
@@ -327,7 +345,7 @@ encode = "hex"
 <h2 id="相关文档"><a class="header" href="#相关文档">相关文档</a></h2>
 <ul>
 <li><a href="./01-sources_basics.html">源配置基础</a></li>
-<li><a href="../README.html">连接器管理</a></li>
+<li><a href="../index.html">连接器管理</a></li>
 </ul>
 
                     </main>

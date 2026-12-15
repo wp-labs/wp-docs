@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -235,52 +235,48 @@
 <li><strong>实体词</strong>：n（名词）、nr（人名）、ns（地名）、nt（机构名）等</li>
 <li><strong>状态词</strong>：失败、成功、超时、异常、错误等</li>
 </ul>
-<h3 id="3-debug-模式"><a class="header" href="#3-debug-模式">3. Debug 模式</a></h3>
-<p>可选的 debug 模式输出详细分析信息：</p>
-<ul>
-<li>分词结果</li>
-<li>词性标注</li>
-<li>匹配规则</li>
-<li>置信度评分</li>
-</ul>
+<h3 id="3-管道写法"><a class="header" href="#3-管道写法">3. 管道写法</a></h3>
+<p><code>extract_subject_object</code> 是零参管道，OML 里不能传参，也不能打开内部 debug 字段。</p>
+<pre><code class="language-oml">structure = read(log_message) | extract_subject_object ;
+</code></pre>
 <h2 id="使用示例"><a class="header" href="#使用示例">使用示例</a></h2>
 <h3 id="示例-1基本用法"><a class="header" href="#示例-1基本用法">示例 1：基本用法</a></h3>
 <pre><code class="language-oml">name: basic_extract
 ---
 log_message : chars = take() ;
 
-# 提取主客体结构
+// 提取主客体结构
 structure = pipe read(log_message) | extract_subject_object ;
 
-# 输入: "database connection failed"
-# 输出:
-#   structure = {
-#     "subject": "database",
-#     "action": "",
-#     "object": "",
-#     "status": "failed"
-#   }
+// 输入: "database connection failed"
+// 输出:
+//   structure = {
+//     "subject": "database",
+//     "action": "",
+//     "object": "",
+//     "status": "failed"
+//   }
 </code></pre>
 <h3 id="示例-2提取各个字段"><a class="header" href="#示例-2提取各个字段">示例 2：提取各个字段</a></h3>
 <pre><code class="language-oml">name: extract_fields
 ---
 log : chars = take() ;
 
-# 提取结构
+// 提取结构
 structure = pipe read(log) | extract_subject_object ;
 
-# 分别提取各字段
+// 分别提取各字段
 subject = structure.subject ;
 action = structure.action ;
 object = structure.object ;
 status = structure.status ;
 
-# 输入: "Server failed to connect database"
-# 输出:
-#   subject: "Server"
-#   action: "connect"
-#   object: "database"
-#   status: "failed"
+// 输入: "Server failed to connect database"
+// 输出:
+//   subject: "Server"
+//   action: "connect"
+//   object: "database"
+//   status: "failed"
 </code></pre>
 <h3 id="示例-3与条件判断结合"><a class="header" href="#示例-3与条件判断结合">示例 3：与条件判断结合</a></h3>
 <pre><code class="language-oml">name: conditional_analysis
@@ -288,7 +284,7 @@ status = structure.status ;
 log_message : chars = take() ;
 structure = pipe read(log_message) | extract_subject_object ;
 
-# 判断是否为失败状态
+// 判断是否为失败状态
 is_failed = match structure.status {
     "failed" =&gt; true,
     "失败" =&gt; true,
@@ -297,7 +293,7 @@ is_failed = match structure.status {
     _ =&gt; false
 };
 
-# 判断是否为连接相关操作
+// 判断是否为连接相关操作
 is_connection = match structure.action {
     "connect" =&gt; true,
     "连接" =&gt; true,
@@ -307,48 +303,48 @@ is_connection = match structure.action {
 <h3 id="示例-4英文日志"><a class="header" href="#示例-4英文日志">示例 4：英文日志</a></h3>
 <pre><code class="language-oml">name: english_log
 ---
-# 测试用例 1: 主体 + 状态
+// 测试用例 1: 主体 + 状态
 log1 : chars = chars(database connection failed) ;
 result1 = pipe read(log1) | extract_subject_object ;
-# subject="database", status="failed"
+// subject="database", status="failed"
 
-# 测试用例 2: 主体 + 动作 + 状态
+// 测试用例 2: 主体 + 动作 + 状态
 log2 : chars = chars(User authentication failed) ;
 result2 = pipe read(log2) | extract_subject_object ;
-# subject="User", action="authentication", status="failed"
+// subject="User", action="authentication", status="failed"
 
-# 测试用例 3: 状态 + 动作 + 对象
+// 测试用例 3: 状态 + 动作 + 对象
 log3 : chars = chars(Failed to connect database) ;
 result3 = pipe read(log3) | extract_subject_object ;
-# subject="database", action="connect", status="Failed"
+// subject="database", action="connect", status="Failed"
 
-# 测试用例 4: 完整结构
+// 测试用例 4: 完整结构
 log4 : chars = chars(Server failed to connect database) ;
 result4 = pipe read(log4) | extract_subject_object ;
-# subject="Server", action="connect", object="database", status="failed"
+// subject="Server", action="connect", object="database", status="failed"
 
-# 测试用例 5: 主体 + 动作 + 状态
+// 测试用例 5: 主体 + 动作 + 状态
 log5 : chars = chars(Request processing timeout) ;
 result5 = pipe read(log5) | extract_subject_object ;
-# subject="Request", action="processing", status="timeout"
+// subject="Request", action="processing", status="timeout"
 </code></pre>
 <h3 id="示例-5中文日志"><a class="header" href="#示例-5中文日志">示例 5：中文日志</a></h3>
 <pre><code class="language-oml">name: chinese_log
 ---
-# 测试用例 1: 主体 + 动作 + 状态
+// 测试用例 1: 主体 + 动作 + 状态
 log1 : chars = chars(数据库连接失败) ;
 result1 = pipe read(log1) | extract_subject_object ;
-# subject="数据库", action="连接", status="失败"
+// subject="数据库", action="连接", status="失败"
 
-# 测试用例 2: 主体 + 动作 + 状态
+// 测试用例 2: 主体 + 动作 + 状态
 log2 : chars = chars(用户登录失败) ;
 result2 = pipe read(log2) | extract_subject_object ;
-# subject="用户", action="登录", status="失败"
+// subject="用户", action="登录", status="失败"
 
-# 测试用例 3: 完整结构
+// 测试用例 3: 完整结构
 log3 : chars = chars(服务器连接数据库超时) ;
 result3 = pipe read(log3) | extract_subject_object ;
-# subject="服务器", action="连接", object="数据库", status="超时"
+// subject="服务器", action="连接", object="数据库", status="超时"
 </code></pre>
 <h3 id="示例-6混合语言日志"><a class="header" href="#示例-6混合语言日志">示例 6：混合语言日志</a></h3>
 <pre><code class="language-oml">name: mixed_language
@@ -356,11 +352,11 @@ result3 = pipe read(log3) | extract_subject_object ;
 log : chars = chars(HTTP请求超时) ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 输出:
-#   subject: "HTTP"
-#   action: "请求"
-#   object: ""
-#   status: "超时"
+// 输出:
+//   subject: "HTTP"
+//   action: "请求"
+//   object: ""
+//   status: "超时"
 </code></pre>
 <h3 id="示例-7复杂日志场景"><a class="header" href="#示例-7复杂日志场景">示例 7：复杂日志场景</a></h3>
 <pre><code class="language-oml">name: complex_scenario
@@ -368,11 +364,11 @@ structure = pipe read(log) | extract_subject_object ;
 log : chars = chars(The server is running) ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 输出:
-#   subject: "server"
-#   action: "running"  # -ing 后缀识别为动作
-#   object: ""
-#   status: ""
+// 输出:
+//   subject: "server"
+//   action: "running"  （-ing 后缀识别为动作）
+//   object: ""
+//   status: ""
 </code></pre>
 <h2 id="工作原理"><a class="header" href="#工作原理">工作原理</a></h2>
 <h3 id="处理流程"><a class="header" href="#处理流程">处理流程</a></h3>
@@ -480,59 +476,6 @@ for word in tokens:
             elif action_seen and object.is_empty():
                 object = word   // action 后的第一个实体 → 对象
 <span class="boring">}</span></code></pre>
-<h2 id="debug-模式"><a class="header" href="#debug-模式">Debug 模式</a></h2>
-<h3 id="启用方式"><a class="header" href="#启用方式">启用方式</a></h3>
-<p>Debug 模式在代码中通过 <code>ExtractSubjectObject</code> 结构体的 <code>debug</code> 字段控制：</p>
-<pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
-</span><span class="boring">fn main() {
-</span>// 在 Rust 代码中
-pub struct ExtractSubjectObject {
-    pub debug: bool,  // 设置为 true 启用 debug
-}
-<span class="boring">}</span></code></pre>
-<h3 id="debug-输出结构"><a class="header" href="#debug-输出结构">Debug 输出结构</a></h3>
-<p>启用 debug 后，输出对象会包含 <code>debug</code> 字段，内容为 JSON 格式：</p>
-<pre><code class="language-json">{
-  "tokenization": ["Server", "failed", "to", "connect", "database"],
-  "pos_tags": [
-    ["Server", "eng"],
-    ["failed", "eng"],
-    ["to", "eng"],
-    ["connect", "eng"],
-    ["database", "eng"]
-  ],
-  "rules_matched": {
-    "subject": "rule2: core_pos(eng) + non_stopword",
-    "action": "rule1: action_verb_match",
-    "object": "rule1: domain_entity_match (after_action)",
-    "status": "rule1: status_word_match"
-  },
-  "confidence": {
-    "subject": 0.8,
-    "action": 1.0,
-    "object": 1.0,
-    "status": 1.0
-  }
-}
-</code></pre>
-<h3 id="debug-字段说明"><a class="header" href="#debug-字段说明">Debug 字段说明</a></h3>
-<ul>
-<li><strong>tokenization</strong>: 分词结果（所有词）</li>
-<li><strong>pos_tags</strong>: 词性标注（词 + 词性）</li>
-<li><strong>rules_matched</strong>: 每个字段匹配的规则
-<ul>
-<li><code>rule1</code>: 优先级高（词典匹配）</li>
-<li><code>rule2</code>: 优先级中（词缀规则、词性规则）</li>
-<li><code>rule3</code>: 优先级低（回退规则）</li>
-</ul>
-</li>
-<li><strong>confidence</strong>: 置信度（0.0-1.0）
-<ul>
-<li>1.0：词典直接匹配</li>
-<li>0.7-0.8：规则推断</li>
-</ul>
-</li>
-</ul>
 <h2 id="准确率测试"><a class="header" href="#准确率测试">准确率测试</a></h2>
 <p>代码中包含完整的准确率测试框架（见 <code>extract_word.rs:1045-1337</code>）：</p>
 <h3 id="测试数据集"><a class="header" href="#测试数据集">测试数据集</a></h3>
@@ -728,13 +671,13 @@ static ref ACTION_VERBS: HashSet&lt;&amp;'static str&gt; = { ... };
 ---
 log : chars = take() ;
 
-# 提取主要词（快速）
+// 提取主要词（快速）
 keyword = pipe read(log) | extract_main_word ;
 
-# 提取完整结构（详细）
+// 提取完整结构（详细）
 structure = pipe read(log) | extract_subject_object ;
 
-# 使用两者结果
+// 使用两者结果
 is_error_by_keyword = match keyword {
     "error" =&gt; true,
     _ =&gt; false
@@ -752,10 +695,10 @@ is_error_by_status = match structure.status {
 log : chars = take() ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 转换为 JSON 字符串用于存储/传输
+// 转换为 JSON 字符串用于存储/传输
 json_output = pipe read(structure) | to_json ;
 
-# 输出: {"subject":"Server","action":"connect","object":"database","status":"failed"}
+// 输出: {"subject":"Server","action":"connect","object":"database","status":"failed"}
 </code></pre>
 <h3 id="与条件判断组合"><a class="header" href="#与条件判断组合">与条件判断组合</a></h3>
 <pre><code class="language-oml">name: conditional_routing
@@ -763,7 +706,7 @@ json_output = pipe read(structure) | to_json ;
 log : chars = take() ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 根据状态路由
+// 根据状态路由
 severity = match structure.status {
     "failed" =&gt; digit(3),
     "timeout" =&gt; digit(3),
@@ -779,19 +722,19 @@ severity = match structure.status {
 <li><strong>领域适配</strong>：词典针对日志场景优化，其他领域可能需要调整</li>
 <li><strong>性能考虑</strong>：首次调用会初始化 jieba 词典（~50ms），后续调用快速</li>
 <li><strong>编码要求</strong>：输入必须是有效的 UTF-8 字符串</li>
-<li><strong>调试模式</strong>：debug 模式会输出额外字段，生产环境建议关闭</li>
+<li><strong>无参数</strong>：管道只接受 <code>extract_subject_object</code>，没有 debug 开关</li>
 </ol>
 <h2 id="相关资源"><a class="header" href="#相关资源">相关资源</a></h2>
 <ul>
 <li><a href="./extract_main_word.html">extract_main_word 使用指南</a> - 关键词提取</li>
-<li><a href="./pipe_functions.html">OML 管道函数参考</a> - 所有 PipeFun 文档</li>
-<li><a href="../../guide/oml_pipefun_development_guide.html">OML PipeFun 开发指南</a> - 开发新函数</li>
+<li><a href="../04-functions-reference.html">OML 函数参考</a> - 所有 PipeFun 文档</li>
+<li><code>wp-motor</code> 源码中的 OML PipeFun 实现 - 开发新函数</li>
 <li><a href="https://github.com/messense/jieba-rs">jieba-rs GitHub</a></li>
 <li><a href="https://docs.rs/jieba-rs">jieba-rs 文档</a></li>
 </ul>
 <h2 id="源代码位置"><a class="header" href="#源代码位置">源代码位置</a></h2>
 <ul>
-<li><strong>定义</strong>: <code>crates/wp-oml/src/language/syntax/functions/pipe/extract_word.rs</code></li>
+<li><strong>定义</strong>: <code>crates/wp-oml/src/language/syntax/functions/pipe/other.rs</code></li>
 <li><strong>实现</strong>: <code>crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs</code></li>
 <li><strong>测试</strong>: <code>crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs:649-1374</code></li>
 </ul>
@@ -806,7 +749,7 @@ severity = match structure.status {
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/04-oml/functions/function_index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/04-oml/functions/lookup_nocase.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -820,7 +763,7 @@ severity = match structure.status {
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/04-oml/functions/function_index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/04-oml/functions/lookup_nocase.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

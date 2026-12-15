@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-6562a10b.js"></script>
+        <script src="../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -216,7 +216,7 @@
 <h3 id="1-docker部署--monitor"><a class="header" href="#1-docker部署--monitor">1. docker部署  monitor</a></h3>
 <pre><code class="language-bash">curl -sSf https://get.warpparse.ai/inst-x.sh | bash -s -- monitor-docker alpha
 </code></pre>
-<p>该命令会在当前目录提供一个monitor的docker配置，这个配置可以直接使用 <code>docker-compose -f</code> 启动。下面是monitor的docker目录结构：</p>
+<p>该命令会在当前目录生成 <code>wp-monitor</code> 目录。进入该目录后，运行 <code>./start.sh alpha</code> 可启动 alpha 环境。目录结构如下：</p>
 <pre><code class="language-bash">wp-monitor
 ├── example                     # wparse示例
 ├── README.md
@@ -229,38 +229,52 @@
         └── app.toml
 </code></pre>
 <h3 id="2-在-warpparse-中配置-connector"><a class="header" href="#2-在-warpparse-中配置-connector">2. 在 WarpParse 中配置 connector</a></h3>
-<p>如果已有对应 connector，可跳过。<a href="../05-connectors//README.html">连接器教程</a></p>
+<p>如果已有对应 connector，可跳过。<a href="../05-connectors/index.html">连接器教程</a></p>
 <h4 id="victoriametrics-connector"><a class="header" href="#victoriametrics-connector">VictoriaMetrics connector</a></h4>
 <pre><code class="language-toml">[[connectors]]
 id = "victoriametrics_sink"
 type = "victoriametrics"
-allow_override = ["endpoint", "api_path", "timeout_secs","batch_size"]
+allow_override = ["endpoint", "api_path", "flush_secs", "timeout_secs"]
 [connectors.params]
 endpoint = "http://victoria-metrics:8428"
 api_path = "/api/v1/import/prometheus"
+flush_secs = 1
 timeout_secs = 3
 </code></pre>
 <h4 id="victorialogs-connector"><a class="header" href="#victorialogs-connector">VictoriaLogs connector</a></h4>
 <pre><code class="language-toml">[[connectors]]
 id = "victorialogs_sink"
 type = "victorialogs"
-allow_override = ["endpoint", "api_path", "flush_interval_secs", "create_time_field","batch_size","tags"]
+allow_override = ["endpoint", "api_path", "timestamp_field", "timeout_secs", "tags"]
 [connectors.params]
 endpoint = "http://127.0.0.1:9428"
 api_path = "/insert/jsonline"
-flush_interval_secs = 3
+timeout_secs = 60
 </code></pre>
 <h3 id="3-在-sink_group-中接入监控与-miss-输出"><a class="header" href="#3-在-sink_group-中接入监控与-miss-输出">3. 在 sink_group 中接入监控与 MISS 输出</a></h3>
-<h4 id="topologyinfradmonitortoml"><a class="header" href="#topologyinfradmonitortoml"><code>topology/infra.d/monitor.toml</code></a></h4>
-<pre><code class="language-toml">[[sink_group.sinks]]
+<h4 id="topologysinksinfradmonitortoml"><a class="header" href="#topologysinksinfradmonitortoml"><code>topology/sinks/infra.d/monitor.toml</code></a></h4>
+<pre><code class="language-toml">version = "2.0"
+
+[sink_group]
+name = "monitor"
+batch_timeout_ms = 300
+
+[[sink_group.sinks]]
 name = "metrics_vmetrics_sink"
 connect = "victoriametrics_sink"
 [sink_group.sinks.params]
 endpoint = "http://localhost:18429"
 api_path = "/api/v1/import/prometheus"
 </code></pre>
-<h4 id="topologyinfradmisstoml"><a class="header" href="#topologyinfradmisstoml"><code>topology/infra.d/miss.toml</code></a></h4>
-<pre><code class="language-toml">[[sink_group.sinks]]
+<h4 id="topologysinksinfradmisstoml"><a class="header" href="#topologysinksinfradmisstoml"><code>topology/sinks/infra.d/miss.toml</code></a></h4>
+<pre><code class="language-toml">version = "2.0"
+
+[sink_group]
+name = "miss"
+batch_size = 1
+batch_timeout_ms = 300
+
+[[sink_group.sinks]]
 name = "victorialogs_output"
 connect = "victorialogs_sink"
 [sink_group.sinks.params]
@@ -280,7 +294,7 @@ wparse daemon --stat 1
 cd wp-monitor/example
 ./wpgen-keep-running.sh
 </code></pre>
-<p><code>--stat 1</code> 用于开启统计输出，便于 Wp-Monitor 观察链路状态。</p>
+<p><code>--stat 1</code> 把统计周期设为 1 秒（未指定时仍用配置里的默认周期，常见为 60 秒），便于 Wp-Monitor 更快看到链路变化。若还要在控制台打印统计，另加 <code>-p</code> / <code>--print_stat</code>。</p>
 <h2 id="最小排查路径"><a class="header" href="#最小排查路径">最小排查路径</a></h2>
 <p>建议按以下顺序查看：</p>
 <ol>
@@ -302,11 +316,11 @@ cd wp-monitor/example
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../10-user/09-FQA/user_suggestions_qa.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../10-user/04-oml/functions/static_blocks.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../10-user/11-skills/wp-skills.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../10-user/09-faq/troubleshooting.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -316,11 +330,11 @@ cd wp-monitor/example
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../10-user/09-FQA/user_suggestions_qa.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../10-user/04-oml/functions/static_blocks.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../10-user/11-skills/wp-skills.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../10-user/09-faq/troubleshooting.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

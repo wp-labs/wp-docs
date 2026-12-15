@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>extract_subject_object PipeFun - Warp Parse Documentation [ALPHA]</title>
+        <title>extract_subject_object PipeFun Guide - Warp Parse Documentation [ALPHA]</title>
 
 
         <!-- Custom HTML head -->
@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-b2bd10d1.js";
+            window.path_to_searchindex_js = "../../../searchindex-efa3fb22.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-8c420458.js"></script>
+        <script src="../../../toc-13a3f7af.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,72 +188,72 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="extract_subject_object-pipefun-使用指南"><a class="header" href="#extract_subject_object-pipefun-使用指南">extract_subject_object PipeFun 使用指南</a></h1>
-<h2 id="概述"><a class="header" href="#概述">概述</a></h2>
-<p><code>extract_subject_object</code> 是一个基于 jieba-rs 中文分词和词性标注的 NLP PipeFun，用于从日志文本中提取主客体结构（Subject-Action-Object-Status）。支持中英文混合文本，针对日志分析场景优化，可自动识别日志中的主体、动作、对象和状态。</p>
-<h2 id="功能特性"><a class="header" href="#功能特性">功能特性</a></h2>
-<h3 id="1-主客体结构识别"><a class="header" href="#1-主客体结构识别">1. 主客体结构识别</a></h3>
-<p>自动将日志文本分解为四个核心要素：</p>
+                        <h1 id="extract_subject_object-pipefun-guide"><a class="header" href="#extract_subject_object-pipefun-guide">extract_subject_object PipeFun Guide</a></h1>
+<h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
+<p><code>extract_subject_object</code> is an NLP PipeFun built on jieba-rs segmentation and POS tagging. It extracts subject–action–object–status structure from log text. It supports mixed Chinese–English input and is optimized for log analysis, identifying who did what to whom and the outcome.</p>
+<h2 id="features"><a class="header" href="#features">Features</a></h2>
+<h3 id="1-subjectobject-structure"><a class="header" href="#1-subjectobject-structure">1. Subject–object structure</a></h3>
+<p>Splits log text into four fields:</p>
 <ul>
-<li><strong>Subject（主体）</strong>：执行动作的主体（谁/什么）</li>
-<li><strong>Action（动作）</strong>：执行的动作（做什么）</li>
-<li><strong>Object（对象）</strong>：动作作用的对象（作用于谁/什么）</li>
-<li><strong>Status（状态）</strong>：结果状态（结果如何）</li>
+<li><strong>Subject</strong>: entity performing the action (who/what)</li>
+<li><strong>Action</strong>: what was done</li>
+<li><strong>Object</strong>: target of the action (whom/what)</li>
+<li><strong>Status</strong>: outcome or terminal state</li>
 </ul>
-<h3 id="2-智能词角色分类"><a class="header" href="#2-智能词角色分类">2. 智能词角色分类</a></h3>
-<p>基于词性和词缀规则自动分类：</p>
-<h4 id="英文分类规则"><a class="header" href="#英文分类规则"><strong>英文分类规则</strong></a></h4>
+<h3 id="2-word-role-classification"><a class="header" href="#2-word-role-classification">2. Word-role classification</a></h3>
+<p>Assigns roles using POS and affix rules:</p>
+<h4 id="english-rules"><a class="header" href="#english-rules">English rules</a></h4>
 <ul>
 <li>
-<p><strong>动作词 (Action)</strong></p>
+<p><strong>Action</strong></p>
 <ul>
-<li>词典匹配：connect, login, process, send, receive 等</li>
-<li><code>-ing</code> 后缀：connecting, running, processing</li>
-<li><code>-ed</code> 后缀：failed, connected, started</li>
-<li><code>-tion/-sion</code> 后缀：authentication, connection（除非在实体白名单）</li>
+<li>Lexicon: connect, login, process, send, receive, etc.</li>
+<li><code>-ing</code> suffix: connecting, running, processing</li>
+<li><code>-ed</code> suffix: failed, connected, started</li>
+<li><code>-tion</code> / <code>-sion</code> suffix: authentication, connection (unless in entity allowlist)</li>
 </ul>
 </li>
 <li>
-<p><strong>状态词 (Status)</strong></p>
+<p><strong>Status</strong></p>
 <ul>
-<li>failed, success, timeout, exception, crashed 等</li>
-<li>表示终态/结果的词</li>
+<li>failed, success, timeout, exception, crashed, etc.</li>
+<li>Words expressing final outcome</li>
 </ul>
 </li>
 <li>
-<p><strong>实体词 (Entity)</strong></p>
+<p><strong>Entity</strong></p>
 <ul>
-<li>实体名词白名单：connection（作为实体）, session, transaction</li>
-<li>领域关键词：database, server, client, request, response</li>
-<li>默认分类</li>
+<li>Entity nouns: connection (as entity), session, transaction</li>
+<li>Domain terms: database, server, client, request, response</li>
+<li>Default bucket</li>
 </ul>
 </li>
 </ul>
-<h4 id="中文分类规则"><a class="header" href="#中文分类规则"><strong>中文分类规则</strong></a></h4>
+<h4 id="chinese-rules"><a class="header" href="#chinese-rules">Chinese rules</a></h4>
 <ul>
-<li><strong>动作词</strong>：v（动词）、vn（名动词）、vd（副动词）</li>
-<li><strong>实体词</strong>：n（名词）、nr（人名）、ns（地名）、nt（机构名）等</li>
-<li><strong>状态词</strong>：失败、成功、超时、异常、错误等</li>
+<li><strong>Action</strong>: v, vn, vd</li>
+<li><strong>Entity</strong>: n, nr, ns, nt, etc.</li>
+<li><strong>Status</strong>: 失败、成功、超时、异常、错误, etc.</li>
 </ul>
-<h3 id="3-debug-模式"><a class="header" href="#3-debug-模式">3. Debug 模式</a></h3>
-<p>可选的 debug 模式输出详细分析信息：</p>
+<h3 id="3-debug-mode"><a class="header" href="#3-debug-mode">3. Debug mode</a></h3>
+<p>Optional debug output includes:</p>
 <ul>
-<li>分词结果</li>
-<li>词性标注</li>
-<li>匹配规则</li>
-<li>置信度评分</li>
+<li>Tokens</li>
+<li>POS tags</li>
+<li>Matched rules</li>
+<li>Confidence scores</li>
 </ul>
-<h2 id="使用示例"><a class="header" href="#使用示例">使用示例</a></h2>
-<h3 id="示例-1基本用法"><a class="header" href="#示例-1基本用法">示例 1：基本用法</a></h3>
+<h2 id="examples"><a class="header" href="#examples">Examples</a></h2>
+<h3 id="example-1-basic-usage"><a class="header" href="#example-1-basic-usage">Example 1: Basic usage</a></h3>
 <pre><code class="language-oml">name: basic_extract
 ---
 log_message : chars = take() ;
 
-# 提取主客体结构
+# Extract structure
 structure = pipe read(log_message) | extract_subject_object ;
 
-# 输入: "database connection failed"
-# 输出:
+# Input: "database connection failed"
+# Output:
 #   structure = {
 #     "subject": "database",
 #     "action": "",
@@ -261,34 +261,31 @@ structure = pipe read(log_message) | extract_subject_object ;
 #     "status": "failed"
 #   }
 </code></pre>
-<h3 id="示例-2提取各个字段"><a class="header" href="#示例-2提取各个字段">示例 2：提取各个字段</a></h3>
+<h3 id="example-2-individual-fields"><a class="header" href="#example-2-individual-fields">Example 2: Individual fields</a></h3>
 <pre><code class="language-oml">name: extract_fields
 ---
 log : chars = take() ;
 
-# 提取结构
 structure = pipe read(log) | extract_subject_object ;
 
-# 分别提取各字段
 subject = structure.subject ;
 action = structure.action ;
 object = structure.object ;
 status = structure.status ;
 
-# 输入: "Server failed to connect database"
-# 输出:
+# Input: "Server failed to connect database"
+# Output:
 #   subject: "Server"
 #   action: "connect"
 #   object: "database"
 #   status: "failed"
 </code></pre>
-<h3 id="示例-3与条件判断结合"><a class="header" href="#示例-3与条件判断结合">示例 3：与条件判断结合</a></h3>
+<h3 id="example-3-with-conditionals"><a class="header" href="#example-3-with-conditionals">Example 3: With conditionals</a></h3>
 <pre><code class="language-oml">name: conditional_analysis
 ---
 log_message : chars = take() ;
 structure = pipe read(log_message) | extract_subject_object ;
 
-# 判断是否为失败状态
 is_failed = match structure.status {
     "failed" =&gt; true,
     "失败" =&gt; true,
@@ -297,167 +294,166 @@ is_failed = match structure.status {
     _ =&gt; false
 };
 
-# 判断是否为连接相关操作
 is_connection = match structure.action {
     "connect" =&gt; true,
     "连接" =&gt; true,
     _ =&gt; false
 };
 </code></pre>
-<h3 id="示例-4英文日志"><a class="header" href="#示例-4英文日志">示例 4：英文日志</a></h3>
+<h3 id="example-4-english-logs"><a class="header" href="#example-4-english-logs">Example 4: English logs</a></h3>
 <pre><code class="language-oml">name: english_log
 ---
-# 测试用例 1: 主体 + 状态
+# Case 1: subject + status
 log1 : chars = chars(database connection failed) ;
 result1 = pipe read(log1) | extract_subject_object ;
 # subject="database", status="failed"
 
-# 测试用例 2: 主体 + 动作 + 状态
+# Case 2: subject + action + status
 log2 : chars = chars(User authentication failed) ;
 result2 = pipe read(log2) | extract_subject_object ;
 # subject="User", action="authentication", status="failed"
 
-# 测试用例 3: 状态 + 动作 + 对象
+# Case 3: status + action + object
 log3 : chars = chars(Failed to connect database) ;
 result3 = pipe read(log3) | extract_subject_object ;
 # subject="database", action="connect", status="Failed"
 
-# 测试用例 4: 完整结构
+# Case 4: full structure
 log4 : chars = chars(Server failed to connect database) ;
 result4 = pipe read(log4) | extract_subject_object ;
 # subject="Server", action="connect", object="database", status="failed"
 
-# 测试用例 5: 主体 + 动作 + 状态
+# Case 5: subject + action + status
 log5 : chars = chars(Request processing timeout) ;
 result5 = pipe read(log5) | extract_subject_object ;
 # subject="Request", action="processing", status="timeout"
 </code></pre>
-<h3 id="示例-5中文日志"><a class="header" href="#示例-5中文日志">示例 5：中文日志</a></h3>
+<h3 id="example-5-chinese-logs"><a class="header" href="#example-5-chinese-logs">Example 5: Chinese logs</a></h3>
 <pre><code class="language-oml">name: chinese_log
 ---
-# 测试用例 1: 主体 + 动作 + 状态
+# Case 1: subject + action + status
 log1 : chars = chars(数据库连接失败) ;
 result1 = pipe read(log1) | extract_subject_object ;
 # subject="数据库", action="连接", status="失败"
 
-# 测试用例 2: 主体 + 动作 + 状态
+# Case 2: subject + action + status
 log2 : chars = chars(用户登录失败) ;
 result2 = pipe read(log2) | extract_subject_object ;
 # subject="用户", action="登录", status="失败"
 
-# 测试用例 3: 完整结构
+# Case 3: full structure
 log3 : chars = chars(服务器连接数据库超时) ;
 result3 = pipe read(log3) | extract_subject_object ;
 # subject="服务器", action="连接", object="数据库", status="超时"
 </code></pre>
-<h3 id="示例-6混合语言日志"><a class="header" href="#示例-6混合语言日志">示例 6：混合语言日志</a></h3>
+<h3 id="example-6-mixed-language-logs"><a class="header" href="#example-6-mixed-language-logs">Example 6: Mixed-language logs</a></h3>
 <pre><code class="language-oml">name: mixed_language
 ---
 log : chars = chars(HTTP请求超时) ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 输出:
+# Output:
 #   subject: "HTTP"
 #   action: "请求"
 #   object: ""
 #   status: "超时"
 </code></pre>
-<h3 id="示例-7复杂日志场景"><a class="header" href="#示例-7复杂日志场景">示例 7：复杂日志场景</a></h3>
+<h3 id="example-7-complex-scenario"><a class="header" href="#example-7-complex-scenario">Example 7: Complex scenario</a></h3>
 <pre><code class="language-oml">name: complex_scenario
 ---
 log : chars = chars(The server is running) ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 输出:
+# Output:
 #   subject: "server"
-#   action: "running"  # -ing 后缀识别为动作
+#   action: "running"  # -ing treated as action
 #   object: ""
 #   status: ""
 </code></pre>
-<h2 id="工作原理"><a class="header" href="#工作原理">工作原理</a></h2>
-<h3 id="处理流程"><a class="header" href="#处理流程">处理流程</a></h3>
-<pre><code>输入日志文本
+<h2 id="how-it-works"><a class="header" href="#how-it-works">How it works</a></h2>
+<h3 id="pipeline"><a class="header" href="#pipeline">Pipeline</a></h3>
+<pre><code>Input log text
     ↓
-jieba 分词 + 词性标注
+jieba segmentation + POS tagging
     ↓
-遍历每个词：
+For each token:
     ↓
-跳过停用词（的、了、the、a 等）
+Skip stopwords (的、了、the、a, etc.)
     ↓
-词角色分类：
-  - 英文词 → classify_eng()
-  - 中文词 → classify_cn()
+Classify role:
+  - English → classify_eng()
+  - Chinese → classify_cn()
     ↓
-角色分配规则：
-  1. Status → 第一个状态词
-  2. Action → 第一个动作词（标记 action_seen）
+Assignment:
+  1. Status → first status word
+  2. Action → first action word (sets action_seen)
   3. Entity →
-     - 第一个实体词 → Subject
-     - action_seen 后的第一个实体词 → Object
+     - first entity → Subject
+     - first entity after action_seen → Object
     ↓
-输出结构化结果
+Structured output
 </code></pre>
-<h3 id="词角色分类详解"><a class="header" href="#词角色分类详解">词角色分类详解</a></h3>
-<h4 id="classify_eng-英文词分类"><a class="header" href="#classify_eng-英文词分类"><strong>classify_eng (英文词分类)</strong></a></h4>
-<p>优先级从高到低：</p>
+<h3 id="classification-details"><a class="header" href="#classification-details">Classification details</a></h3>
+<h4 id="classify_eng-english"><a class="header" href="#classify_eng-english"><code>classify_eng</code> (English)</a></h4>
+<p>Priority (high to low):</p>
 <ol>
 <li>
-<p><strong>领域词典匹配</strong></p>
+<p><strong>Domain lexicon</strong></p>
 <ul>
 <li><code>STATUS_WORDS</code>: failed, success, timeout → Status</li>
 <li><code>ACTION_VERBS</code>: connect, login, process → Action</li>
 </ul>
 </li>
 <li>
-<p><strong>实体名词白名单</strong></p>
+<p><strong>Entity noun allowlist</strong></p>
 <ul>
 <li><code>ENTITY_NOUNS</code>: connection, session, transaction → Entity</li>
-<li>覆盖词缀规则（避免 connection 被识别为动作）</li>
+<li>Overrides affix rules (so connection is not always Action)</li>
 </ul>
 </li>
 <li>
-<p><strong>词缀规则</strong></p>
+<p><strong>Affix rules</strong></p>
 <ul>
-<li><code>-ing</code> 结尾 (len &gt; 4) → Action (connecting, running)</li>
-<li><code>-ed</code> 结尾 (len &gt; 3) → Action (failed, connected)</li>
-<li><code>-tion/-sion</code> 结尾 (len &gt; 5) → Action (authentication)</li>
+<li>ends with <code>-ing</code> (len &gt; 4) → Action (connecting, running)</li>
+<li>ends with <code>-ed</code> (len &gt; 3) → Action (failed, connected)</li>
+<li>ends with <code>-tion</code>/<code>-sion</code> (len &gt; 5) → Action (authentication)</li>
 </ul>
 </li>
 <li>
-<p><strong>默认</strong></p>
+<p><strong>Default</strong></p>
 <ul>
-<li>其他词 → Entity</li>
+<li>other tokens → Entity</li>
 </ul>
 </li>
 </ol>
-<h4 id="classify_cn-中文词分类"><a class="header" href="#classify_cn-中文词分类"><strong>classify_cn (中文词分类)</strong></a></h4>
-<p>根据词性标注（POS）：</p>
+<h4 id="classify_cn-chinese"><a class="header" href="#classify_cn-chinese"><code>classify_cn</code> (Chinese)</a></h4>
+<p>By POS:</p>
 <ol>
 <li>
-<p><strong>词典匹配</strong></p>
+<p><strong>Lexicon</strong></p>
 <ul>
 <li><code>STATUS_WORDS</code>: 失败、成功、超时 → Status</li>
 <li><code>ACTION_VERBS</code>: 连接、登录、处理 → Action</li>
 </ul>
 </li>
 <li>
-<p><strong>词性规则</strong></p>
+<p><strong>POS</strong></p>
 <ul>
-<li><code>v/vn/vd</code> → Action（动词类）</li>
-<li><code>n/nr/ns/nt/nz/ng</code> → Entity（名词类）</li>
+<li><code>v</code>/<code>vn</code>/<code>vd</code> → Action</li>
+<li><code>n</code>/<code>nr</code>/<code>ns</code>/<code>nt</code>/<code>nz</code>/<code>ng</code> → Entity</li>
 </ul>
 </li>
 <li>
-<p><strong>领域词回退</strong></p>
+<p><strong>Domain fallback</strong></p>
 <ul>
-<li>其他词性但在 <code>LOG_DOMAIN</code> → Entity</li>
+<li>other POS but in <code>LOG_DOMAIN</code> → Entity</li>
 </ul>
 </li>
 </ol>
-<h3 id="分配规则"><a class="header" href="#分配规则">分配规则</a></h3>
+<h3 id="assignment-rules"><a class="header" href="#assignment-rules">Assignment rules</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 伪代码
+</span>// Pseudocode
 for word in tokens:
     if is_stopword(word):
         continue
@@ -476,22 +472,22 @@ for word in tokens:
 
         Entity =&gt;
             if subject.is_empty():
-                subject = word  // 第一个实体 → 主体
+                subject = word  // first entity → subject
             elif action_seen and object.is_empty():
-                object = word   // action 后的第一个实体 → 对象
+                object = word   // first entity after action → object
 <span class="boring">}</span></code></pre>
-<h2 id="debug-模式"><a class="header" href="#debug-模式">Debug 模式</a></h2>
-<h3 id="启用方式"><a class="header" href="#启用方式">启用方式</a></h3>
-<p>Debug 模式在代码中通过 <code>ExtractSubjectObject</code> 结构体的 <code>debug</code> 字段控制：</p>
+<h2 id="debug-mode"><a class="header" href="#debug-mode">Debug mode</a></h2>
+<h3 id="enabling"><a class="header" href="#enabling">Enabling</a></h3>
+<p>Debug is controlled by the <code>debug</code> field on <code>ExtractSubjectObject</code> in Rust:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 在 Rust 代码中
+</span>// In Rust
 pub struct ExtractSubjectObject {
-    pub debug: bool,  // 设置为 true 启用 debug
+    pub debug: bool,  // set true to enable debug
 }
 <span class="boring">}</span></code></pre>
-<h3 id="debug-输出结构"><a class="header" href="#debug-输出结构">Debug 输出结构</a></h3>
-<p>启用 debug 后，输出对象会包含 <code>debug</code> 字段，内容为 JSON 格式：</p>
+<h3 id="debug-payload"><a class="header" href="#debug-payload">Debug payload</a></h3>
+<p>When enabled, the result includes a <code>debug</code> field (JSON):</p>
 <pre><code class="language-json">{
   "tokenization": ["Server", "failed", "to", "connect", "database"],
   "pos_tags": [
@@ -515,44 +511,44 @@ pub struct ExtractSubjectObject {
   }
 }
 </code></pre>
-<h3 id="debug-字段说明"><a class="header" href="#debug-字段说明">Debug 字段说明</a></h3>
+<h3 id="field-reference"><a class="header" href="#field-reference">Field reference</a></h3>
 <ul>
-<li><strong>tokenization</strong>: 分词结果（所有词）</li>
-<li><strong>pos_tags</strong>: 词性标注（词 + 词性）</li>
-<li><strong>rules_matched</strong>: 每个字段匹配的规则
+<li><strong>tokenization</strong>: all tokens</li>
+<li><strong>pos_tags</strong>: word + POS per token</li>
+<li><strong>rules_matched</strong>: rule id per field
 <ul>
-<li><code>rule1</code>: 优先级高（词典匹配）</li>
-<li><code>rule2</code>: 优先级中（词缀规则、词性规则）</li>
-<li><code>rule3</code>: 优先级低（回退规则）</li>
+<li><code>rule1</code>: high (lexicon)</li>
+<li><code>rule2</code>: medium (affix / POS)</li>
+<li><code>rule3</code>: low (fallback)</li>
 </ul>
 </li>
-<li><strong>confidence</strong>: 置信度（0.0-1.0）
+<li><strong>confidence</strong>: 0.0–1.0
 <ul>
-<li>1.0：词典直接匹配</li>
-<li>0.7-0.8：规则推断</li>
+<li>1.0: direct lexicon hit</li>
+<li>0.7–0.8: inferred</li>
 </ul>
 </li>
 </ul>
-<h2 id="准确率测试"><a class="header" href="#准确率测试">准确率测试</a></h2>
-<p>代码中包含完整的准确率测试框架（见 <code>extract_word.rs:1045-1337</code>）：</p>
-<h3 id="测试数据集"><a class="header" href="#测试数据集">测试数据集</a></h3>
-<p>12 个标注测试用例，覆盖：</p>
+<h2 id="accuracy-tests"><a class="header" href="#accuracy-tests">Accuracy tests</a></h2>
+<p>The codebase includes a full accuracy harness (<code>extract_word.rs:1045-1337</code>):</p>
+<h3 id="dataset"><a class="header" href="#dataset">Dataset</a></h3>
+<p>12 labeled cases covering:</p>
 <ul>
-<li>英文：主体+状态、主体+动作+状态、状态+动作+对象、完整结构</li>
-<li>中文：主体+动作+状态、完整结构</li>
-<li>混合：中英文混合场景</li>
+<li>English: subject+status, subject+action+status, status+action+object, full structure</li>
+<li>Chinese: subject+action+status, full structure</li>
+<li>Mixed Chinese–English</li>
 </ul>
-<h3 id="准确率指标"><a class="header" href="#准确率指标">准确率指标</a></h3>
+<h3 id="targets"><a class="header" href="#targets">Targets</a></h3>
 <pre><code>Subject Accuracy: &gt;= 70%
 Action Accuracy:  &gt;= 70%
 Object Accuracy:  &gt;= 70%
 Status Accuracy:  &gt;= 80%
 </code></pre>
-<h3 id="运行测试"><a class="header" href="#运行测试">运行测试</a></h3>
+<h3 id="running-tests"><a class="header" href="#running-tests">Running tests</a></h3>
 <pre><code class="language-bash">cd crates/wp-oml
 cargo test test_accuracy -- --nocapture
 </code></pre>
-<p>输出示例：</p>
+<p>Sample output:</p>
 <pre><code>======= Accuracy Test Report =======
 Test Case                          Subject    Action     Object     Status     Full
 ------------------------------------------------------------------------------------------------
@@ -568,173 +564,172 @@ Object Accuracy:  12/12 = 100.0%
 Status Accuracy:  12/12 = 100.0%
 Full Match Rate:  11/12 = 91.7%
 </code></pre>
-<h2 id="领域词典"><a class="header" href="#领域词典">领域词典</a></h2>
-<h3 id="status_words-状态词"><a class="header" href="#status_words-状态词">STATUS_WORDS (状态词)</a></h3>
+<h2 id="domain-lexicons"><a class="header" href="#domain-lexicons">Domain lexicons</a></h2>
+<h3 id="status_words"><a class="header" href="#status_words">STATUS_WORDS</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 英文
+</span>// English
 "failed", "failure", "success", "succeeded", "timeout", "exception",
 "crashed", "disconnected", "stopped", "completed", "pending",
 "refused", "dropped", "rejected", "expired", "closed"
 
-// 中文
+// Chinese
 "失败", "成功", "超时", "异常", "错误", "崩溃",
 "断开", "拒绝", "丢失"
 <span class="boring">}</span></code></pre>
-<h3 id="action_verbs-动作词"><a class="header" href="#action_verbs-动作词">ACTION_VERBS (动作词)</a></h3>
+<h3 id="action_verbs"><a class="header" href="#action_verbs">ACTION_VERBS</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 英文
+</span>// English
 "connect", "login", "logout", "respond", "start", "stop", "fail",
 "run", "process", "send", "receive", "read", "write", "open",
 "close", "bind", "listen", "authenticate", "authorize", "create",
 "delete", "update", "upload", "download", "retry", "handle",
 "load", "fetch", "parse", "resolve", "block", "deny"
 
-// 中文
+// Chinese
 "连接", "登录", "登出", "请求", "响应", "启动", "停止",
 "处理", "发送", "接收", "读取", "写入", "认证", "访问",
 "创建", "删除", "更新", "下载", "上传", "重试"
 <span class="boring">}</span></code></pre>
-<h3 id="entity_nouns-实体名词"><a class="header" href="#entity_nouns-实体名词">ENTITY_NOUNS (实体名词)</a></h3>
+<h3 id="entity_nouns"><a class="header" href="#entity_nouns">ENTITY_NOUNS</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 英文（-tion 结尾但作为实体）
+</span>// English (-tion words that are entities)
 "connection", "transaction", "session", "application",
 "configuration", "permission", "operation", "exception"
 
-// 中文
+// Chinese
 "连接", "会话", "事务", "应用", "配置", "权限"
 <span class="boring">}</span></code></pre>
-<h3 id="log_domain-日志领域词"><a class="header" href="#log_domain-日志领域词">LOG_DOMAIN (日志领域词)</a></h3>
+<h3 id="log_domain"><a class="header" href="#log_domain">LOG_DOMAIN</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 日志级别
+</span>// Log levels
 "error", "warn", "info", "debug", "fatal", "trace"
 
-// 系统相关
+// System
 "exception", "failure", "timeout", "connection", "database",
 "server", "client", "request", "response", "login", "logout",
 "auth", "authentication", "permission", "access"
 
-// 网络相关
+// Network
 "http", "https", "tcp", "udp", "ip", "port", "socket"
 
-// 安全相关
+// Security
 "attack", "virus", "malware", "threat", "alert", "blocked", "denied"
 <span class="boring">}</span></code></pre>
-<h3 id="log_stop-停用词"><a class="header" href="#log_stop-停用词">LOG_STOP (停用词)</a></h3>
+<h3 id="log_stop"><a class="header" href="#log_stop">LOG_STOP</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 中文停用词
+</span>// Chinese stopwords
 "的", "了", "在", "是", "我", "有", "和", "就", "不", "人",
 "都", "一", "一个", "上", "也", "很", "到", "说", "要", "去",
 "你", "会", "着", "没有", "看", "好", "自己", "这"
 
-// 英文停用词
+// English stopwords
 "the", "a", "an", "is", "are", "was", "were", "be", "been",
 "being", "of", "at", "in", "to", "for", "and", "or", "but"
 <span class="boring">}</span></code></pre>
-<h2 id="边界情况处理"><a class="header" href="#边界情况处理">边界情况处理</a></h2>
+<h2 id="edge-cases"><a class="header" href="#edge-cases">Edge cases</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>输入</th><th>输出</th><th>说明</th></tr>
+<tr><th>Input</th><th>Output</th><th>Notes</th></tr>
 </thead>
 <tbody>
-<tr><td>空字符串 <code>""</code></td><td>全空对象</td><td><code>{subject:"", action:"", object:"", status:""}</code></td></tr>
-<tr><td>全空格 <code>"   "</code></td><td>全空对象</td><td>trim 后为空</td></tr>
-<tr><td>全停用词 <code>"的是在了不"</code></td><td>全空对象</td><td>所有词都被过滤</td></tr>
-<tr><td>只有一个词 <code>"error"</code></td><td>部分填充</td><td>根据词角色填充对应字段</td></tr>
-<tr><td>无动作词 <code>"database failed"</code></td><td>action 为空</td><td>subject=“database”, status=“failed”</td></tr>
+<tr><td>Empty string <code>""</code></td><td>All empty</td><td><code>{subject:"", action:"", object:"", status:""}</code></td></tr>
+<tr><td>All spaces <code>"   "</code></td><td>All empty</td><td>Empty after trim</td></tr>
+<tr><td>All stopwords <code>"的是在了不"</code></td><td>All empty</td><td>Every token filtered</td></tr>
+<tr><td>Single token <code>"error"</code></td><td>Partial fill</td><td>Fields set by role</td></tr>
+<tr><td>No action <code>"database failed"</code></td><td>action empty</td><td>subject=“database”, status=“failed”</td></tr>
 </tbody>
 </table>
 </div>
-<h2 id="性能优化"><a class="header" href="#性能优化">性能优化</a></h2>
-<h3 id="全局单例"><a class="header" href="#全局单例">全局单例</a></h3>
-<p>jieba 分词器使用 <code>lazy_static!</code> 实现全局单例：</p>
+<h2 id="performance"><a class="header" href="#performance">Performance</a></h2>
+<h3 id="global-singleton"><a class="header" href="#global-singleton">Global singleton</a></h3>
+<p>jieba uses <code>lazy_static!</code>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>lazy_static! {
     static ref JIEBA: Jieba = Jieba::new();
 }
 <span class="boring">}</span></code></pre>
-<p><strong>优点</strong>：</p>
+<p><strong>Benefits</strong>:</p>
 <ul>
-<li>只初始化一次</li>
-<li>词典加载一次，常驻内存</li>
-<li>多次调用复用实例</li>
+<li>One-time init</li>
+<li>Dictionary loaded once, stays in memory</li>
+<li>Reused across calls</li>
 </ul>
-<h3 id="词典查找"><a class="header" href="#词典查找">词典查找</a></h3>
-<p>使用 <code>HashSet</code> 存储词典：</p>
+<h3 id="lexicon-lookup"><a class="header" href="#lexicon-lookup">Lexicon lookup</a></h3>
+<p>Dictionaries use <code>HashSet</code>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>static ref STATUS_WORDS: HashSet&lt;&amp;'static str&gt; = { ... };
 static ref ACTION_VERBS: HashSet&lt;&amp;'static str&gt; = { ... };
 <span class="boring">}</span></code></pre>
-<p><strong>性能</strong>：O(1) 查找时间</p>
-<h2 id="扩展与定制"><a class="header" href="#扩展与定制">扩展与定制</a></h2>
-<h3 id="添加自定义状态词"><a class="header" href="#添加自定义状态词">添加自定义状态词</a></h3>
-<p>修改 <code>STATUS_WORDS</code> 集合：</p>
+<p><strong>Performance</strong>: O(1) lookup</p>
+<h2 id="customization"><a class="header" href="#customization">Customization</a></h2>
+<h3 id="custom-status-words"><a class="header" href="#custom-status-words">Custom status words</a></h3>
+<p>Edit <code>STATUS_WORDS</code>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>static ref STATUS_WORDS: HashSet&lt;&amp;'static str&gt; = {
     let mut set = HashSet::new();
     set.insert("failed");
-    set.insert("custom_status");  // 添加自定义状态词
+    set.insert("custom_status");  // custom status
     // ...
     set
 };
 <span class="boring">}</span></code></pre>
-<h3 id="添加自定义动作词"><a class="header" href="#添加自定义动作词">添加自定义动作词</a></h3>
-<p>修改 <code>ACTION_VERBS</code> 集合：</p>
+<h3 id="custom-action-verbs"><a class="header" href="#custom-action-verbs">Custom action verbs</a></h3>
+<p>Edit <code>ACTION_VERBS</code>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>static ref ACTION_VERBS: HashSet&lt;&amp;'static str&gt; = {
     let mut set = HashSet::new();
     set.insert("connect");
-    set.insert("custom_action");  // 添加自定义动作词
+    set.insert("custom_action");  // custom action
     // ...
     set
 };
 <span class="boring">}</span></code></pre>
-<h3 id="添加自定义实体词"><a class="header" href="#添加自定义实体词">添加自定义实体词</a></h3>
-<p>修改 <code>ENTITY_NOUNS</code> 集合（覆盖词缀规则）：</p>
+<h3 id="custom-entity-nouns"><a class="header" href="#custom-entity-nouns">Custom entity nouns</a></h3>
+<p>Edit <code>ENTITY_NOUNS</code> (overrides affix rules):</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>static ref ENTITY_NOUNS: HashSet&lt;&amp;'static str&gt; = {
     let mut set = HashSet::new();
     set.insert("connection");
-    set.insert("custom_entity");  // 添加自定义实体
+    set.insert("custom_entity");  // custom entity
     // ...
     set
 };
 <span class="boring">}</span></code></pre>
-<h3 id="调整停用词"><a class="header" href="#调整停用词">调整停用词</a></h3>
-<p>修改 <code>LOG_STOP</code> 集合：</p>
+<h3 id="stopwords"><a class="header" href="#stopwords">Stopwords</a></h3>
+<p>Edit <code>LOG_STOP</code>:</p>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>static ref LOG_STOP: HashSet&lt;&amp;'static str&gt; = {
     let mut set = HashSet::new();
     set.insert("的");
-    // set.insert("是");  // 注释掉不需要过滤的词
+    // set.insert("是");  // comment out to stop filtering a word
     // ...
     set
 };
 <span class="boring">}</span></code></pre>
-<h2 id="与其他-pipefun-组合"><a class="header" href="#与其他-pipefun-组合">与其他 PipeFun 组合</a></h2>
-<h3 id="与-extract_main_word-组合"><a class="header" href="#与-extract_main_word-组合">与 extract_main_word 组合</a></h3>
+<h2 id="combining-with-other-pipefun"><a class="header" href="#combining-with-other-pipefun">Combining with other PipeFun</a></h2>
+<h3 id="with-extract_main_word"><a class="header" href="#with-extract_main_word">With <code>extract_main_word</code></a></h3>
 <pre><code class="language-oml">name: combined_nlp
 ---
 log : chars = take() ;
 
-# 提取主要词（快速）
+# Fast keyword
 keyword = pipe read(log) | extract_main_word ;
 
-# 提取完整结构（详细）
+# Full structure
 structure = pipe read(log) | extract_subject_object ;
 
-# 使用两者结果
 is_error_by_keyword = match keyword {
     "error" =&gt; true,
     _ =&gt; false
@@ -746,24 +741,22 @@ is_error_by_status = match structure.status {
     _ =&gt; false
 };
 </code></pre>
-<h3 id="与-to_json-组合"><a class="header" href="#与-to_json-组合">与 to_json 组合</a></h3>
+<h3 id="with-to_json"><a class="header" href="#with-to_json">With <code>to_json</code></a></h3>
 <pre><code class="language-oml">name: json_output
 ---
 log : chars = take() ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 转换为 JSON 字符串用于存储/传输
 json_output = pipe read(structure) | to_json ;
 
-# 输出: {"subject":"Server","action":"connect","object":"database","status":"failed"}
+# Output: {"subject":"Server","action":"connect","object":"database","status":"failed"}
 </code></pre>
-<h3 id="与条件判断组合"><a class="header" href="#与条件判断组合">与条件判断组合</a></h3>
+<h3 id="with-routing"><a class="header" href="#with-routing">With routing</a></h3>
 <pre><code class="language-oml">name: conditional_routing
 ---
 log : chars = take() ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 根据状态路由
 severity = match structure.status {
     "failed" =&gt; digit(3),
     "timeout" =&gt; digit(3),
@@ -773,30 +766,30 @@ severity = match structure.status {
     _ =&gt; digit(2)
 };
 </code></pre>
-<h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
+<h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
 <ol>
-<li><strong>词性依赖</strong>：分词和词性标注依赖 jieba-rs，中文准确率较高，英文通过词缀规则补充</li>
-<li><strong>领域适配</strong>：词典针对日志场景优化，其他领域可能需要调整</li>
-<li><strong>性能考虑</strong>：首次调用会初始化 jieba 词典（~50ms），后续调用快速</li>
-<li><strong>编码要求</strong>：输入必须是有效的 UTF-8 字符串</li>
-<li><strong>调试模式</strong>：debug 模式会输出额外字段，生产环境建议关闭</li>
+<li><strong>POS dependency</strong>: Segmentation and POS use jieba-rs; Chinese is strong, English uses affix rules.</li>
+<li><strong>Domain fit</strong>: Lexicons target logs; other domains may need edits.</li>
+<li><strong>Performance</strong>: First call loads jieba (~50ms); later calls are fast.</li>
+<li><strong>Encoding</strong>: Input must be valid UTF-8.</li>
+<li><strong>Debug</strong>: Debug adds fields; disable in production.</li>
 </ol>
-<h2 id="相关资源"><a class="header" href="#相关资源">相关资源</a></h2>
+<h2 id="related-links"><a class="header" href="#related-links">Related links</a></h2>
 <ul>
-<li><a href="./extract_main_word.html">extract_main_word 使用指南</a> - 关键词提取</li>
-<li><a href="./pipe_functions.html">OML 管道函数参考</a> - 所有 PipeFun 文档</li>
-<li><a href="../../guide/oml_pipefun_development_guide.html">OML PipeFun 开发指南</a> - 开发新函数</li>
-<li><a href="https://github.com/messense/jieba-rs">jieba-rs GitHub</a></li>
-<li><a href="https://docs.rs/jieba-rs">jieba-rs 文档</a></li>
+<li><a href="./extract_main_word.html">extract_main_word guide</a> — keyword extraction</li>
+<li><a href="./pipe_functions.html">OML pipe functions reference</a> — all PipeFun docs</li>
+<li><a href="../index.html">OML PipeFun development guide</a> — implementing new functions</li>
+<li><a href="https://github.com/messense/jieba-rs">jieba-rs on GitHub</a></li>
+<li><a href="https://docs.rs/jieba-rs">jieba-rs docs</a></li>
 </ul>
-<h2 id="源代码位置"><a class="header" href="#源代码位置">源代码位置</a></h2>
+<h2 id="source-locations"><a class="header" href="#source-locations">Source locations</a></h2>
 <ul>
-<li><strong>定义</strong>: <code>crates/wp-oml/src/language/syntax/functions/pipe/extract_word.rs</code></li>
-<li><strong>实现</strong>: <code>crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs</code></li>
-<li><strong>测试</strong>: <code>crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs:649-1374</code></li>
+<li><strong>Definition</strong>: <code>crates/wp-oml/src/language/syntax/functions/pipe/extract_word.rs</code></li>
+<li><strong>Implementation</strong>: <code>crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs</code></li>
+<li><strong>Tests</strong>: <code>crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs:649-1374</code></li>
 </ul>
 <hr>
-<p>更新时间：2026-02-01</p>
+<p>Last updated: 2026-02-01</p>
 
                     </main>
 
@@ -806,7 +799,7 @@ severity = match structure.status {
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/04-oml/functions/function_index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/04-oml/functions/lookup_nocase.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -820,7 +813,7 @@ severity = match structure.status {
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/04-oml/functions/function_index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/04-oml/functions/lookup_nocase.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-6562a10b.js"></script>
+        <script src="../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -215,7 +215,7 @@
 <h3 id="核心特点"><a class="header" href="#核心特点">核心特点</a></h3>
 <ul>
 <li><strong>声明式</strong>：描述“数据是什么“，而非“如何提取“</li>
-<li><strong>类型安全</strong>：自动验证和转换（IP、时间、JSON 等 37 种类型）</li>
+<li><strong>类型安全</strong>：自动验证和转换（IP、时间、JSON 等 <strong>37</strong> 种类型）</li>
 <li><strong>强大灵活</strong>：支持 JSON/KV 嵌套提取、Base64 解码、字段验证等</li>
 <li><strong>易于学习</strong>：5 分钟即可上手基础用法</li>
 </ul>
@@ -230,7 +230,7 @@
 <hr>
 <h2 id="-完整类型系统"><a class="header" href="#-完整类型系统">📚 完整类型系统</a></h2>
 <p><strong>WPL 支持 23 种主要数据类型</strong>，涵盖基础类型、时间、网络、结构化数据、协议和编码等。</p>
-<p>👉 <strong>查看完整示例：</strong> <a href="./07-complete-types-example.html">07-complete-types-example.md</a></p>
+<p>👉 <strong>查看完整示例：</strong> <a href="./10-complete-types-example.html">10-complete-types-example.md</a></p>
 <p>该文档包含：</p>
 <ul>
 <li>✅ 所有 23 种类型的完整示例代码</li>
@@ -242,7 +242,7 @@
 <ul>
 <li><strong>基础</strong>：<code>digit</code>、<code>float</code>、<code>chars</code>、<code>bool</code></li>
 <li><strong>时间</strong>：<code>time/clf</code>、<code>time_3339</code>、<code>time_2822</code>、<code>time_timestamp</code></li>
-<li><strong>网络</strong>：<code>ip</code>、<code>ip_net</code>、<code>port</code>、<code>domain</code>、<code>url</code></li>
+<li><strong>网络</strong>：<code>ip</code>、<code>ip_net</code>、<code>port</code></li>
 <li><strong>结构化</strong>：<code>json</code>、<code>kvarr</code>、<code>array</code></li>
 <li><strong>协议</strong>：<code>http/request</code>、<code>http/status</code>、<code>http/method</code>、<code>http/agent</code></li>
 <li><strong>编码</strong>：<code>hex</code>、<code>base64</code></li>
@@ -368,54 +368,55 @@ status: online
 </table>
 </div>
 <h3 id="字段命名"><a class="header" href="#字段命名">字段命名</a></h3>
-<pre><code class="language-wpl">type:name              # 命名字段
-digit:status           # status = 数字
-ip:client_ip           # client_ip = IP地址
+<pre><code class="language-wpl">type:name              // 命名字段
+digit:status           // status = 数字
+ip:client_ip           // client_ip = IP地址
 </code></pre>
 <h3 id="忽略字段"><a class="header" href="#忽略字段">忽略字段</a></h3>
-<pre><code class="language-wpl">_                      # 忽略 1 个字段
-2*_                    # 忽略 2 个字段
-5*_                    # 忽略 5 个字段
+<pre><code class="language-wpl">_                      // 忽略 1 个字段
+2*_                    // 忽略 2 个字段
+5*_                    // 忽略 5 个字段
 </code></pre>
-<h3 id="格式控制"><a class="header" href="#格式控制">格式控制</a></h3>
-<pre><code class="language-wpl">&lt;[,]&gt;                  # 方括号包裹：[content]
-&lt;{,}&gt;                  # 花括号包裹：{content}
-"                      # 引号包裹："content"
-^N                     # 固定 N 个字符
+<h3 id="格式控制与分隔符"><a class="header" href="#格式控制与分隔符">格式控制与分隔符</a></h3>
+<p><code>&lt;[,]&gt;</code> 是方括号包裹，不是逗号分隔。空格分隔符写成 <code>\s</code>。<code>_</code> 是忽略类型，重复次数写在类型前面（<code>2*_</code>）。</p>
+<pre><code class="language-wpl">&lt;[,]&gt;                  // 方括号包裹：[content]
+&lt;{,}&gt;                  // 花括号包裹：{content}
+"                      // 引号包裹："content"
+\s                     // 空格分隔符
 </code></pre>
 <h3 id="重复模式"><a class="header" href="#重复模式">重复模式</a></h3>
-<pre><code class="language-wpl">kvarr                  # 自动解析所有KV
-3*ip                   # 重复 3 次
-12*digit               # 重复 12 次
+<pre><code class="language-wpl">kvarr                  // 自动解析所有KV
+3*ip                   // 重复 3 次
+12*digit               // 重复 12 次
 </code></pre>
 <h3 id="子字段提取"><a class="header" href="#子字段提取">子字段提取</a></h3>
-<pre><code class="language-wpl"># JSON 子字段
+<pre><code class="language-wpl">// JSON 子字段
 json(chars@name, digit@age)
 
-# KV 子字段
+// KV 子字段
 kvarr(chars@host, digit@port)
 
-# 嵌套字段
+// 嵌套字段
 json(chars@user/name, digit@user/age)
 </code></pre>
 <hr>
 <h2 id="常见模式速查"><a class="header" href="#常见模式速查">常见模式速查</a></h2>
 <h3 id="解析带引号的字段"><a class="header" href="#解析带引号的字段">解析带引号的字段</a></h3>
-<pre><code class="language-wpl">chars":url             # "http://example.com"
-http/agent":ua         # "Mozilla/5.0..."
+<pre><code class="language-wpl">chars":url             // "http://example.com"
+http/agent":ua         // "Mozilla/5.0..."
 </code></pre>
 <h3 id="解析带特殊分隔符的数据"><a class="header" href="#解析带特殊分隔符的数据">解析带特殊分隔符的数据</a></h3>
-<pre><code class="language-wpl"># 逗号分隔
+<pre><code class="language-wpl">// 逗号分隔
 (digit, ip, chars)\,
 
-# 分号分隔
+// 分号分隔
 (digit, ip, chars)\;
 
-# 字段级分隔符（优先级更高）
+// 字段级分隔符（优先级更高）
 digit\,, ip\;, chars\s
 </code></pre>
 <h3 id="可选分组"><a class="header" href="#可选分组">可选分组</a></h3>
-<pre><code class="language-wpl">opt(chars:tag)         # 单字段可选分组
+<pre><code class="language-wpl">opt(chars:tag)         // 单字段可选分组
 (digit, time), opt(chars:tag)
 </code></pre>
 <h3 id="base64-解码"><a class="header" href="#base64-解码">Base64 解码</a></h3>
@@ -425,22 +426,22 @@ digit\,, ip\;, chars\s
 <hr>
 <h2 id="快速调试技巧"><a class="header" href="#快速调试技巧">快速调试技巧</a></h2>
 <h3 id="1-从简单开始"><a class="header" href="#1-从简单开始">1. 从简单开始</a></h3>
-<pre><code class="language-wpl"># 第 1 步：最简单
+<pre><code class="language-wpl">// 第 1 步：最简单
 (digit)
 
-# 第 2 步：添加字段
+// 第 2 步：添加字段
 (digit, ip)
 
-# 第 3 步：添加命名
+// 第 3 步：添加命名
 (digit:status, ip:client)
 
-# 第 4 步：添加复杂类型
+// 第 4 步：添加复杂类型
 (digit:status, ip:client, json(chars@name))
 </code></pre>
 <h3 id="2-使用-opt-定位问题"><a class="header" href="#2-使用-opt-定位问题">2. 使用 opt() 定位问题</a></h3>
-<pre><code class="language-wpl"># 如果某个部分导致失败，把它拆成独立分组再用 opt 包裹
+<pre><code class="language-wpl">// 如果某个部分导致失败，把它拆成独立分组再用 opt 包裹
 (digit), opt(ip), (time, chars)
-# 如果 ip 解析失败，其他分组仍然可以继续定位问题
+// 如果 ip 解析失败，其他分组仍然可以继续定位问题
 </code></pre>
 <h3 id="3-检查分隔符"><a class="header" href="#3-检查分隔符">3. 检查分隔符</a></h3>
 <p>打印原始数据，确认字段间的分隔符：</p>
@@ -448,10 +449,12 @@ digit\,, ip\;, chars\s
 分隔符：逗号
 规则：(digit, ip, chars)\,
 </code></pre>
+<h3 id="4-本机离线跑样例"><a class="header" href="#4-本机离线跑样例">4. 本机离线跑样例</a></h3>
+<p>用 <strong><code>wpadm rule parse</code></strong>（与当前 wparse 同版本）验证规则：将 <code>parse.wpl</code> 与 <code>sample.dat</code> 放到 <code>models/wpl/&lt;名&gt;/</code> 后执行。步骤见 <a href="./12-checker-guide.html#给规则作者的-cli">12-checker-guide.md</a>。不要用过期的独立命令 <code>wpl-check</code> 当验收标准。</p>
 <hr>
 <h2 id="下一步"><a class="header" href="#下一步">下一步</a></h2>
 <h3 id="理解概念"><a class="header" href="#理解概念">理解概念</a></h3>
-<p>→ <a href="./02-core-concepts.html">02-core-concepts.md</a> - 理解 WPL 的设计理念</p>
+<p>→ <a href="./03-core-concepts.html">03-core-concepts.md</a> - 理解 WPL 的设计理念</p>
 <p><strong>你将学到：</strong></p>
 <ul>
 <li>为什么 WPL 这样设计？</li>
@@ -462,7 +465,7 @@ digit\,, ip\;, chars\s
 </ul>
 <hr>
 <h3 id="解决实际问题"><a class="header" href="#解决实际问题">解决实际问题</a></h3>
-<p>→ <a href="./03-practical-guide.html">03-practical-guide.md</a> - 按任务查找解决方案</p>
+<p>→ <a href="./05-practical-guide.html">05-practical-guide.md</a> - 按任务查找解决方案</p>
 <p><strong>你将学到：</strong></p>
 <ul>
 <li>解析 Web 服务器日志（Nginx/Apache）</li>
@@ -474,8 +477,8 @@ digit\,, ip\;, chars\s
 </ul>
 <hr>
 <h3 id="查阅参考"><a class="header" href="#查阅参考">查阅参考</a></h3>
-<p>→ <a href="./04-language-reference.html">04-language-reference.md</a> - 完整类型和语法参考
-→ <a href="./05-functions-reference.html">05-functions-reference.md</a> - 所有函数参考</p>
+<p>→ <a href="./07-language-reference.html">07-language-reference.md</a> - 完整类型和语法参考
+→ <a href="./08-functions-reference.html">08-functions-reference.md</a> - 所有函数参考</p>
 <hr>
 <h2 id="实战练习"><a class="header" href="#实战练习">实战练习</a></h2>
 <h3 id="练习-1解析自定义日志"><a class="header" href="#练习-1解析自定义日志">练习 1：解析自定义日志</a></h3>
@@ -552,11 +555,11 @@ digit\,, ip\;, chars\s
 <hr>
 <h2 id="相关资源"><a class="header" href="#相关资源">相关资源</a></h2>
 <ul>
-<li>核心概念：<a href="./02-core-concepts.html">02-core-concepts.md</a></li>
-<li>实战指南：<a href="./03-practical-guide.html">03-practical-guide.md</a></li>
-<li>语言参考：<a href="./04-language-reference.html">04-language-reference.md</a></li>
-<li>函数参考：<a href="./05-functions-reference.html">05-functions-reference.md</a></li>
-<li>语法规范：<a href="./06-grammar-reference.html">06-grammar-reference.md</a></li>
+<li>核心概念：<a href="./03-core-concepts.html">03-core-concepts.md</a></li>
+<li>实战指南：<a href="./05-practical-guide.html">05-practical-guide.md</a></li>
+<li>语言参考：<a href="./07-language-reference.html">07-language-reference.md</a></li>
+<li>函数参考：<a href="./08-functions-reference.html">08-functions-reference.md</a></li>
+<li>语法规范：<a href="./09-grammar-reference.html">09-grammar-reference.md</a></li>
 </ul>
 
                     </main>
@@ -567,7 +570,7 @@ digit\,, ip\;, chars\s
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../10-user/03-wpl/01-wpl_basics.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../10-user/03-wpl/02-wpl_basics.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -581,7 +584,7 @@ digit\,, ip\;, chars\s
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../10-user/03-wpl/01-wpl_basics.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../10-user/03-wpl/02-wpl_basics.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

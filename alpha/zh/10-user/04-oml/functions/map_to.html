@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-612dd676.js";
+            window.path_to_searchindex_js = "../../../searchindex-df101d81.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-6562a10b.js"></script>
+        <script src="../../../toc-fe0f909b.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -215,10 +215,10 @@
 <tr><th>输入</th><th>推断类型</th><th>结果字段类型</th></tr>
 </thead>
 <tbody>
-<tr><td><code>'text'</code> 或 <code>"text"</code></td><td>字符串</td><td>Chars</td></tr>
-<tr><td><code>123</code></td><td>整数</td><td>Digit</td></tr>
-<tr><td><code>3.14</code></td><td>浮点数</td><td>Float</td></tr>
-<tr><td><code>true</code> / <code>false</code></td><td>布尔值</td><td>Bool</td></tr>
+<tr><td><code>'text'</code> 或 <code>"text"</code></td><td>字符串</td><td><code>chars</code></td></tr>
+<tr><td><code>123</code></td><td>整数</td><td><code>digit</code></td></tr>
+<tr><td><code>3.14</code></td><td>浮点数</td><td><code>float</code></td></tr>
+<tr><td><code>true</code> / <code>false</code></td><td>布尔值</td><td><code>bool</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -229,46 +229,46 @@
 status_label = pipe take(http_code) | map_to('success');
 </code></pre>
 <p><strong>输入:</strong> <code>http_code = 200</code>
-<strong>输出:</strong> <code>status_label = "success"</code> (Chars类型)</p>
+<strong>输出:</strong> <code>status_label = "success"</code>（字符串，<code>chars</code>）</p>
 <h3 id="场景-2-映射到整数优先级"><a class="header" href="#场景-2-映射到整数优先级">场景 2: 映射到整数优先级</a></h3>
 <pre><code class="language-oml">name : set_priority
 ---
 priority = pipe take(log_level) | map_to(1);
 </code></pre>
 <p><strong>输入:</strong> <code>log_level = "ERROR"</code>
-<strong>输出:</strong> <code>priority = 1</code> (Digit类型)</p>
+<strong>输出:</strong> <code>priority = 1</code>（整数，<code>digit</code>）</p>
 <h3 id="场景-3-映射到浮点数阈值"><a class="header" href="#场景-3-映射到浮点数阈值">场景 3: 映射到浮点数阈值</a></h3>
 <pre><code class="language-oml">name : set_threshold
 ---
 threshold = pipe take(category) | map_to(0.95);
 </code></pre>
 <p><strong>输入:</strong> <code>category = "high"</code>
-<strong>输出:</strong> <code>threshold = 0.95</code> (Float类型)</p>
+<strong>输出:</strong> <code>threshold = 0.95</code>（浮点数，<code>float</code>）</p>
 <h3 id="场景-4-映射到布尔标记"><a class="header" href="#场景-4-映射到布尔标记">场景 4: 映射到布尔标记</a></h3>
 <pre><code class="language-oml">name : mark_secure
 ---
 is_secure = pipe take(protocol) | map_to(true);
 </code></pre>
 <p><strong>输入:</strong> <code>protocol = "https"</code>
-<strong>输出:</strong> <code>is_secure = true</code> (Bool类型)</p>
+<strong>输出:</strong> <code>is_secure = true</code>（布尔值，<code>bool</code>）</p>
 <h3 id="场景-5-与过滤函数组合"><a class="header" href="#场景-5-与过滤函数组合">场景 5: 与过滤函数组合</a></h3>
 <pre><code class="language-oml">name : classify_secure_requests
 ---
 security_level = pipe take(url) | starts_with('https://') | map_to(3);
 </code></pre>
 <p><strong>输入:</strong> <code>url = "https://api.example.com"</code>
-<strong>输出:</strong> <code>security_level = 3</code> (Digit类型)</p>
+<strong>输出:</strong> <code>security_level = 3</code>（整数，<code>digit</code>）</p>
 <p><strong>输入:</strong> <code>url = "http://api.example.com"</code>
 <strong>输出:</strong> <code>security_level = (ignore)</code> (因为 starts_with 失败)</p>
 <h3 id="场景-6-多级分类"><a class="header" href="#场景-6-多级分类">场景 6: 多级分类</a></h3>
 <pre><code class="language-oml">name : multi_level_classification
 ---
-# 检查 URL 是否为 HTTPS，如果是则设置安全级别为高优先级
+// 检查 URL 是否为 HTTPS，如果是则设置安全级别为高优先级
 priority = pipe take(url)
     | starts_with('https://')
     | map_to(10);
 
-# 标记为已验证
+// 标记为已验证
 verified = pipe take(url)
     | starts_with('https://')
     | map_to(true);
@@ -276,26 +276,27 @@ verified = pipe take(url)
 <h3 id="场景-7-协议分类"><a class="header" href="#场景-7-协议分类">场景 7: 协议分类</a></h3>
 <pre><code class="language-oml">name : protocol_classification
 ---
-# HTTP 标记为 1
+// HTTP 标记为 1
 http_level = pipe take(protocol) | starts_with('http://') | map_to(1);
 
-# HTTPS 标记为 3
+// HTTPS 标记为 3
 https_level = pipe take(protocol) | starts_with('https://') | map_to(3);
 
-# FTP 标记为 2
+// FTP 标记为 2
 ftp_level = pipe take(protocol) | starts_with('ftp://') | map_to(2);
 </code></pre>
 <h3 id="场景-8-状态码分类"><a class="header" href="#场景-8-状态码分类">场景 8: 状态码分类</a></h3>
+<p>数值区间用 <code>match</code> 的 <code>in</code>。管道里没有 <code>digit_range</code>。字符串前缀仍用 <code>starts_with</code> 再 <code>map_to</code>。</p>
 <pre><code class="language-oml">name : status_code_classification
 ---
-# 2xx 成功
-success_flag = pipe take(status_code) | digit_range(200, 299) | map_to('success');
+status_level = match read(status_code) {
+    in (digit(200), digit(299)) =&gt; chars(success) ;
+    in (digit(400), digit(499)) =&gt; chars(client_error) ;
+    in (digit(500), digit(599)) =&gt; chars(server_error) ;
+    _ =&gt; chars(other) ;
+} ;
 
-# 4xx 客户端错误
-client_error_flag = pipe take(status_code) | digit_range(400, 499) | map_to('client_error');
-
-# 5xx 服务器错误
-server_error_flag = pipe take(status_code) | digit_range(500, 599) | map_to('server_error');
+success_flag = pipe take(status_text) | starts_with('2') | map_to('success');
 </code></pre>
 <h2 id="与其他函数的对比"><a class="header" href="#与其他函数的对比">与其他函数的对比</a></h2>
 <div class="table-wrapper">
@@ -314,23 +315,23 @@ server_error_flag = pipe take(status_code) | digit_range(500, 599) | map_to('ser
 <h3 id="1-条件标记模式"><a class="header" href="#1-条件标记模式">1. 条件标记模式</a></h3>
 <pre><code class="language-oml">name : conditional_marking
 ---
-# 如果某个条件满足，标记为 true
-is_valid = pipe take(field) | some_condition() | map_to(true);
+is_valid = pipe take(url) | starts_with('https://') | map_to(true);
 </code></pre>
+<p>数值是否落在区间里，用 <code>match</code> 的 <code>in</code> 或 <code>in_range</code>，不要接一个不存在的条件函数。</p>
 <h3 id="2-分类映射模式"><a class="header" href="#2-分类映射模式">2. 分类映射模式</a></h3>
 <pre><code class="language-oml">name : classification_mapping
 ---
-# 根据不同条件映射到不同的分类
-category_a = pipe take(value) | condition_a() | map_to('A');
-category_b = pipe take(value) | condition_b() | map_to('B');
+// 根据不同条件映射到不同的分类
+category_a = pipe take(value) | starts_with('A') | map_to('A');
+category_b = pipe take(value) | starts_with('B') | map_to('B');
 </code></pre>
 <h3 id="3-优先级赋值模式"><a class="header" href="#3-优先级赋值模式">3. 优先级赋值模式</a></h3>
 <pre><code class="language-oml">name : priority_assignment
 ---
-# 根据条件赋予不同优先级
-high_priority = pipe take(level) | check_high() | map_to(10);
-medium_priority = pipe take(level) | check_medium() | map_to(5);
-low_priority = pipe take(level) | check_low() | map_to(1);
+// 根据条件赋予不同优先级
+high_priority = pipe take(level) | starts_with('high') | map_to(10);
+medium_priority = pipe take(level) | starts_with('mid') | map_to(5);
+low_priority = pipe take(level) | starts_with('low') | map_to(1);
 </code></pre>
 <h2 id="实现细节"><a class="header" href="#实现细节">实现细节</a></h2>
 <ul>
@@ -345,8 +346,8 @@ low_priority = pipe take(level) | check_low() | map_to(1);
 <li><strong>布尔值</strong>: <code>true</code> 或 <code>false</code></li>
 <li><strong>数字</strong>:
 <ul>
-<li>如果是整数形式（无小数部分），推断为 <code>Digit</code></li>
-<li>如果有小数部分，推断为 <code>Float</code></li>
+<li>如果是整数形式（无小数部分），推断为整数（OML 类型 <code>digit</code>）</li>
+<li>如果有小数部分，推断为浮点数（OML 类型 <code>float</code>）</li>
 </ul>
 </li>
 <li><strong>字符串</strong>: 单引号或双引号包围的文本</li>
@@ -369,16 +370,20 @@ low_priority = pipe take(level) | check_low() | map_to(1);
 <h3 id="1-验证类型推断"><a class="header" href="#1-验证类型推断">1. 验证类型推断</a></h3>
 <pre><code class="language-oml">name : debug_type_inference
 ---
-# 测试不同类型
-str_field = pipe take(input) | map_to('string');    # Chars
-int_field = pipe take(input) | map_to(123);         # Digit
-float_field = pipe take(input) | map_to(3.14);      # Float
-bool_field = pipe take(input) | map_to(true);       # Bool
+// 测试不同类型
+// 字符串（chars）
+str_field = pipe take(input) | map_to('string');
+// 整数（digit）
+int_field = pipe take(input) | map_to(123);
+// 浮点数（float）
+float_field = pipe take(input) | map_to(3.14);
+// 布尔值（bool）
+bool_field = pipe take(input) | map_to(true);
 </code></pre>
 <h3 id="2-检查-ignore-传播"><a class="header" href="#2-检查-ignore-传播">2. 检查 ignore 传播</a></h3>
 <pre><code class="language-oml">name : debug_ignore_propagation
 ---
-# 如果 starts_with 失败，result 应该是 ignore
+// 如果 starts_with 失败，result 应该是 ignore
 result = pipe take(url) | starts_with('https://') | map_to('secure');
 </code></pre>
 <h2 id="相关函数"><a class="header" href="#相关函数">相关函数</a></h2>

@@ -27,7 +27,7 @@
 - 分析原始日志样本
 - 编写 `parse.wpl`
 - 编写 `.oml`
-- 使用 `wpl-check` 验证规则
+- 使用 `wpadm rule parse` 验证规则（与当前 wparse 同引擎；勿用旧版 `wpl-check`）
 - 排查规则为什么匹配不上
 
 适合这样的问题：

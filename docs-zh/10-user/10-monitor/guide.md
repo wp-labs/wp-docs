@@ -36,7 +36,7 @@ Wp-Monitor 是面向 WarpParse 数据链路的统一观察入口，用于查看�
 ```bash
 curl -sSf https://get.warpparse.ai/inst-x.sh | bash -s -- monitor-docker alpha
 ```
-该命令会在当前目录提供一个monitor的docker配置，这个配置可以直接使用 `docker-compose -f` 启动。下面是monitor的docker目录结构：
+该命令会在当前目录生成 `wp-monitor` 目录。进入该目录后，运行 `./start.sh alpha` 可启动 alpha 环境。目录结构如下：
 ```bash
 wp-monitor
 ├── example                     # wparse示例
@@ -52,7 +52,7 @@ wp-monitor
 
 ### 2. 在 WarpParse 中配置 connector
 
-如果已有对应 connector，可跳过。[连接器教程](../05-connectors//README.md)
+如果已有对应 connector，可跳过。[连接器教程](../05-connectors/index.md)
 
 #### VictoriaMetrics connector
 
@@ -60,10 +60,11 @@ wp-monitor
 [[connectors]]
 id = "victoriametrics_sink"
 type = "victoriametrics"
-allow_override = ["endpoint", "api_path", "timeout_secs","batch_size"]
+allow_override = ["endpoint", "api_path", "flush_secs", "timeout_secs"]
 [connectors.params]
 endpoint = "http://victoria-metrics:8428"
 api_path = "/api/v1/import/prometheus"
+flush_secs = 1
 timeout_secs = 3
 ```
 
@@ -73,18 +74,24 @@ timeout_secs = 3
 [[connectors]]
 id = "victorialogs_sink"
 type = "victorialogs"
-allow_override = ["endpoint", "api_path", "flush_interval_secs", "create_time_field","batch_size","tags"]
+allow_override = ["endpoint", "api_path", "timestamp_field", "timeout_secs", "tags"]
 [connectors.params]
 endpoint = "http://127.0.0.1:9428"
 api_path = "/insert/jsonline"
-flush_interval_secs = 3
+timeout_secs = 60
 ```
 
 ### 3. 在 sink_group 中接入监控与 MISS 输出
 
-#### `topology/infra.d/monitor.toml`
+#### `topology/sinks/infra.d/monitor.toml`
 
 ```toml
+version = "2.0"
+
+[sink_group]
+name = "monitor"
+batch_timeout_ms = 300
+
 [[sink_group.sinks]]
 name = "metrics_vmetrics_sink"
 connect = "victoriametrics_sink"
@@ -93,9 +100,16 @@ endpoint = "http://localhost:18429"
 api_path = "/api/v1/import/prometheus"
 ```
 
-#### `topology/infra.d/miss.toml`
+#### `topology/sinks/infra.d/miss.toml`
 
 ```toml
+version = "2.0"
+
+[sink_group]
+name = "miss"
+batch_size = 1
+batch_timeout_ms = 300
+
 [[sink_group.sinks]]
 name = "victorialogs_output"
 connect = "victorialogs_sink"
@@ -118,7 +132,7 @@ wparse daemon --stat 1
 cd wp-monitor/example
 ./wpgen-keep-running.sh
 ```
-`--stat 1` 用于开启统计输出，便于 Wp-Monitor 观察链路状态。
+`--stat 1` 把统计周期设为 1 秒（未指定时仍用配置里的默认周期，常见为 60 秒），便于 Wp-Monitor 更快看到链路变化。若还要在控制台打印统计，另加 `-p` / `--print_stat`。
 
 
 

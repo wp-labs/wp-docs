@@ -1,67 +1,67 @@
-# extract_subject_object PipeFun 使用指南
+# extract_subject_object PipeFun Guide
 
-## 概述
+## Overview
 
-`extract_subject_object` 是一个基于 jieba-rs 中文分词和词性标注的 NLP PipeFun，用于从日志文本中提取主客体结构（Subject-Action-Object-Status）。支持中英文混合文本，针对日志分析场景优化，可自动识别日志中的主体、动作、对象和状态。
+`extract_subject_object` is an NLP PipeFun built on jieba-rs segmentation and POS tagging. It extracts subject–action–object–status structure from log text. It supports mixed Chinese–English input and is optimized for log analysis, identifying who did what to whom and the outcome.
 
-## 功能特性
+## Features
 
-### 1. 主客体结构识别
+### 1. Subject–object structure
 
-自动将日志文本分解为四个核心要素：
+Splits log text into four fields:
 
-- **Subject（主体）**：执行动作的主体（谁/什么）
-- **Action（动作）**：执行的动作（做什么）
-- **Object（对象）**：动作作用的对象（作用于谁/什么）
-- **Status（状态）**：结果状态（结果如何）
+- **Subject**: entity performing the action (who/what)
+- **Action**: what was done
+- **Object**: target of the action (whom/what)
+- **Status**: outcome or terminal state
 
-### 2. 智能词角色分类
+### 2. Word-role classification
 
-基于词性和词缀规则自动分类：
+Assigns roles using POS and affix rules:
 
-#### **英文分类规则**
-- **动作词 (Action)**
-  - 词典匹配：connect, login, process, send, receive 等
-  - `-ing` 后缀：connecting, running, processing
-  - `-ed` 后缀：failed, connected, started
-  - `-tion/-sion` 后缀：authentication, connection（除非在实体白名单）
+#### English rules
+- **Action**
+  - Lexicon: connect, login, process, send, receive, etc.
+  - `-ing` suffix: connecting, running, processing
+  - `-ed` suffix: failed, connected, started
+  - `-tion` / `-sion` suffix: authentication, connection (unless in entity allowlist)
 
-- **状态词 (Status)**
-  - failed, success, timeout, exception, crashed 等
-  - 表示终态/结果的词
+- **Status**
+  - failed, success, timeout, exception, crashed, etc.
+  - Words expressing final outcome
 
-- **实体词 (Entity)**
-  - 实体名词白名单：connection（作为实体）, session, transaction
-  - 领域关键词：database, server, client, request, response
-  - 默认分类
+- **Entity**
+  - Entity nouns: connection (as entity), session, transaction
+  - Domain terms: database, server, client, request, response
+  - Default bucket
 
-#### **中文分类规则**
-- **动作词**：v（动词）、vn（名动词）、vd（副动词）
-- **实体词**：n（名词）、nr（人名）、ns（地名）、nt（机构名）等
-- **状态词**：失败、成功、超时、异常、错误等
+#### Chinese rules
+- **Action**: v, vn, vd
+- **Entity**: n, nr, ns, nt, etc.
+- **Status**: 失败、成功、超时、异常、错误, etc.
 
-### 3. Debug 模式
+### 3. Debug mode
 
-可选的 debug 模式输出详细分析信息：
-- 分词结果
-- 词性标注
-- 匹配规则
-- 置信度评分
+Optional debug output includes:
+- Tokens
+- POS tags
+- Matched rules
+- Confidence scores
 
-## 使用示例
+## Examples
 
-### 示例 1：基本用法
+### Example 1: Basic usage
 
 ```oml
 name: basic_extract
 ---
 log_message : chars = take() ;
 
-# 提取主客体结构
+# Extract structure
 structure = pipe read(log_message) | extract_subject_object ;
 
-# 输入: "database connection failed"
-# 输出:
+# Input: "database connection failed"
+# Output:
 #   structure = {
 #     "subject": "database",
 #     "action": "",
@@ -70,31 +70,29 @@ structure = pipe read(log_message) | extract_subject_object ;
 #   }
 ```
 
-### 示例 2：提取各个字段
+### Example 2: Individual fields
 
 ```oml
 name: extract_fields
 ---
 log : chars = take() ;
 
-# 提取结构
 structure = pipe read(log) | extract_subject_object ;
 
-# 分别提取各字段
 subject = structure.subject ;
 action = structure.action ;
 object = structure.object ;
 status = structure.status ;
 
-# 输入: "Server failed to connect database"
-# 输出:
+# Input: "Server failed to connect database"
+# Output:
 #   subject: "Server"
 #   action: "connect"
 #   object: "database"
 #   status: "failed"
 ```
 
-### 示例 3：与条件判断结合
+### Example 3: With conditionals
 
 ```oml
 name: conditional_analysis
@@ -102,7 +100,6 @@ name: conditional_analysis
 log_message : chars = take() ;
 structure = pipe read(log_message) | extract_subject_object ;
 
-# 判断是否为失败状态
 is_failed = match structure.status {
     "failed" => true,
     "失败" => true,
@@ -111,7 +108,6 @@ is_failed = match structure.status {
     _ => false
 };
 
-# 判断是否为连接相关操作
 is_connection = match structure.action {
     "connect" => true,
     "连接" => true,
@@ -119,59 +115,59 @@ is_connection = match structure.action {
 };
 ```
 
-### 示例 4：英文日志
+### Example 4: English logs
 
 ```oml
 name: english_log
 ---
-# 测试用例 1: 主体 + 状态
+# Case 1: subject + status
 log1 : chars = chars(database connection failed) ;
 result1 = pipe read(log1) | extract_subject_object ;
 # subject="database", status="failed"
 
-# 测试用例 2: 主体 + 动作 + 状态
+# Case 2: subject + action + status
 log2 : chars = chars(User authentication failed) ;
 result2 = pipe read(log2) | extract_subject_object ;
 # subject="User", action="authentication", status="failed"
 
-# 测试用例 3: 状态 + 动作 + 对象
+# Case 3: status + action + object
 log3 : chars = chars(Failed to connect database) ;
 result3 = pipe read(log3) | extract_subject_object ;
 # subject="database", action="connect", status="Failed"
 
-# 测试用例 4: 完整结构
+# Case 4: full structure
 log4 : chars = chars(Server failed to connect database) ;
 result4 = pipe read(log4) | extract_subject_object ;
 # subject="Server", action="connect", object="database", status="failed"
 
-# 测试用例 5: 主体 + 动作 + 状态
+# Case 5: subject + action + status
 log5 : chars = chars(Request processing timeout) ;
 result5 = pipe read(log5) | extract_subject_object ;
 # subject="Request", action="processing", status="timeout"
 ```
 
-### 示例 5：中文日志
+### Example 5: Chinese logs
 
 ```oml
 name: chinese_log
 ---
-# 测试用例 1: 主体 + 动作 + 状态
+# Case 1: subject + action + status
 log1 : chars = chars(数据库连接失败) ;
 result1 = pipe read(log1) | extract_subject_object ;
 # subject="数据库", action="连接", status="失败"
 
-# 测试用例 2: 主体 + 动作 + 状态
+# Case 2: subject + action + status
 log2 : chars = chars(用户登录失败) ;
 result2 = pipe read(log2) | extract_subject_object ;
 # subject="用户", action="登录", status="失败"
 
-# 测试用例 3: 完整结构
+# Case 3: full structure
 log3 : chars = chars(服务器连接数据库超时) ;
 result3 = pipe read(log3) | extract_subject_object ;
 # subject="服务器", action="连接", object="数据库", status="超时"
 ```
 
-### 示例 6：混合语言日志
+### Example 6: Mixed-language logs
 
 ```oml
 name: mixed_language
@@ -179,14 +175,14 @@ name: mixed_language
 log : chars = chars(HTTP请求超时) ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 输出:
+# Output:
 #   subject: "HTTP"
 #   action: "请求"
 #   object: ""
 #   status: "超时"
 ```
 
-### 示例 7：复杂日志场景
+### Example 7: Complex scenario
 
 ```oml
 name: complex_scenario
@@ -194,81 +190,81 @@ name: complex_scenario
 log : chars = chars(The server is running) ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 输出:
+# Output:
 #   subject: "server"
-#   action: "running"  # -ing 后缀识别为动作
+#   action: "running"  # -ing treated as action
 #   object: ""
 #   status: ""
 ```
 
-## 工作原理
+## How it works
 
-### 处理流程
+### Pipeline
 
 ```
-输入日志文本
+Input log text
     ↓
-jieba 分词 + 词性标注
+jieba segmentation + POS tagging
     ↓
-遍历每个词：
+For each token:
     ↓
-跳过停用词（的、了、the、a 等）
+Skip stopwords (的、了、the、a, etc.)
     ↓
-词角色分类：
-  - 英文词 → classify_eng()
-  - 中文词 → classify_cn()
+Classify role:
+  - English → classify_eng()
+  - Chinese → classify_cn()
     ↓
-角色分配规则：
-  1. Status → 第一个状态词
-  2. Action → 第一个动作词（标记 action_seen）
+Assignment:
+  1. Status → first status word
+  2. Action → first action word (sets action_seen)
   3. Entity →
-     - 第一个实体词 → Subject
-     - action_seen 后的第一个实体词 → Object
+     - first entity → Subject
+     - first entity after action_seen → Object
     ↓
-输出结构化结果
+Structured output
 ```
 
-### 词角色分类详解
+### Classification details
 
-#### **classify_eng (英文词分类)**
+#### `classify_eng` (English)
 
-优先级从高到低：
+Priority (high to low):
 
-1. **领域词典匹配**
+1. **Domain lexicon**
    - `STATUS_WORDS`: failed, success, timeout → Status
    - `ACTION_VERBS`: connect, login, process → Action
 
-2. **实体名词白名单**
+2. **Entity noun allowlist**
    - `ENTITY_NOUNS`: connection, session, transaction → Entity
-   - 覆盖词缀规则（避免 connection 被识别为动作）
+   - Overrides affix rules (so connection is not always Action)
 
-3. **词缀规则**
-   - `-ing` 结尾 (len > 4) → Action (connecting, running)
-   - `-ed` 结尾 (len > 3) → Action (failed, connected)
-   - `-tion/-sion` 结尾 (len > 5) → Action (authentication)
+3. **Affix rules**
+   - ends with `-ing` (len > 4) → Action (connecting, running)
+   - ends with `-ed` (len > 3) → Action (failed, connected)
+   - ends with `-tion`/`-sion` (len > 5) → Action (authentication)
 
-4. **默认**
-   - 其他词 → Entity
+4. **Default**
+   - other tokens → Entity
 
-#### **classify_cn (中文词分类)**
+#### `classify_cn` (Chinese)
 
-根据词性标注（POS）：
+By POS:
 
-1. **词典匹配**
+1. **Lexicon**
    - `STATUS_WORDS`: 失败、成功、超时 → Status
    - `ACTION_VERBS`: 连接、登录、处理 → Action
 
-2. **词性规则**
-   - `v/vn/vd` → Action（动词类）
-   - `n/nr/ns/nt/nz/ng` → Entity（名词类）
+2. **POS**
+   - `v`/`vn`/`vd` → Action
+   - `n`/`nr`/`ns`/`nt`/`nz`/`ng` → Entity
 
-3. **领域词回退**
-   - 其他词性但在 `LOG_DOMAIN` → Entity
+3. **Domain fallback**
+   - other POS but in `LOG_DOMAIN` → Entity
 
-### 分配规则
+### Assignment rules
 
 ```rust
-// 伪代码
+// Pseudocode
 for word in tokens:
     if is_stopword(word):
         continue
@@ -287,27 +283,27 @@ for word in tokens:
 
         Entity =>
             if subject.is_empty():
-                subject = word  // 第一个实体 → 主体
+                subject = word  // first entity → subject
             elif action_seen and object.is_empty():
-                object = word   // action 后的第一个实体 → 对象
+                object = word   // first entity after action → object
 ```
 
-## Debug 模式
+## Debug mode
 
-### 启用方式
+### Enabling
 
-Debug 模式在代码中通过 `ExtractSubjectObject` 结构体的 `debug` 字段控制：
+Debug is controlled by the `debug` field on `ExtractSubjectObject` in Rust:
 
 ```rust
-// 在 Rust 代码中
+// In Rust
 pub struct ExtractSubjectObject {
-    pub debug: bool,  // 设置为 true 启用 debug
+    pub debug: bool,  // set true to enable debug
 }
 ```
 
-### Debug 输出结构
+### Debug payload
 
-启用 debug 后，输出对象会包含 `debug` 字段，内容为 JSON 格式：
+When enabled, the result includes a `debug` field (JSON):
 
 ```json
 {
@@ -334,30 +330,30 @@ pub struct ExtractSubjectObject {
 }
 ```
 
-### Debug 字段说明
+### Field reference
 
-- **tokenization**: 分词结果（所有词）
-- **pos_tags**: 词性标注（词 + 词性）
-- **rules_matched**: 每个字段匹配的规则
-  - `rule1`: 优先级高（词典匹配）
-  - `rule2`: 优先级中（词缀规则、词性规则）
-  - `rule3`: 优先级低（回退规则）
-- **confidence**: 置信度（0.0-1.0）
-  - 1.0：词典直接匹配
-  - 0.7-0.8：规则推断
+- **tokenization**: all tokens
+- **pos_tags**: word + POS per token
+- **rules_matched**: rule id per field
+  - `rule1`: high (lexicon)
+  - `rule2`: medium (affix / POS)
+  - `rule3`: low (fallback)
+- **confidence**: 0.0–1.0
+  - 1.0: direct lexicon hit
+  - 0.7–0.8: inferred
 
-## 准确率测试
+## Accuracy tests
 
-代码中包含完整的准确率测试框架（见 `extract_word.rs:1045-1337`）：
+The codebase includes a full accuracy harness (`extract_word.rs:1045-1337`):
 
-### 测试数据集
+### Dataset
 
-12 个标注测试用例，覆盖：
-- 英文：主体+状态、主体+动作+状态、状态+动作+对象、完整结构
-- 中文：主体+动作+状态、完整结构
-- 混合：中英文混合场景
+12 labeled cases covering:
+- English: subject+status, subject+action+status, status+action+object, full structure
+- Chinese: subject+action+status, full structure
+- Mixed Chinese–English
 
-### 准确率指标
+### Targets
 
 ```
 Subject Accuracy: >= 70%
@@ -366,14 +362,14 @@ Object Accuracy:  >= 70%
 Status Accuracy:  >= 80%
 ```
 
-### 运行测试
+### Running tests
 
 ```bash
 cd crates/wp-oml
 cargo test test_accuracy -- --nocapture
 ```
 
-输出示例：
+Sample output:
 ```
 ======= Accuracy Test Report =======
 Test Case                          Subject    Action     Object     Status     Full
@@ -391,94 +387,94 @@ Status Accuracy:  12/12 = 100.0%
 Full Match Rate:  11/12 = 91.7%
 ```
 
-## 领域词典
+## Domain lexicons
 
-### STATUS_WORDS (状态词)
+### STATUS_WORDS
 
 ```rust
-// 英文
+// English
 "failed", "failure", "success", "succeeded", "timeout", "exception",
 "crashed", "disconnected", "stopped", "completed", "pending",
 "refused", "dropped", "rejected", "expired", "closed"
 
-// 中文
+// Chinese
 "失败", "成功", "超时", "异常", "错误", "崩溃",
 "断开", "拒绝", "丢失"
 ```
 
-### ACTION_VERBS (动作词)
+### ACTION_VERBS
 
 ```rust
-// 英文
+// English
 "connect", "login", "logout", "respond", "start", "stop", "fail",
 "run", "process", "send", "receive", "read", "write", "open",
 "close", "bind", "listen", "authenticate", "authorize", "create",
 "delete", "update", "upload", "download", "retry", "handle",
 "load", "fetch", "parse", "resolve", "block", "deny"
 
-// 中文
+// Chinese
 "连接", "登录", "登出", "请求", "响应", "启动", "停止",
 "处理", "发送", "接收", "读取", "写入", "认证", "访问",
 "创建", "删除", "更新", "下载", "上传", "重试"
 ```
 
-### ENTITY_NOUNS (实体名词)
+### ENTITY_NOUNS
 
 ```rust
-// 英文（-tion 结尾但作为实体）
+// English (-tion words that are entities)
 "connection", "transaction", "session", "application",
 "configuration", "permission", "operation", "exception"
 
-// 中文
+// Chinese
 "连接", "会话", "事务", "应用", "配置", "权限"
 ```
 
-### LOG_DOMAIN (日志领域词)
+### LOG_DOMAIN
 
 ```rust
-// 日志级别
+// Log levels
 "error", "warn", "info", "debug", "fatal", "trace"
 
-// 系统相关
+// System
 "exception", "failure", "timeout", "connection", "database",
 "server", "client", "request", "response", "login", "logout",
 "auth", "authentication", "permission", "access"
 
-// 网络相关
+// Network
 "http", "https", "tcp", "udp", "ip", "port", "socket"
 
-// 安全相关
+// Security
 "attack", "virus", "malware", "threat", "alert", "blocked", "denied"
 ```
 
-### LOG_STOP (停用词)
+### LOG_STOP
 
 ```rust
-// 中文停用词
+// Chinese stopwords
 "的", "了", "在", "是", "我", "有", "和", "就", "不", "人",
 "都", "一", "一个", "上", "也", "很", "到", "说", "要", "去",
 "你", "会", "着", "没有", "看", "好", "自己", "这"
 
-// 英文停用词
+// English stopwords
 "the", "a", "an", "is", "are", "was", "were", "be", "been",
 "being", "of", "at", "in", "to", "for", "and", "or", "but"
 ```
 
-## 边界情况处理
+## Edge cases
 
-| 输入 | 输出 | 说明 |
+| Input | Output | Notes |
 |------|------|------|
-| 空字符串 `""` | 全空对象 | `{subject:"", action:"", object:"", status:""}` |
-| 全空格 `"   "` | 全空对象 | trim 后为空 |
-| 全停用词 `"的是在了不"` | 全空对象 | 所有词都被过滤 |
-| 只有一个词 `"error"` | 部分填充 | 根据词角色填充对应字段 |
-| 无动作词 `"database failed"` | action 为空 | subject="database", status="failed" |
+| Empty string `""` | All empty | `{subject:"", action:"", object:"", status:""}` |
+| All spaces `"   "` | All empty | Empty after trim |
+| All stopwords `"的是在了不"` | All empty | Every token filtered |
+| Single token `"error"` | Partial fill | Fields set by role |
+| No action `"database failed"` | action empty | subject="database", status="failed" |
 
-## 性能优化
+## Performance
 
-### 全局单例
+### Global singleton
 
-jieba 分词器使用 `lazy_static!` 实现全局单例：
+jieba uses `lazy_static!`:
 
 ```rust
 lazy_static! {
@@ -486,96 +482,95 @@ lazy_static! {
 }
 ```
 
-**优点**：
-- 只初始化一次
-- 词典加载一次，常驻内存
-- 多次调用复用实例
+**Benefits**:
+- One-time init
+- Dictionary loaded once, stays in memory
+- Reused across calls
 
-### 词典查找
+### Lexicon lookup
 
-使用 `HashSet` 存储词典：
+Dictionaries use `HashSet`:
 
 ```rust
 static ref STATUS_WORDS: HashSet<&'static str> = { ... };
 static ref ACTION_VERBS: HashSet<&'static str> = { ... };
 ```
 
-**性能**：O(1) 查找时间
+**Performance**: O(1) lookup
 
-## 扩展与定制
+## Customization
 
-### 添加自定义状态词
+### Custom status words
 
-修改 `STATUS_WORDS` 集合：
+Edit `STATUS_WORDS`:
 
 ```rust
 static ref STATUS_WORDS: HashSet<&'static str> = {
     let mut set = HashSet::new();
     set.insert("failed");
-    set.insert("custom_status");  // 添加自定义状态词
+    set.insert("custom_status");  // custom status
     // ...
     set
 };
 ```
 
-### 添加自定义动作词
+### Custom action verbs
 
-修改 `ACTION_VERBS` 集合：
+Edit `ACTION_VERBS`:
 
 ```rust
 static ref ACTION_VERBS: HashSet<&'static str> = {
     let mut set = HashSet::new();
     set.insert("connect");
-    set.insert("custom_action");  // 添加自定义动作词
+    set.insert("custom_action");  // custom action
     // ...
     set
 };
 ```
 
-### 添加自定义实体词
+### Custom entity nouns
 
-修改 `ENTITY_NOUNS` 集合（覆盖词缀规则）：
+Edit `ENTITY_NOUNS` (overrides affix rules):
 
 ```rust
 static ref ENTITY_NOUNS: HashSet<&'static str> = {
     let mut set = HashSet::new();
     set.insert("connection");
-    set.insert("custom_entity");  // 添加自定义实体
+    set.insert("custom_entity");  // custom entity
     // ...
     set
 };
 ```
 
-### 调整停用词
+### Stopwords
 
-修改 `LOG_STOP` 集合：
+Edit `LOG_STOP`:
 
 ```rust
 static ref LOG_STOP: HashSet<&'static str> = {
     let mut set = HashSet::new();
     set.insert("的");
-    // set.insert("是");  // 注释掉不需要过滤的词
+    // set.insert("是");  // comment out to stop filtering a word
     // ...
     set
 };
 ```
 
-## 与其他 PipeFun 组合
+## Combining with other PipeFun
 
-### 与 extract_main_word 组合
+### With `extract_main_word`
 
 ```oml
 name: combined_nlp
 ---
 log : chars = take() ;
 
-# 提取主要词（快速）
+# Fast keyword
 keyword = pipe read(log) | extract_main_word ;
 
-# 提取完整结构（详细）
+# Full structure
 structure = pipe read(log) | extract_subject_object ;
 
-# 使用两者结果
 is_error_by_keyword = match keyword {
     "error" => true,
     _ => false
@@ -588,7 +583,7 @@ is_error_by_status = match structure.status {
 };
 ```
 
-### 与 to_json 组合
+### With `to_json`
 
 ```oml
 name: json_output
@@ -596,13 +591,12 @@ name: json_output
 log : chars = take() ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 转换为 JSON 字符串用于存储/传输
 json_output = pipe read(structure) | to_json ;
 
-# 输出: {"subject":"Server","action":"connect","object":"database","status":"failed"}
+# Output: {"subject":"Server","action":"connect","object":"database","status":"failed"}
 ```
 
-### 与条件判断组合
+### With routing
 
 ```oml
 name: conditional_routing
@@ -610,7 +604,6 @@ name: conditional_routing
 log : chars = take() ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 根据状态路由
 severity = match structure.status {
     "failed" => digit(3),
     "timeout" => digit(3),
@@ -621,28 +614,28 @@ severity = match structure.status {
 };
 ```
 
-## 注意事项
+## Notes
 
-1. **词性依赖**：分词和词性标注依赖 jieba-rs，中文准确率较高，英文通过词缀规则补充
-2. **领域适配**：词典针对日志场景优化，其他领域可能需要调整
-3. **性能考虑**：首次调用会初始化 jieba 词典（~50ms），后续调用快速
-4. **编码要求**：输入必须是有效的 UTF-8 字符串
-5. **调试模式**：debug 模式会输出额外字段，生产环境建议关闭
+1. **POS dependency**: Segmentation and POS use jieba-rs; Chinese is strong, English uses affix rules.
+2. **Domain fit**: Lexicons target logs; other domains may need edits.
+3. **Performance**: First call loads jieba (~50ms); later calls are fast.
+4. **Encoding**: Input must be valid UTF-8.
+5. **Debug**: Debug adds fields; disable in production.
 
-## 相关资源
+## Related links
 
-- [extract_main_word 使用指南](./extract_main_word.md) - 关键词提取
-- [OML 管道函数参考](./pipe_functions.md) - 所有 PipeFun 文档
-- [OML PipeFun 开发指南](../../guide/oml_pipefun_development_guide.md) - 开发新函数
-- [jieba-rs GitHub](https://github.com/messense/jieba-rs)
-- [jieba-rs 文档](https://docs.rs/jieba-rs)
+- [extract_main_word guide](./extract_main_word.md) — keyword extraction
+- [OML pipe functions reference](./pipe_functions.md) — all PipeFun docs
+- [OML PipeFun development guide](../index.md) — implementing new functions
+- [jieba-rs on GitHub](https://github.com/messense/jieba-rs)
+- [jieba-rs docs](https://docs.rs/jieba-rs)
 
-## 源代码位置
+## Source locations
 
-- **定义**: `crates/wp-oml/src/language/syntax/functions/pipe/extract_word.rs`
-- **实现**: `crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs`
-- **测试**: `crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs:649-1374`
+- **Definition**: `crates/wp-oml/src/language/syntax/functions/pipe/extract_word.rs`
+- **Implementation**: `crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs`
+- **Tests**: `crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs:649-1374`
 
 ---
 
-更新时间：2026-02-01
+Last updated: 2026-02-01

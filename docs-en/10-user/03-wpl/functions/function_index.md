@@ -261,7 +261,7 @@ rule branching_logic {
 
 ## Related Documentation
 
-- **Development Guide**: [WPL Field Function Development Guide](../../guide/wpl_field_func_development_guide.md)
+- **Development Guide**: [WPL Field Function Development Guide](./function_index.md)
 - **Field Reference**: [Field Reference](./field_reference.md)
 - **Separator**: [Separator Guide](./separator.md)
 

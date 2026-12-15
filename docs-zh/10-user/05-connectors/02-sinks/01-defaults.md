@@ -3,11 +3,11 @@
 目标
 - 配置期望（比例/阈值/窗口）并理解分母口径与忽略规则；在 CLI 中进行校验。
 
-核心概念（权威见 `../02-config/04-sinks_config.md`）
+核心概念（权威见 [Sink 配置](../../02-config/03-sinks.md)）
 - defaults：组的默认期望，`$SINK_ROOT/defaults.toml` 中的 `[defaults.expect]`；可被组/单 sink 覆盖。
 - group expect：`[sink_group].expect`；优先于 defaults。
 - sink expect：`[[sink_group.sinks]].expect`；仅支持局部字段（ratio/tol 或 min/max，二者不可混用）。
-- 分母口径：`total_input | group_input | model`（具体定义见权威文档）。
+- 分母口径：`total_input`、`group_input` 或 `mdl:<name>`。`mode` 只能是 `warn`、`error`、`panic`。
 
 示例（defaults）
 ```toml
@@ -26,7 +26,7 @@ mode = "warn"
 name = "/sink/demo"
 [sink_group.expect]
 basis = "group_input"
-mode  = "fail"
+mode  = "error"
 
 [[sink_group.sinks]]
 name = "ff"

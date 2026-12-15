@@ -15,15 +15,16 @@ allow_override = [
   "username",
   "password",
   "timeout_secs",
-  "max_retries"
+  "max_retries",
+  "protocol"
 ]
 
 [connectors.params]
-endpoint = "http://clickhouse-server:8123"
-database = ""
-table = ""
-username = "${SEC_USERNAME}"
-password = "${SEC_PASSWORD}"
+endpoint = "http://localhost:8123"
+database = "default"
+table = "wp_logs"
+username = "default"
+password = ""
 timeout_secs = 30
 max_retries = 3
 ```
@@ -33,12 +34,13 @@ max_retries = 3
 | 参数 | 类型 | 说明 |
 |------|------|------|
 | `endpoint` | string | ClickHouse 端点地址，格式：`http://host:port` 或 `https://host:port`（必填） |
-| `database` | string | 目标数据库名称（必填） |
-| `table` | string | 目标表名称（必填） |
-| `username` | string | 认证用户名（必填） |
+| `database` | string | 目标数据库名称（必填，工厂默认 `default`） |
+| `table` | string | 目标表名称（必填，工厂默认 `wp_logs`） |
+| `username` | string | 认证用户名（必填，不能为空；工厂默认 `default`） |
 | `password` | string | 认证密码（可选，默认为空） |
-| `timeout_secs` | int | 单次请求超时秒数（默认 `30`） |
-| `max_retries` | int | 写入失败重试次数（默认 `3`，`-1` 表示无限重试） |
+| `timeout_secs` | int | 单次请求超时秒数（默认 `30`，必须大于 0） |
+| `max_retries` | int | 写入失败重试次数（默认 `3`，须 `>= -1`） |
+| `protocol` | string | `arrow` 时执行 `INSERT ... FORMAT Arrow`；省略或其他值为文本写入 |
 
 ## 配置示例
 

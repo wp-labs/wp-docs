@@ -228,7 +228,7 @@ Sink 负责把结果发往目标系统，常见目标包括：
 WarpParse 的 sink 路由分为两类：
 
 - `business.d/`：面向具体业务场景的输出
-- `infra.d/`：系统级输出，例如 `default`、`miss`、`residue`、`error`、`monitor`
+- `infra.d/`：系统级输出，例如 `default`、`miss`、`residue`、`error`、`monitor`（`intercept` 基础组已从运行时移除）
 
 这里的关键思路是：
 
@@ -238,7 +238,7 @@ WarpParse 的 sink 路由分为两类：
 
 其中：
 
-- `filter` 是拦截条件，命中后不写该 sink，而是进入 `intercept`
+- `filter` 是该 sink 的投递条件：读取表达式文件，求值结果等于 `filter_expect`（默认 `true`）才写入；不相等则跳过该 sink，不转发到 `intercept`
 - `expect` 用于做比例或范围校验，帮助发现规则漂移、路由异常或输出丢失
 
 ## 高吞吐设计落点

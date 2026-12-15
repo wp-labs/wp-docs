@@ -18,10 +18,10 @@ chars_replace(target, replacement)
 ### 简单示例
 
 ```wpl
-# 将 "error" 替换为 "warning"
+// 将 "error" 替换为 "warning"
 chars_replace(error, warning)
 
-# 将 "ERROR" 替换为 "WARN"
+// 将 "ERROR" 替换为 "WARN"
 chars_replace(ERROR, WARN)
 ```
 
@@ -51,10 +51,10 @@ chars_replace(错误, 警告)
 适用于包含特殊字符的字符串：
 
 ```wpl
-chars_replace("test,old", "test,new")         # 包含逗号
-chars_replace("hello world", "goodbye world") # 包含空格
-chars_replace("status=error", "status=ok")    # 包含等号
-chars_replace("[ERROR]", "[WARN]")            # 包含方括号
+chars_replace("test,old", "test,new")         // 包含逗号
+chars_replace("hello world", "goodbye world") // 包含空格
+chars_replace("status=error", "status=ok")    // 包含等号
+chars_replace("[ERROR]", "[WARN]")            // 包含方括号
 ```
 
 **必须使用引号的场景**：
@@ -78,10 +78,10 @@ chars_replace(old_value, "new,value")
 使用空引号删除目标字符串：
 
 ```wpl
-# 删除 "DEBUG: " 前缀
+// 删除 "DEBUG: " 前缀
 chars_replace("DEBUG: ", "")
 
-# 删除逗号
+// 删除逗号
 chars_replace(",", "")
 ```
 
@@ -90,11 +90,11 @@ chars_replace(",", "")
 ### 场景 1：标准化日志级别
 
 ```wpl
-# 统一大小写
+// 统一大小写
 chars_replace(error, ERROR)
 chars_replace(warning, WARNING)
 
-# 标准化格式
+// 标准化格式
 chars_replace("[ERROR]", "ERROR:")
 chars_replace("[WARN]", "WARNING:")
 ```
@@ -102,13 +102,13 @@ chars_replace("[WARN]", "WARNING:")
 ### 场景 2：清理日志内容
 
 ```wpl
-# 删除调试前缀
+// 删除调试前缀
 chars_replace("DEBUG: ", "")
 
-# 删除多余的空格
+// 删除多余的空格
 chars_replace("  ", " ")
 
-# 删除换行符
+// 删除换行符
 chars_replace("\n", " ")
 ```
 
@@ -122,7 +122,7 @@ chars_replace("code=500", "code=200")
 ### 场景 4：CSV 字段处理
 
 ```wpl
-# 替换带逗号的名字
+// 替换带逗号的名字
 chars_replace("Smith, John", "John Smith")
 chars_replace("Doe, Jane", "Jane Doe")
 ```
@@ -130,31 +130,31 @@ chars_replace("Doe, Jane", "Jane Doe")
 ### 场景 5：路径标准化
 
 ```wpl
-# Windows 路径转 Unix 路径
+// Windows 路径转 Unix 路径
 chars_replace("\\", "/")
 
-# 简化路径
+// 简化路径
 chars_replace("/usr/local/", "/opt/")
 ```
 
 ### 场景 6：多语言支持
 
 ```wpl
-# 中文替换
+// 中文替换
 chars_replace(错误, 警告)
 chars_replace("错误：", "警告：")
 
-# 日文替换
+// 日文替换
 chars_replace(エラー, 警告)
 ```
 
 ### 场景 7：敏感信息脱敏
 
 ```wpl
-# 替换密码
+// 替换密码
 chars_replace("password=12345", "password=***")
 
-# 替换令牌
+// 替换令牌
 chars_replace("token=abc123xyz", "token=***")
 ```
 
@@ -164,23 +164,23 @@ chars_replace("token=abc123xyz", "token=***")
 
 1. **转义字符**：
    ```wpl
-   # ❌ 不支持（会解析错误）
+   // ❌ 不支持（会解析错误）
    chars_replace("say \"hello\"", "say 'hi'")
    ```
 
 2. **正则表达式**：
    ```wpl
-   # ❌ 不支持正则
-   chars_replace("[0-9]+", "NUMBER")  # 会按字面匹配
+   // ❌ 不支持正则
+   chars_replace("[0-9]+", "NUMBER")  // 会按字面匹配
    ```
 
 3. **通配符**：
    ```wpl
-   # ❌ 不支持通配符
-   chars_replace("error*", "warning")  # 会按字面匹配
+   // ❌ 不支持通配符
+   chars_replace("error*", "warning")  // 会按字面匹配
    ```
 
-### 类型限制
+## 类型限制
 
 `chars_replace` 只能处理**字符串类型**的字段：
 
@@ -199,35 +199,40 @@ ip_address: 192.168.1.1 -> chars_replace(192, 10)  # 会失败
 
 - **全局替换**：替换字段中**所有**匹配的子字符串
   ```wpl
-  # 输入: "hello hello hello"
+  // 输入: "hello hello hello"
   chars_replace(hello, hi)
-  # 输出: "hi hi hi"
+  // 输出: "hi hi hi"
   ```
 
 - **大小写敏感**：区分大小写
   ```wpl
-  # 输入: "Error error ERROR"
+  // 输入: "Error error ERROR"
   chars_replace(error, warning)
-  # 输出: "Error warning ERROR"  # 只替换小写的 error
+  // 输出: "Error warning ERROR"  // 只替换小写的 error
   ```
 
 ## 完整示例
+
+替换挂在已解析的字符串字段上。同一条管道里多次 `chars_replace` 按顺序作用在当前活跃字段上。
 
 ### 示例 1：日志级别标准化流水线
 
 ```wpl
 rule log_normalization {
-    # 标准化不同格式的 ERROR
-    | chars_replace("[ERROR]", "ERROR:")
-    | chars_replace("ERR:", "ERROR:")
-    | chars_replace("Err:", "ERROR:")
+    (
+        chars:message
+        // 标准化不同格式的 ERROR
+        | chars_replace("[ERROR]", "ERROR:")
+        | chars_replace("ERR:", "ERROR:")
+        | chars_replace("Err:", "ERROR:")
 
-    # 标准化 WARNING
-    | chars_replace("[WARN]", "WARNING:")
-    | chars_replace("Warn:", "WARNING:")
+        // 标准化 WARNING
+        | chars_replace("[WARN]", "WARNING:")
+        | chars_replace("Warn:", "WARNING:")
 
-    # 删除调试信息
-    | chars_replace("DEBUG: ", "")
+        // 删除调试信息
+        | chars_replace("DEBUG: ", "")
+    )
 }
 ```
 
@@ -235,41 +240,40 @@ rule log_normalization {
 
 ```wpl
 rule csv_cleanup {
-    # 标准化姓名格式（从 "Last, First" 到 "First Last"）
-    | chars_replace("Smith, John", "John Smith")
-    | chars_replace("Doe, Jane", "Jane Doe")
+    (
+        chars:cell
+        // 标准化姓名格式（从 "Last, First" 到 "First Last"）
+        | chars_replace("Smith, John", "John Smith")
+        | chars_replace("Doe, Jane", "Jane Doe")
 
-    # 删除多余的引号
-    | chars_replace("\"", "")
+        // 删除多余的引号
+        | chars_replace("\"", "")
 
-    # 标准化分隔符
-    | chars_replace(";", ",")
+        // 标准化分隔符
+        | chars_replace(";", ",")
+    )
 }
 ```
 
 ### 示例 3：多步骤替换
 
+管道按书写顺序执行；后一步看到的是前一步改过的字符串。
+
 ```wpl
 rule multi_step_replace {
-    # 第一步：替换日志级别
-    | chars_replace(error, ERROR)
-
-    # 第二步：添加时间戳前缀（通过替换空字符串）
-    | chars_replace("", "[2024-01-29] ")
-
-    # 第三步：替换服务名
-    | chars_replace(old-service, new-service)
+    (
+        chars:message
+        | chars_replace(error, ERROR)
+        | chars_replace(old-service, new-service)
+    )
 }
 ```
 
+注意：`chars_replace("", "x")` 会在**每个字符边界**插入 `x`，不能当成“加前缀”。
+
 ## 性能说明
 
-- **时间复杂度**：O(n) - n 为字段长度
-- **空间复杂度**：O(n) - 需要创建新字符串
-- **性能建议**：
-  - 短字符串（< 1KB）：性能优秀，延迟 < 1μs
-  - 长字符串（1-10KB）：仍然快速，延迟 < 10μs
-  - 超长字符串（> 10KB）：考虑性能影响
+实现对字符串执行全量 `replace`，所有匹配项都会被替换。
 
 ## 错误处理
 
@@ -301,25 +305,22 @@ rule multi_step_replace {
 ### 与字段选择器配合
 
 ```wpl
-# 先选择字段，再替换
-| take(message)
-| chars_replace(error, warning)
+// 先选择字段，再替换
+(json | take(message) | chars_replace(error, warning))
 ```
 
 ### 与条件检查配合
 
 ```wpl
-# 只在特定条件下替换
-| chars_has(error)
-| chars_replace(error, warning)
+// 只在特定条件下替换
+(chars:message | chars_has(error) | chars_replace(error, warning))
 ```
 
 ### 与转换函数配合
 
 ```wpl
-# 先解码 Base64，再替换
-| base64_decode()
-| chars_replace(old_value, new_value)
+// 先解码 Base64，再替换
+(chars:payload | base64_decode() | chars_replace(old_value, new_value))
 ```
 
 ## 最佳实践
@@ -327,57 +328,56 @@ rule multi_step_replace {
 ### 1. 优先使用不带引号的格式
 
 ```wpl
-# ✅ 推荐（简洁）
+// ✅ 推荐（简洁）
 chars_replace(error, warning)
 
-# ⚠️ 可以但不必要
+// ⚠️ 可以但不必要
 chars_replace("error", "warning")
 ```
 
 ### 2. 复杂字符串使用引号
 
 ```wpl
-# ✅ 正确
+// ✅ 正确
 chars_replace("status=error", "status=ok")
 
-# ❌ 错误（语法错误）
+// ❌ 错误（语法错误）
 chars_replace(status=error, status=ok)
 ```
 
 ### 3. 空字符串删除文本
 
 ```wpl
-# ✅ 推荐（明确意图）
+// ✅ 推荐（明确意图）
 chars_replace("DEBUG: ", "")
 
-# ⚠️ 不清晰
-chars_replace("DEBUG: ", nothing)  # 不存在 nothing 关键字
+// ⚠️ 不清晰
+chars_replace("DEBUG: ", nothing)  // 不存在 nothing 关键字
 ```
 
 ### 4. 按顺序执行多次替换
 
 ```wpl
-# ✅ 正确（逐步替换）
-| chars_replace(error, ERROR)
-| chars_replace(ERROR, WARNING)
-# 结果: error -> ERROR -> WARNING
+// 先 error→ERROR，再 ERROR→WARNING，最终 warning
+(
+    chars:message
+    | chars_replace(error, ERROR)
+    | chars_replace(ERROR, WARNING)
+)
 
-# ⚠️ 注意顺序
-| chars_replace(ERROR, WARNING)
-| chars_replace(error, ERROR)
-# 结果: error -> ERROR（第二步不会再变成 WARNING）
+// 顺序反过来：小写 error 只会变成 ERROR，不会再到 WARNING
+(
+    chars:message
+    | chars_replace(ERROR, WARNING)
+    | chars_replace(error, ERROR)
+)
 ```
 
 ### 5. 测试边界情况
 
 ```wpl
-# 测试空字符串
-chars_replace("", "prefix")  # 在每个字符间插入
-
-# 测试单字符
-chars_replace(",", ";")      # 简单替换
-
-# 测试长字符串
+chars_replace("", "x")       // 空 from：在每个字符边界插入，不是加前缀
+chars_replace(",", ";")      // 单字符
 chars_replace("very long string to find", "replacement")
 ```
 
@@ -386,62 +386,61 @@ chars_replace("very long string to find", "replacement")
 ### 1. 逐步测试
 
 ```wpl
-# 第一步：只做替换
-| chars_replace(error, warning)
+// 第一步：只做替换
+(chars:message | chars_replace(error, warning))
 
-# 第二步：添加更多替换
-| chars_replace(error, warning)
-| chars_replace(warning, info)
+// 第二步：添加更多替换
+(
+    chars:message
+    | chars_replace(error, warning)
+    | chars_replace(warning, info)
+)
 ```
 
-### 2. 检查字段类型
+### 2. 检查字段内容
 
 ```wpl
-# 使用 has() 确认字段存在
-| has()
-
-# 使用 chars_has() 确认是字符串类型
-| chars_has(some_value)
+// has()：当前是否有活跃字段；chars_has()：字符串里是否含某子串
+(chars:message | has() | chars_has(error))
 ```
 
 ### 3. 查看替换结果
 
-在测试环境中打印替换前后的值：
-```bash
-# 使用 WP-Motor 的调试模式
-wp-motor --debug rule.wpl < test.log
-```
+用 `wpadm rule parse` 跑样本，对比替换前后的字段值。
 
 ## 常见问题 (FAQ)
 
 ### Q1: 如何替换换行符？
 
 ```wpl
-# 方法 1：使用实际的换行符（如果解析器支持）
+// 双引号里 \n 表示换行
 chars_replace("\n", " ")
-
-# 方法 2：根据实际编码处理
-chars_replace("
-", " ")  # 实际换行
 ```
+
+单引号不会解释 `\n`（会按字面两个字符 `\` + `n` 匹配）。
 
 ### Q2: 如何同时替换多个不同的字符串？
 
 ```wpl
-# 使用多个 chars_replace 调用
-| chars_replace(error, ERROR)
-| chars_replace(warning, WARNING)
-| chars_replace(info, INFO)
+(
+    chars:message
+    | chars_replace(error, ERROR)
+    | chars_replace(warning, WARNING)
+    | chars_replace(info, INFO)
+)
 ```
 
 ### Q3: 如何实现大小写不敏感的替换？
 
-chars_replace 是大小写敏感的，需要多次调用：
+`chars_replace` 区分大小写，常见写法是每种大小写各写一条：
 
 ```wpl
-| chars_replace(error, ERROR)
-| chars_replace(Error, ERROR)
-| chars_replace(ERROR, ERROR)
+(
+    chars:message
+    | chars_replace(error, ERROR)
+    | chars_replace(Error, ERROR)
+    | chars_replace(ERROR, ERROR)
+)
 ```
 
 ### Q4: 替换会修改原始字段吗？
@@ -450,16 +449,11 @@ chars_replace 是大小写敏感的，需要多次调用：
 
 ### Q5: 性能够用吗？
 
-对于大多数日志处理场景，性能完全足够：
-- 单条日志 < 10KB：几乎无感知
-- 高吞吐量场景：可处理 100K+ 日志/秒
+没有 100K 行/秒这类基准数字。它就是一次字符串全量替换。
 
 ## 更多资源
 
-- **开发指南**: `docs/guide/wpl_field_func_development_guide.md`
-- **解析器实现**: `docs/guide/chars_replace_parser_tests.md`
-- **性能分析**: `docs/guide/take_quoted_string_performance.md`
-- **源代码**: `src/ast/processor/function.rs`
+`chars_replace` 的语法和行为见[函数参考](../08-functions-reference.md)。
 
 ## 版本历史
 
@@ -471,4 +465,4 @@ chars_replace 是大小写敏感的，需要多次调用：
 
 ---
 
-**提示**: 如果您在使用过程中遇到问题，请参考错误处理章节或查看开发指南。
+相关问题见本页错误处理与 [函数参考](../08-functions-reference.md)。

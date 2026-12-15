@@ -6,13 +6,13 @@
 
 在配置中，这两类变量都使用同一种引用方式：
 
-```toml
+```text
 ${VAR_NAME}
 ```
 
 如果变量不存在，也可以写缺省值：
 
-```toml
+```text
 ${VAR_NAME:default_value}
 ```
 
@@ -61,15 +61,19 @@ params = { file = "${OUTPUT_FILE}" }
 安全变量适合保存这些信息：
 - 数据库密码
 - API Token
-- 完整连接串
 - Access Key / Secret Key
+- 其他不宜明文出现在业务配置里的值
+
+MySQL sink 的 `endpoint` 必须是 `host:port`（例如 `127.0.0.1:3306`），不要写成 `mysql://...`。密码放安全变量；地址也可以放安全变量，但格式仍须是 `host:port`。
 
 ### 文件位置
 
-如果使用 `warp-parse` 现成 CLI，安全变量文件默认从以下位置查找：
+如果使用 `warp-parse` 现成 CLI，会先选定一个 `.warp_parse` **目录**，再读其中的 `sec_key.toml`：
 
-1. 当前工作目录下的 `.warp_parse/sec_key.toml`
-2. 若不存在，则回退到 `$HOME/.warp_parse/sec_key.toml`
+1. 当前工作目录下存在 `./.warp_parse/` 目录时，只用这个目录（即使里面还没有 `sec_key.toml`）
+2. 仅当 cwd 下**没有** `./.warp_parse/` 目录时，才改用 `$HOME/.warp_parse/`
+
+选定目录后，若其中没有 `sec_key.toml`，会得到空字典，**不会**再去读另一处的同名文件。
 
 最常见的项目内写法是：
 
@@ -82,18 +86,17 @@ params = { file = "${OUTPUT_FILE}" }
 `sec_key.toml` 使用普通 TOML 键值对，例如：
 
 ```toml
-sec_mysql_url = "mysql://writer:replace-me@127.0.0.1:3306/wparse"
-sec_api_token = "replace-me"
-sec_db_password = "replace-me"
+mysql_endpoint = "127.0.0.1:3306"
+mysql_password = "replace-me"
+api_token = "replace-me"
 ```
 
-
-因此上面的三个键，在配置里要这样引用：
+在配置字段中引用这些安全变量，例如：
 
 ```toml
-${SEC_MYSQL_URL}
-${SEC_API_TOKEN}
-${SEC_DB_PASSWORD}
+endpoint = "${SEC_MYSQL_ENDPOINT}"
+password = "${SEC_MYSQL_PASSWORD}"
+token = "${SEC_API_TOKEN}"
 ```
 
 ### 配置示例
@@ -103,8 +106,16 @@ ${SEC_DB_PASSWORD}
 connect = "mysql_sink"
 
 [sink_group.sinks.params]
-url = "${SEC_MYSQL_URL}"
+endpoint = "${SEC_MYSQL_ENDPOINT}"
 table = "nginx_prod"
+```
+
+密码一般写在连接器 `[connectors.params]`（`password` 默认不在 sink 的 `allow_override` 里），例如：
+
+```toml
+[connectors.params]
+endpoint = "${SEC_MYSQL_ENDPOINT}"
+password = "${SEC_MYSQL_PASSWORD}"
 ```
 
 ## 环境变量与安全变量的关系
@@ -118,12 +129,12 @@ table = "nginx_prod"
 connect = "mysql_sink"
 
 [sink_group.sinks.params]
-url = "${SEC_MYSQL_URL}"
+endpoint = "${SEC_MYSQL_ENDPOINT}"
 table = "nginx_${ENV}"
 ```
 
 这里：
-- `${SEC_MYSQL_URL}` 来自 `sec_key.toml`
+- `${SEC_MYSQL_ENDPOINT}` 来自 `sec_key.toml`
 - `${ENV}` 来自 shell 环境变量
 
 ## 变量不存在时会怎样
@@ -148,16 +159,18 @@ path = "${WORK_ROOT:/tmp/wp}/data/logs"
 
 - 普通值放环境变量，例如 `ENV`、`WORK_ROOT`、`OUTPUT_FILE`
 - 敏感值放 `sec_key.toml`
+- MySQL `endpoint` 统一写成 `127.0.0.1:3306` 这种 `host:port`
 - 在配置里统一通过 `${...}` 引用
 - 把 `.warp_parse/sec_key.toml` 加入 `.gitignore`
 - 控制 `sec_key.toml` 文件权限，避免其他用户读取
 
 ## 不推荐做法
 
-- 把密码、Token、连接串直接写进配置文件
-- 在 `sec_key.toml` 里写 `SEC_MYSQL_URL = "..."`  
-  这样会被处理成 `SEC_SEC_MYSQL_URL`
+- 把密码、Token 直接写进配置文件
+- 把 `endpoint` 写成 `mysql://user:pass@host:port/db`（MySQL sink 不接受该格式）
 - 把敏感值放进 `tags`、`name`、`id` 这类容易出现在日志和诊断输出的位置
+
+`sec_key.toml` 中的键名会统一转换为大写，并自动补上 `SEC_` 前缀；已经带有此前缀的键不会重复添加。本文示例使用 `mysql_endpoint`，在配置中引用为 `${SEC_MYSQL_ENDPOINT}`。
 
 ## 常见示例
 
@@ -172,23 +185,32 @@ export WORK_ROOT=/srv/wp
 path = "${WORK_ROOT}/data/logs"
 ```
 
-### 示例 2：MySQL 连接串使用安全变量
+### 示例 2：MySQL 地址与密码使用安全变量
 
 `./.warp_parse/sec_key.toml`
 
 ```toml
-mysql_url = "mysql://writer:replace-me@127.0.0.1:3306/wparse"
+mysql_endpoint = "127.0.0.1:3306"
+mysql_password = "replace-me"
 ```
 
-业务 route：
+业务 route（地址可按 `allow_override` 覆盖）：
 
 ```toml
 [[sink_group.sinks]]
 connect = "mysql_sink"
 
 [sink_group.sinks.params]
-url = "${SEC_MYSQL_URL}"
+endpoint = "${SEC_MYSQL_ENDPOINT}"
 table = "nginx_prod"
+```
+
+连接器侧放密码：
+
+```toml
+[connectors.params]
+endpoint = "${SEC_MYSQL_ENDPOINT}"
+password = "${SEC_MYSQL_PASSWORD}"
 ```
 
 ### 示例 3：环境变量与安全变量混用
@@ -200,14 +222,15 @@ export ENV=prod
 `./.warp_parse/sec_key.toml`
 
 ```toml
-mysql_url = "mysql://writer:replace-me@127.0.0.1:3306/wparse"
+mysql_endpoint = "127.0.0.1:3306"
+mysql_password = "replace-me"
 ```
 
 配置：
 
 ```toml
 [sink_group.sinks.params]
-url = "${SEC_MYSQL_URL}"
+endpoint = "${SEC_MYSQL_ENDPOINT}"
 table = "nginx_${ENV}"
 ```
 
@@ -216,9 +239,12 @@ table = "nginx_${ENV}"
 - `${ENV}` 没替换：
   - 检查当前 shell 是否已 `export ENV=...`
   - 检查是不是在同一个终端里启动程序
-- `${SEC_MYSQL_URL}` 没替换：
+- `${SEC_MYSQL_ENDPOINT}` 没替换：
   - 检查 `./.warp_parse/sec_key.toml` 是否存在
   - 检查当前工作目录是否正确
-  - 检查文件里是否写成了 `SEC_MYSQL_URL = "..."`，这属于错误写法
+  - 确认文件中存在 `mysql_endpoint` 或 `SEC_MYSQL_ENDPOINT` 对应的键值
+- MySQL 连不上且报地址格式错误：
+  - 确认 `endpoint` 是 `127.0.0.1:3306`，不是 `mysql://...`
 - 想确认 fallback：
-  - 项目目录没有 `.warp_parse/sec_key.toml` 时，会继续尝试 `$HOME/.warp_parse/sec_key.toml`
+  - 回退看的是 **目录** `./.warp_parse` 是否存在，不是文件是否存在
+  - 若项目里已经有空的 `./.warp_parse/`，不会再读 `$HOME/.warp_parse/sec_key.toml`；把密钥文件放进项目目录，或删掉空目录后再依赖 HOME

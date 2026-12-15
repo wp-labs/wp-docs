@@ -340,8 +340,8 @@ grep "version" ${models.knowledge}/semantic_dict.toml
 
 - [extract_main_word Usage Guide](../04-oml/functions/extract_main_word.md)
 - [extract_subject_object Usage Guide](../04-oml/functions/extract_subject_object.md)
-- [Configuration Example](../../../config-examples/semantic_dict_example.toml)
-- [Replace Mode Example](../../../config-examples/semantic_dict_replace_mode.toml)
+- `Configuration Example`
+- `Replace Mode Example`
 
 ## Technical Implementation
 

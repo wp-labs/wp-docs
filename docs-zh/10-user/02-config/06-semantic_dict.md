@@ -340,8 +340,6 @@ grep "version" ${models.knowledge}/semantic_dict.toml
 
 - [extract_main_word 使用指南](../04-oml/functions/extract_main_word.md)
 - [extract_subject_object 使用指南](../04-oml/functions/extract_subject_object.md)
-- [配置示例](../../../config-examples/semantic_dict_example.toml)
-- [替换模式示例](../../../config-examples/semantic_dict_replace_mode.toml)
 
 ## 技术实现
 

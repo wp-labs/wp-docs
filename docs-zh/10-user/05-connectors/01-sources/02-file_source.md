@@ -11,16 +11,17 @@
 ### 基础文件连接器
 
 ```toml
-# connectors/source.d/00-file-default.toml
+# 生成文件名：connectors/source.d/{nn}-file_src.toml
 [[connectors]]
 id = "file_src"
 type = "file"
-allow_override = ["base", "file", "encode"]
+allow_override = ["base", "file", "encode", "data_format"]
 
 [connectors.params]
-base = "data/in_dat"
+base = "./data/in_dat"
 file = "gen.dat"
 encode = "text"
+data_format = "ndjson"
 ```
 
 ## 支持的参数
@@ -34,7 +35,7 @@ encode = "text"
 key = "file_composed"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log"
 file = "access.log"
 ```
@@ -46,19 +47,36 @@ file = "access.log"
 > `file` 支持通配符（如 `app-*.log`）。
 
 #### instances（多实例并行读取）
+
+内置 `file_src` 的 `allow_override` **不包含** `instances`。只有连接器白名单里写了 `instances`，源实例才能覆盖它；否则该键会被拒绝。解析时缺省为 1，若出现在已合并的参数里则夹到 `1..=32`。
+
+`data_format` 为 `arrow_ipc` 或 `arrow_framed` 时按整文件读取，不做行切分，`instances` 不生效。
+
 ```toml
-[[sources.params]]
-instances = 4   # 1-32，默认为 1
+# 自建连接器需把 instances 放进 allow_override 后，源实例才能写：
+[sources.params]
+instances = 4
 ```
-> 当 `instances > 1` 时，文件会被按行边界分割为多个范围，由多个实例并行读取。
+
+> 当 `instances > 1` 且 `data_format = "ndjson"` 时，文件按行边界切成多段并行读。
 >
-> **多实例命名规则**：当 `instances > 1` 时，每个实例的 key 会自动添加后缀，如 `file_src-1`、`file_src-2` 等。
+> **多实例命名规则**：当 `instances > 1` 时，每个实例的 key 是源配置的 `key` 加 `-1`、`-2`（例如 key 为 `access` 时得到 `access-1`、`access-2`）。
+
+#### data_format
+
+| 值 | 行为 |
+|----|------|
+| `ndjson` | 默认。按行读取文本（仍受 `encode` 影响） |
+| `arrow_ipc` | 整文件 Arrow IPC Stream |
+| `arrow_framed` | 整文件带 tag 的 Arrow 帧 |
+
+未知值会在校验阶段失败。
 
 ### 编码格式
 
 #### text 编码（默认）
 ```toml
-[[sources.params]]
+[sources.params]
 encode = "text"
 ```
 
@@ -72,7 +90,7 @@ enable = true
 key = "access_log"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log/nginx"
 file = "access.log"
 ```
@@ -85,7 +103,7 @@ enable = true
 key = "nginx_access"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log/nginx"
 file = "access.log"
 
@@ -94,7 +112,7 @@ enable = true
 key = "nginx_error"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log/nginx"
 file = "error.log"
 ```
@@ -107,7 +125,7 @@ enable = true
 key = "nginx_shards"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "/var/log/nginx"
 file = "access-*.log"
 ```
@@ -127,7 +145,7 @@ file = "access-*.log"
 key = "base64_data"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "./data"
 file = "encoded.b64"
 encode = "base64"
@@ -137,7 +155,7 @@ encode = "base64"
 key = "hex_data"
 connect = "file_src"
 
-[[sources.params]]
+[sources.params]
 base = "./data"
 file = "encoded.hex"
 encode = "hex"
@@ -167,4 +185,4 @@ encode = "hex"
 ## 相关文档
 
 - [源配置基础](./01-sources_basics.md)
-- [连接器管理](../README.md)
+- [连接器管理](../index.md)

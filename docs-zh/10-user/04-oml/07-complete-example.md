@@ -79,6 +79,15 @@ name : T4
 rule : T4/case
 ---
 
+// static 必须紧跟在 --- 之后、普通赋值之前
+static {
+    status_score = object {
+        success = float(20.0);
+        warning = float(70.0);
+        error = float(90.0);
+    };
+}
+
 // ==================== 1. 基础操作 ====================
 
 // 1.1 直接赋值字面量
@@ -97,52 +106,59 @@ select_chars = read(option:[select_one, select_two]);
 field_with_default = read(optional_field) { _ : chars(DEFAULT_VALUE) };
 version_fallback : chars = read(version) { _ : chars(v1.0.0) };
 
-// 1.5 多目标同时赋值
-target1, target2 : chars = read();
-name_alias, name_copy = read(name);
+// 1.5 复制同一字段
+// 顶层 read/take 的逗号目标只物化第一个名字，不能写成 a, b = read(x)
+name_alias = read(name);
+name_copy = read(name);
 
-// 1.6 匿名目标（丢弃不需要的返回值）
-_, useful_field = read(option:[field1, field2]);
+// 1.6 按优先级读取
+useful_field = read(option:[field1, field2]);
 
 // 1.7 take vs read 区别（破坏性 vs 非破坏性）
-field_taken = take(source_field);                                    // take 会移除源字段
-field_taken_again = take(source_field) { _ : chars(already_taken) }; // 再次 take 失败
-field_read1 = read(another_field);                                   // read 不移除
-field_read2 = read(another_field);                                   // 可重复读取
+// take 会移除源字段
+field_taken = take(source_field);
+// 再次 take 失败
+field_taken_again = take(source_field) { _ : chars(already_taken) };
+// read 不移除
+field_read1 = read(another_field);
+// 可重复读取
+field_read2 = read(another_field);
 
-// 1.8 通配符批量操作
-all_fields = take();                      // 取所有字段
-path_fields = take(keys:[*/path]);        // 批量匹配：所有以 /path 结尾
-a_name_fields = read(keys:[A*/name]);     // 前缀匹配：A 开头、/name 结尾
+// 1.8 批量目标与 keys 收集
+// 目标名含 * 才进入批量模式。* = take() 会取走全部字段，
+// 放在其它 read 之前会让后面的读取落空，所以这里不用它。
+// 以 alert 开头的字段
+alert* = take();
+// 批量读取后再接管道，remove 若出现必须在管道最后
+*_mail = read() | mask(mail);
+// keys 收集成一个数组，必须写 collect。无 collect 时 keys 不会被单目标 read/take 使用
+path_fields = collect take(keys:[*/path]);
+a_name_fields = collect read(keys:[A*/name]);
 
 // ==================== 2. 内置函数 ====================
 
 // 2.1 时间函数
-current_time = Now::time();  // 获取当前完整时间
-current_date = Now::date();  // 获取当前日期（YYYYMMDD）
-current_hour = Now::hour();  // 获取当前小时（YYYYMMDDHH）
+// 获取当前完整时间
+current_time = Now::time();
+// 获取当前日期（YYYYMMDD）
+current_date = Now::date();
+// 获取当前小时（YYYYMMDDHH）
+current_hour = Now::hour();
 
 // ==================== 3. 数值表达式 ====================
 
 // 3.1 风险分数
-risk_score : float = calc(read(simple_port) * 0.1 + digit(5));
+risk_score : float = calc(read(simple_port) * 0.1 + 5);
 
 // 3.2 取整百分比
-status_pct : digit = calc(round((read(num_range) * 100) / digit(1000)));
+status_pct : digit = calc(round((read(num_range) * 100) / 1000));
 
 // 3.3 分桶
 bucket : digit = calc(read(simple_port) % 16);
 
 // ==================== 4. 静态字典与查表 ====================
 
-static {
-    status_score = object {
-        success = float(20.0);
-        warning = float(70.0);
-        error = float(90.0);
-    };
-}
-
+// 字典 status_score 定义在文件头部的 static 块
 status_score_v2 : float = lookup_nocase(status_score, read(status), 40.0);
 
 // ==================== 5. 模式匹配 ====================
@@ -209,49 +225,83 @@ status_class = match read(status) {
 
 // ==================== 6. 管道函数 ====================
 
-// 6.1 时间转换
-timestamp_zone = pipe read(timestamp_zone) | Time::to_ts_zone(0, ms);  // 修改时区
-timestamp_s = pipe read(timestamp_zone) | Time::to_ts;                 // 转秒级时间戳
-timestamp_ms = pipe @current_time | Time::to_ts_ms;                    // 转毫秒级时间戳
-timestamp_us = pipe @current_time | Time::to_ts_us;                    // 转微秒级时间戳
-timestamp_zone_8 = pipe @current_time | Time::to_ts_zone(8, s);        // UTC+8 时区
+// 6.1 时间转换（zone 可选，默认东8区；正东负西，0 = UTC）
+// 秒级（UTC）
+timestamp_zone = pipe read(timestamp_zone) | Time::to_ts(0);
+// 秒级（默认东8区）
+timestamp_s = pipe read(timestamp_zone) | Time::to_ts;
+// 毫秒级
+timestamp_ms = pipe @current_time | Time::to_ts_ms;
+// 微秒级
+timestamp_us = pipe @current_time | Time::to_ts_us;
+// 毫秒级（UTC+8）
+timestamp_zone_8 = pipe @current_time | Time::to_ts_ms(8);
+
+// 时间戳还原（与 to_ts* 互为逆操作，需使用相同 zone）
+// 毫秒时间戳 → 时间（默认东8区）
+restored = pipe read(timestamp_ms) | Time::from_ts_ms;
+// UTC
+restored_utc = pipe read(timestamp_ms) | Time::from_ts_ms(0);
 
 // 6.2 编码/解码
-base64_decoded = pipe read(base64) | base64_decode(Utf8);  // Base64 解码
-base64_encoded = pipe read(base64) | base64_encode;        // Base64 编码
+// Base64 解码
+base64_decoded = pipe read(base64) | base64_decode(Utf8);
+// Base64 编码
+base64_encoded = pipe read(base64) | base64_encode;
 
 // 6.3 转义/反转义
-html_escaped = pipe read(html) | html_escape;              // HTML 转义
-html_unescaped = pipe read(html) | html_unescape;          // HTML 反转义
-json_escaped = pipe read(json_escape) | json_escape;       // JSON 转义
-json_unescaped = pipe @json_escaped | json_unescape;       // JSON 反转义
-str_escaped = pipe read(str) | str_escape;                 // 字符串转义
+// HTML 转义
+html_escaped = pipe read(html) | html_escape;
+// HTML 反转义
+html_unescaped = pipe read(html) | html_unescape;
+// JSON 转义
+json_escaped = pipe read(json_escape) | json_escape;
+// JSON 反转义
+json_unescaped = pipe @json_escaped | json_unescape;
+// 字符串转义
+str_escaped = pipe read(str) | str_escape;
 
 // 6.4 数据转换
-to_str_result = pipe read(str) | to_str;                   // 转为字符串
-array_json = pipe read(array_str) | to_json;               // 数组转 JSON
-ip_to_int = pipe read(simple_ip) | ip4_to_int;             // IPv4 转整数
+// 转为字符串
+to_str_result = pipe read(str) | to_str;
+// 数组转 JSON
+array_json = pipe read(array_str) | to_json;
+// IPv4 转整数
+ip_to_int = pipe read(simple_ip) | ip4_to_int;
 
 // 6.5 集合操作
-array_first = pipe read(array_str) | nth(0);               // 获取数组第 0 个元素
-obj_nested = pipe read(obj) | nth(0) | get(one/two);       // 对象嵌套取值
+// 获取数组第 0 个元素
+array_first = pipe read(array_str) | nth(0);
+// 对象嵌套取值
+obj_nested = pipe read(obj) | nth(0) | get(one/two);
 
 // 6.6 数据提取
-file_name = pipe read(path) | path(name);                  // 提取文件名
-file_path = pipe read(path) | path(path);                  // 提取文件路径
-url_domain = pipe read(url) | url(domain);                 // 提取 URL domain
-url_host = pipe read(url) | url(host);                     // 提取 URL host
-url_uri = pipe read(url) | url(uri);                       // 提取 URL uri
-url_path = pipe read(url) | url(path);                     // 提取 URL path
-url_params = pipe read(url) | url(params);                 // 提取 URL params
+// 提取文件名
+file_name = pipe read(path) | path(name);
+// 提取文件路径
+file_path = pipe read(path) | path(path);
+// 提取 URL domain
+url_domain = pipe read(url) | url(domain);
+// 提取 URL host
+url_host = pipe read(url) | url(host);
+// 提取 URL uri
+url_uri = pipe read(url) | url(uri);
+// 提取 URL path
+url_path = pipe read(url) | url(path);
+// 提取 URL params
+url_params = pipe read(url) | url(params);
 
 // 6.7 其他管道函数
-skip_empty_result = pipe read(empty_chars) | skip_empty;   // 跳过空值
+// 跳过空值
+skip_empty_result = pipe read(empty_chars) | skip_empty;
 
-// 6.8 省略 pipe 关键字（新语法）
-simple_transform = read(data) | to_json;                   // 直接省略 pipe
-chained_ops = read(array_data) | nth(0) | to_str;          // 链式调用
-url_extract = read(url_field) | url(domain);               // 简化写法
+// 6.8 省略 pipe 关键字
+// read/take 开头可以省略。以 @ 开头必须写 pipe @字段 | ...
+simple_transform = read(data) | to_json;
+// 链式调用
+chained_ops = read(array_data) | nth(0) | to_str;
+// 简化写法
+url_extract = read(url_field) | url(domain);
 
 // 6.9 链式管道操作
 nested_extract = pipe read(complex_obj) | nth(0) | get(level1/level2/level3);
@@ -266,12 +316,29 @@ splice = fmt("{one}:{two}|{three}:{four}", read(one), read(two), read(three), re
 
 // 8.1 对象创建（聚合多个字段）
 extends = object {
+    // 展开源对象；缺失或不是对象时不写键
+    * = read(metric);
+    // 具名成员按自己的名字读取，并覆盖展开结果里的同名键
     extend1, extend2 = read();
+    tenant_id = read(option:[tenant_id]);
 };
 
 // 8.2 数组收集（collect）
 collected_ports : array = collect read(keys:[sport, dport, extra_port]);
-wildcard_items : array = collect take(keys:[details[*]/process_name]);  // 支持通配符收集
+// 支持通配符收集
+wildcard_items : array = collect take(keys:[details[*]/process_name]);
+
+// 8.3 对象数组（array 字面量）
+signatures = array {
+    object { signer = read(process_sign); };
+    object { signer = read(process_parent_sign); };
+};
+
+// 8.4 嵌套对象（object 子项支持嵌套 object / array）
+roles_obj = object {
+    source = object { entity_type = chars(host); };
+    tags = array { chars(web); chars(proxy); };
+};
 ```
 
 ---
@@ -291,7 +358,8 @@ direct_digit = digit(13);
 从输入数据读取字段：
 ```oml
 simple_chars = read(simple_chars);
-simple_port : digit = read(simple_port);  // 显式类型转换
+// 显式类型转换
+simple_port : digit = read(simple_port);
 simple_ip : ip = read(simple_ip);
 ```
 
@@ -309,18 +377,17 @@ field_with_default = read(optional_field) { _ : chars(DEFAULT_VALUE) };
 version_fallback : chars = read(version) { _ : chars(v1.0.0) };
 ```
 
-#### 1.5 多目标赋值
-一次赋值给多个目标：
+#### 1.5 复制同一字段
+顶层 `read` / `take` 遇到逗号目标时只物化第一个名字。`a, b = read(x)` 不会给 `b` 赋值。多列展开只用于 `select`。同一字段要复制两份时，各写一条：
 ```oml
-target1, target2 : chars = read();
-name_alias, name_copy = read(name);
+name_alias = read(name);
+name_copy = read(name);
 ```
 
-#### 1.6 匿名目标
-丢弃不需要的返回值：
+#### 1.6 按优先级读取
+`option` 从左到右取第一个有值的字段。`_` 的安全名是 `_`，写在逗号列表第一位时，后面的目标不会被 `read` / `take` 求值。
 ```oml
-_, useful_field = read(option:[field1, field2]);
-// 第一个返回值被丢弃
+useful_field = read(option:[field1, field2]);
 ```
 
 #### 1.7 take vs read
@@ -328,19 +395,25 @@ _, useful_field = read(option:[field1, field2]);
 - `read`：非破坏性读取，保留源字段
 
 ```oml
-field_taken = take(source_field);      // 源字段被移除
-field_taken_again = take(source_field) { _ : chars(already_taken) }; // 失败
+// 源字段被移除
+field_taken = take(source_field);
+// 失败
+field_taken_again = take(source_field) { _ : chars(already_taken) };
 
-field_read1 = read(another_field);     // 源字段保留
-field_read2 = read(another_field);     // 可以再次读取
+// 源字段保留
+field_read1 = read(another_field);
+// 可以再次读取
+field_read2 = read(another_field);
 ```
 
-#### 1.8 通配符批量操作
-使用通配符匹配多个字段：
+#### 1.8 批量目标与 keys 收集
+目标名里含 `*` 才进入批量模式。`all_fields = take()` 只是按目标名读取字段 `all_fields`。`keys` 要配 `collect` 才会按通配符收成数组；单独的 `read(keys:[...])` / `take(keys:[...])` 不会使用这份列表。
 ```oml
-all_fields = take();                   // 取所有字段
-path_fields = take(keys:[*/path]);     // 所有以 /path 结尾
-a_name_fields = read(keys:[A*/name]);  // A 开头、/name 结尾
+// * = take() 会取走全部字段，应放在其它 read 之后
+alert* = take();
+*_mail = read() | mask(mail);
+path_fields = collect take(keys:[*/path]);
+a_name_fields = collect read(keys:[A*/name]);
 ```
 
 ---
@@ -349,9 +422,12 @@ a_name_fields = read(keys:[A*/name]);  // A 开头、/name 结尾
 
 时间相关函数：
 ```oml
-current_time = Now::time();  // 2025-12-29 12:00:00
-current_date = Now::date();  // 20251229
-current_hour = Now::hour();  // 2025122912
+// 2025-12-29 12:00:00
+current_time = Now::time();
+// 20251229
+current_date = Now::date();
+// 2025122912
+current_hour = Now::hour();
 ```
 
 ---
@@ -361,8 +437,8 @@ current_hour = Now::hour();  // 2025122912
 使用 `calc(...)` 直接做算术：
 
 ```oml
-risk_score : float = calc(read(simple_port) * 0.1 + digit(5));
-status_pct : digit = calc(round((read(num_range) * 100) / digit(1000)));
+risk_score : float = calc(read(simple_port) * 0.1 + 5);
+status_pct : digit = calc(round((read(num_range) * 100) / 1000));
 bucket : digit = calc(read(simple_port) % 16);
 ```
 
@@ -388,7 +464,7 @@ static {
 status_score_v2 : float = lookup_nocase(status_score, read(status), 40.0);
 ```
 
-这适合把状态、等级等字符串映射到固定分值，且不区分大小写。
+这适合把状态、等级等字符串映射到固定分值，且不区分大小写。完整文件里 `static { ... }` 必须紧跟在 `---` 之后、普通赋值之前；写在赋值后面时整个文件无法加载。
 
 ---
 
@@ -479,11 +555,22 @@ status_class = match read(status) {
 
 #### 6.1 时间转换
 ```oml
-timestamp_zone = pipe read(timestamp_zone) | Time::to_ts_zone(0, ms);  // UTC 毫秒
-timestamp_s = pipe read(timestamp_zone) | Time::to_ts;                 // 秒级
-timestamp_ms = pipe @current_time | Time::to_ts_ms;                    // 毫秒级
-timestamp_us = pipe @current_time | Time::to_ts_us;                    // 微秒级
-timestamp_zone_8 = pipe @current_time | Time::to_ts_zone(8, s);        // UTC+8
+// 秒级（UTC）
+timestamp_zone = pipe read(timestamp_zone) | Time::to_ts(0);
+// 秒级（默认东8区）
+timestamp_s = pipe read(timestamp_zone) | Time::to_ts;
+// 毫秒级
+timestamp_ms = pipe @current_time | Time::to_ts_ms;
+// 微秒级
+timestamp_us = pipe @current_time | Time::to_ts_us;
+// 毫秒级（UTC+8）
+timestamp_zone_8 = pipe @current_time | Time::to_ts_ms(8);
+
+// 时间戳还原（与 to_ts* 互为逆操作，需使用相同 zone）
+// 毫秒时间戳 → 时间（默认东8区）
+restored = pipe read(timestamp_ms) | Time::from_ts_ms;
+// UTC
+restored_utc = pipe read(timestamp_ms) | Time::from_ts_ms(0);
 ```
 
 #### 6.2 编码/解码
@@ -510,28 +597,38 @@ ip_to_int = pipe read(simple_ip) | ip4_to_int;
 
 #### 6.5 集合操作
 ```oml
-array_first = pipe read(array_str) | nth(0);           // 获取第 0 个元素
-obj_nested = pipe read(obj) | nth(0) | get(one/two);   // 嵌套取值
+// 获取第 0 个元素
+array_first = pipe read(array_str) | nth(0);
+// 嵌套取值
+obj_nested = pipe read(obj) | nth(0) | get(one/two);
 ```
 
 #### 6.6 数据提取
 ```oml
-file_name = pipe read(path) | path(name);      // file.txt
-file_path = pipe read(path) | path(path);      // /home/user
-url_domain = pipe read(url) | url(domain);     // example.com
-url_host = pipe read(url) | url(host);         // example.com
-url_uri = pipe read(url) | url(uri);           // /path/to/resource?foo=1&bar=2
-url_path = pipe read(url) | url(path);         // /path/to/resource
-url_params = pipe read(url) | url(params);     // foo=1&bar=2
+// file.txt
+file_name = pipe read(path) | path(name);
+// /home/user
+file_path = pipe read(path) | path(path);
+// example.com
+url_domain = pipe read(url) | url(domain);
+// example.com
+url_host = pipe read(url) | url(host);
+// /path/to/resource?foo=1&bar=2
+url_uri = pipe read(url) | url(uri);
+// /path/to/resource
+url_path = pipe read(url) | url(path);
+// foo=1&bar=2
+url_params = pipe read(url) | url(params);
 ```
 
 #### 6.7 控制函数
 ```oml
-skip_empty_result = pipe read(empty_chars) | skip_empty;  // 跳过空值
+// 跳过空值
+skip_empty_result = pipe read(empty_chars) | skip_empty;
 ```
 
 #### 6.8 简化语法
-省略 `pipe` 关键字：
+以 `read` / `take` 开头时可以省略 `pipe`。以 `@` 开头时必须写成 `pipe @字段 | ...`，否则顶层赋值窥视不到标识符。
 ```oml
 simple_transform = read(data) | to_json;
 chained_ops = read(array_data) | nth(0) | to_str;
@@ -562,7 +659,11 @@ splice = fmt("{one}:{two}|{three}:{four}", read(one), read(two), read(three), re
 聚合多个字段为对象：
 ```oml
 extends = object {
+    // 展开源对象；缺失或不是对象时不写键
+    * = read(metric);
+    // 具名成员按自己的名字读取，并覆盖展开结果里的同名键
     extend1, extend2 = read();
+    tenant_id = read(option:[tenant_id]);
 };
 ```
 
@@ -574,6 +675,35 @@ collected_ports : array = collect read(keys:[sport, dport, extra_port]);
 
 wildcard_items : array = collect take(keys:[details[*]/process_name]);
 // 输出：["proc1", "proc2"]
+```
+
+#### 8.3 对象数组
+直接构造对象字面量数组（`array { ... }`）：
+```oml
+signatures = array {
+    object { signer = read(process_sign); };
+    object { signer = read(process_parent_sign); };
+};
+// 输出：[{"signer":"Microsoft Windows"}, {"signer":"Microsoft Windows Publisher"}]
+```
+
+#### 8.4 嵌套对象
+`object` 子项可以是嵌套 `object` 或 `array` 字面量：
+```oml
+roles_obj = object {
+    source = object {
+        entity_type = chars(host);
+        host = object {
+            id = read(asset_id);
+            name = read(computer_name);
+        };
+    };
+    tags = array {
+        chars(web);
+        chars(proxy);
+    };
+};
+// 输出：{"source":{"entity_type":"host","host":{"id":"...","name":"..."}},"tags":["web","proxy"]}
 ```
 
 ---

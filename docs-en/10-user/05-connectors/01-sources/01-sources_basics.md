@@ -121,7 +121,7 @@ protocol = "tcp"
 
 ## Related Documentation
 
-- [Connector Management](../README.md)
+- [Connector Management](../index.md)
 - [File Source Configuration](./02-file_source.md)
 - [Kafka Source Configuration](./03-kafka_source.md)
 - [Syslog Source Configuration](./04-syslog_source.md)

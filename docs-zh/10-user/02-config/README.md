@@ -1,27 +1,30 @@
 # 配置指南
-<!-- 角色：使用配置者 | 最近验证：2025-12-21 -->
 
-本文聚焦 wparse 运行所依赖的配置。建议从“运行主配置（wparse.toml）”开始，随后按需阅读源/汇与连接器章节。
+本文说明 **工程与运行配置怎么写**：`wparse.toml`、sources/sinks route、`wpgen`、日志、语义词典、KnowDB、安全变量。
 
-推荐阅读顺序
-- Wparse 运行配置（主配置）：wparse.toml（本目录）
-  - [Wparse 运行配置规范（wparse.toml）](01-wparse.md)
-- 配置变量与安全字典
-  - [配置变量与安全字典（`${VAR}` / `sec_key.toml`）](08-variables_and_sec_key.md)
-- 源（Sources）与连接器
-  - [源配置总览（sources）](02-sources.md)
-  - 连接器（source.d）见“源配置总览”内的查找规则与示例
-- 汇（Sinks）与连接器
-  - [Sink 配置](03-sinks.md)
-  - 连接器（sink.d）与 route 细节见“设计与配置”
-- Wpgen 生成配置
-  - [Wpgen 配置](04-wpgen.md)
+与 [连接器文档](../05-connectors/index.md) 的分工：
 
-相关参考
-- 参考参数与规格：docs/80-reference 下各 Source/Sink/Spec 文档
-- CLI：docs/cli/wparse.md（快速查看常用选项）
+- **本目录**：项目里如何声明 `connect`、可覆盖参数、route / sink_group、变量引用
+- **连接器目录**：某个 `type`（如 `mysql`、`kafka`）有哪些参数、默认值与示例
 
-提示
-- 使用 `wproj conf init --work-root .` 可初始化标准目录与模板（conf/、connectors/ 与部分 models 目录）。若需要知识库（KnowDB）模板，请另行执行 `wproj knowdb init`。
-- 修改场景流程后，建议运行 `usecase/core/getting_started/case_verify.sh` 验证端到端产出。
-- 涉及账号、密码、Token、DSN 等敏感值时，建议统一通过外部变量或安全字典注入，不要把明文直接写入 route / connector 配置。
+## 推荐阅读顺序
+
+与侧栏一致：
+
+1. [Wparse 运行配置（wparse.toml）](01-wparse.md)
+2. [Sources 配置](02-sources.md) · [Sink 配置](03-sinks.md)
+3. [Wpgen 配置](04-wpgen.md)
+4. [日志配置](05-logging.md)
+5. 按需：[语义词典](06-semantic_dict.md) · [KnowDB](07-knowdb_config.md)
+6. [安全变量与环境变量](08-variables_and_sec_key.md)
+
+## 相关参考
+
+- Source/Sink 各 type 参数：[连接器管理](../05-connectors/index.md)
+- CLI：[wparse 运行时](../01-cli/cli/runtime.md)
+
+## 提示
+
+- 使用 `wproj init --work-root . --mode full` 初始化；KnowDB 骨架用 `wproj model knowdb init`
+- 改配置后可 `wproj check`；改处理链路后用 `wparse batch` 对照输出
+- 密码、Token 等放 `sec_key.toml` 或外部变量，不要明文写进 route / connector

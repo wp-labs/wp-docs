@@ -13,8 +13,8 @@ version = "1.0"
 count = 1000             # 生成总条数（可选）
 speed = 1000             # 恒定速率（行/秒），0 为无限速
 parallel = 1             # 并行度
-rule_root = "./rules"    # 规则目录（mode=rule 时使用）
-sample_pattern = "*.txt" # 样本文件匹配模式（mode=sample 时使用）
+rule_root = "./rules"    # WPL 规则目录
+sample_pattern = "*.txt" # 样本文件匹配模式
 
 [output]
 # 引用 connectors/sink.d 中的连接器 id
@@ -37,11 +37,10 @@ file_path = "./data/logs/"
 version = "1.0"
 
 [generator]
-mode = "rule"
 rule_root = "${WORK_ROOT}/models/wpl"
 
 [output]
-connect = "file_${ENV}"
+connect = "file_kv_sink"
 name = "gen_${ENV}"
 params = { base = "${WORK_ROOT}/data/out", file = "${OUTPUT_FILE}" }
 
@@ -239,7 +238,7 @@ variance = 0.15
 
 [output]
 connect = "tcp_sink"
-params = { host = "127.0.0.1", port = 9000 }
+params = { addr = "127.0.0.1", port = 9000 }
 
 [logging]
 level = "info"
@@ -255,7 +254,5 @@ file_path = "./logs"
 
 - 当配置了 `parallel > 1` 时，速度模型会自动按并行度分配，确保总速率符合预期
 
-- `count` 和 `duration_secs` 二选一：
-  - 设置 `count` 时，生成指定条数后停止
-  - 设置 `duration_secs` 时，运行指定秒数后停止
-  - 两者都未设置时，将持续运行直到手动停止
+- `count` 用于设置生成条数，默认值为 `1000`；达到条数后生成任务停止。
+- `speed_profile` 中的 `duration_secs` 用于控制速度曲线阶段的持续时间，不控制整个生成任务的运行时长。

@@ -99,7 +99,7 @@ For example, in the `Mac M4 Mini` benchmark:
 See the detailed benchmark pages for full data:
 
 - [Benchmark Report](../20-report/benchmark.md)
-- [Performance Benchmark Report](../20-report/report_mac.md)
+- [Performance Benchmark Report](../20-report/benchmark.md)
 
 These numbers should not be blindly generalized to every production environment. Actual results still depend on log structure, I/O topology, rule complexity, and downstream sink behavior.
 

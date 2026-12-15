@@ -11,7 +11,7 @@
 | 主题 | 内容 |
 |------|------|
 | [**设计理念**](#oml-设计理念) | WPL 协作关系、声明式语法、不可变数据流 |
-| [**类型系统**](#类型系统) | 8 种基本类型、自动推断、类型转换 |
+| [**类型系统**](#类型系统) | 常用类型与完整 `data_type`（含 `bool`）、自动推断、类型转换 |
 | [**读取语义**](#读取语义read-vs-take) | read vs take、破坏性与非破坏性、读取优先级 |
 | [**表达式类型**](#表达式类型) | 值表达式、函数调用、管道、条件、聚合 |
 | [**数值表达式**](#数值表达式calc) | 算术语法、类型规则、失败行为 |
@@ -44,15 +44,16 @@ OML 不是独立工作的，它与 WPL 紧密配合：
 
 **关键点**：
 - 每个 OML 配置通过 `rule` 字段声明它处理哪些 WPL 规则的数据
-- 一个 WPL 规则可以对应多个 OML 配置
+- 一个 WPL 规则对应一个 OML set；set 内可以有多个 `[[item]]`，每个 item 产出一份输出
 - 支持通配符匹配，如 `rule : /nginx/*` 匹配所有 nginx 相关规则
 
 **示例**：
 ```oml
 name : nginx_access_handler
-rule : /nginx/access_log    # 只处理这个 WPL 规则的数据
+rule : /nginx/access_log
+// 只处理这个 WPL 规则的数据
 ---
-# 转换逻辑...
+// 转换逻辑...
 ```
 
 ### 声明式而非命令式
@@ -60,7 +61,7 @@ rule : /nginx/access_log    # 只处理这个 WPL 规则的数据
 OML 采用声明式语法，你只需要描述**想要什么结果**，而不是**如何实现**：
 
 ```oml
-# 声明式：描述结果
+// 声明式：描述结果
 user_info : obj = object {
     id : chars = read(user_id) ;
     name : chars = read(username) ;
@@ -92,33 +93,33 @@ OML 中的数据转换是单向流动的：
 
 ### 基本类型
 
-OML 提供 8 种基本数据类型：
+字段类型复用 WPL 的 datatype 解析，另外有 OML 自己的 `obj`。下面是常用声明。完整集合（含 `bool`、`time_iso` / `time/iso`、`url`、`domain`、`ip_net`、`array/digit` 等）见 [06-grammar-reference.md](./06-grammar-reference.md)。快速入门里的表是同一套类型的常用子集，不是另一份清单。
 
 ```oml
 name : types_example
 ---
-# 字符串
+// 字符串
 text : chars = chars(hello) ;
 
-# 整数
+// 整数
 count : digit = digit(42) ;
 
-# 浮点数
+// 浮点数
 ratio : float = float(3.14) ;
 
-# IP 地址
+// IP 地址
 address : ip = ip(192.168.1.1) ;
 
-# 时间
+// 时间
 timestamp : time = Now::time() ;
 
-# 布尔值
+// 布尔值
 flag : bool = bool(true) ;
 
-# 对象
+// 对象
 info : obj = object { ... } ;
 
-# 数组
+// 数组
 items : array = collect read(keys:[...]) ;
 ```
 
@@ -129,13 +130,13 @@ items : array = collect read(keys:[...]) ;
 ```oml
 name : auto_type
 ---
-# 自动推断为 chars
+// 自动推断为 chars
 name = read(name) ;
 
-# 自动推断为 digit
+// 自动推断为 digit
 count = digit(100) ;
 
-# 显式指定类型（推荐）
+// 显式指定类型（推荐）
 port : digit = read(port) ;
 ```
 
@@ -148,13 +149,13 @@ OML 会在必要时自动进行类型转换：
 ```oml
 name : type_cast
 ---
-# 从字符串 "8080" 转换为整数 8080
+// 从字符串 "8080" 转换为整数 8080
 port : digit = read(port) ;
 
-# 从字符串 "192.168.1.1" 转换为 IP
+// 从字符串 "192.168.1.1" 转换为 IP
 ip_addr : ip = read(src_ip) ;
 
-# 从字符串转换为时间
+// 从字符串转换为时间
 event_time : time = read(timestamp) ;
 ```
 
@@ -177,11 +178,14 @@ event_time : time = read(timestamp) ;
 ```oml
 name : read_example
 ---
-# 假设输入：data = "hello"
+// 假设输入：data = "hello"
 
-field1 = read(data) ;  # field1 = "hello"，src.data 仍存在
-field2 = read(data) ;  # field2 = "hello"，可以再次读取
-field3 = read(data) ;  # field3 = "hello"，仍然可以读取
+field1 = read(data) ;
+// field1 = "hello"，src.data 仍存在
+field2 = read(data) ;
+// field2 = "hello"，可以再次读取
+field3 = read(data) ;
+// field3 = "hello"，仍然可以读取
 ```
 
 ### take：破坏性读取
@@ -200,10 +204,12 @@ field3 = read(data) ;  # field3 = "hello"，仍然可以读取
 ```oml
 name : take_example
 ---
-# 假设输入：data = "hello"
+// 假设输入：data = "hello"
 
-field1 = take(data) ;  # field1 = "hello"，src.data 被移除
-field2 = take(data) ;  # 失败！data 已经不存在
+field1 = take(data) ;
+// field1 = "hello"，src.data 被移除
+field2 = take(data) ;
+// 失败！data 已经不存在
 ```
 
 ### 读取优先级
@@ -216,10 +222,12 @@ field2 = take(data) ;  # 失败！data 已经不存在
 ```oml
 name : lookup_priority
 ---
-# 假设：src.value = "A"
+// 假设：src.value = "A"
 
-field1 = read(value) ;     # "A" (从 src 读取)
-field2 = read(field1) ;    # "A" (从 dst 读取，field1 已在目标中)
+field1 = read(value) ;
+// "A" (从 src 读取)
+field2 = read(field1) ;
+// "A" (从 dst 读取，field1 已在目标中)
 ```
 
 ## 表达式类型
@@ -231,13 +239,13 @@ field2 = read(field1) ;    # "A" (从 dst 读取，field1 已在目标中)
 ```oml
 name : value_expr
 ---
-# 字符串
+// 字符串
 text = chars(hello) ;
 
-# 整数
+// 整数
 count = digit(100) ;
 
-# IP
+// IP
 ip_addr = ip(192.168.1.1) ;
 ```
 
@@ -248,7 +256,7 @@ ip_addr = ip(192.168.1.1) ;
 ```oml
 name : function_call
 ---
-# 时间函数
+// 时间函数
 now = Now::time() ;
 today = Now::date() ;
 hour = Now::hour() ;
@@ -261,10 +269,10 @@ hour = Now::hour() ;
 ```oml
 name : pipe_expr
 ---
-# 读取 → 转 JSON → Base64 编码
+// 读取 → 转 JSON → Base64 编码
 encoded = pipe read(data) | to_json | base64_encode ;
 
-# 也可以省略 pipe 关键字
+// 也可以省略 pipe 关键字
 encoded2 = read(data) | to_json | base64_encode ;
 ```
 
@@ -343,14 +351,32 @@ tier = match read(city) {
 ```oml
 name : aggregate_expr
 ---
-# 对象聚合
+// 对象聚合
 info : obj = object {
     name = read(name) ;
     age = read(age) ;
 } ;
 
-# 数组聚合
+// 数组聚合：按 keys 收集已有字段
 items : array = collect read(keys:[a, b, c]) ;
+
+// 对象数组聚合：构造对象字面量列表
+signatures = array {
+    object { signer = read(process_sign) ; } ;
+    object { signer = read(process_parent_sign) ; } ;
+} ;
+```
+
+- `object { ... }` 构造单层或嵌套对象
+- `* = read(字段)` 把源对象的键值展开进当前对象。源字段缺失，或来源不是对象时，不写任何键。后面的具名成员覆盖同名键
+- `collect` 把输入字段按 `keys` 收集成数组
+- `array { ... }` 直接构造对象/值字面量数组（元素缺失自动跳过）
+
+```oml
+metric : obj = object {
+    * = read(metric) ;
+    tenant_id = read(option:[tenant_id]) ;
+} ;
 ```
 
 ## 默认值机制
@@ -362,7 +388,7 @@ items : array = collect read(keys:[a, b, c]) ;
 ```oml
 name : default_value
 ---
-# 语法：read(...) { _ : <默认值> }
+// 语法：read(...) { _ : <默认值> }
 country = read(country) { _ : chars(CN) } ;
 version = read(version) { _ : chars(1.0.0) } ;
 port = read(port) { _ : digit(8080) } ;
@@ -373,7 +399,7 @@ port = read(port) { _ : digit(8080) } ;
 ```oml
 name : default_with_function
 ---
-# 如果 timestamp 不存在，使用当前时间
+// 如果 timestamp 不存在，使用当前时间
 event_time = read(timestamp) { _ : Now::time() } ;
 ```
 
@@ -382,7 +408,7 @@ event_time = read(timestamp) { _ : Now::time() } ;
 ```oml
 name : default_with_read
 ---
-# 如果 id 不存在，尝试读取 user_id
+// 如果 id 不存在，尝试读取 user_id
 user_id = read(id) { _ : read(user_id) } ;
 ```
 
@@ -400,10 +426,10 @@ user_id = read(id) { _ : read(user_id) } ;
 ```oml
 name : wildcard
 ---
-# 收集所有以 cpu_ 开头的字段
+// 收集所有以 cpu_ 开头的字段
 cpu_metrics = collect read(keys:[cpu_*]) ;
 
-# 收集所有以 /path 结尾的字段
+// 收集所有以 /path 结尾的字段
 paths = collect read(keys:[*/path]) ;
 ```
 
@@ -414,17 +440,20 @@ paths = collect read(keys:[*/path]) ;
 ```oml
 name : batch_target
 ---
-# 取走所有字段
+// 取走所有字段
 * = take() ;
 
-# 取走所有以 alert_ 开头的字段
+// 取走所有以 alert_ 开头的字段
 alert* = take() ;
 
-# 取走所有以 _log 结尾的字段
+// 取走所有以 _log 结尾的字段
 *_log = take() ;
+
+// read()/take() 后面可以再接管道
+*_mail = read() | mask(mail) ;
 ```
 
-**限制**：批量模式只支持 `read` 和 `take`，不支持其他表达式。
+**限制**：批量模式的来源只支持 `read` / `take`（可带默认值），后面可以接管道。不能把 `calc`、`match`、`select` 等当作批量来源。`remove` 若出现，必须是管道最后一个算子。
 
 ## 参数化读取
 
@@ -433,7 +462,7 @@ alert* = take() ;
 ```oml
 name : option_param
 ---
-# 按顺序尝试读取 id、uid、user_id
+// 按顺序尝试读取 id、uid、user_id
 user_id = read(option:[id, uid, user_id]) ;
 ```
 
@@ -447,7 +476,7 @@ user_id = read(option:[id, uid, user_id]) ;
 ```oml
 name : keys_param
 ---
-# 收集多个字段为数组
+// 收集多个字段为数组
 ports = collect read(keys:[sport, dport]) ;
 ```
 
@@ -463,10 +492,10 @@ ports = collect read(keys:[sport, dport]) ;
 ```oml
 name : json_path
 ---
-# 读取 /user/info/name
+// 读取 /user/info/name
 username = read(/user/info/name) ;
 
-# 读取数组元素 /items[0]/id
+// 读取数组元素 /items[0]/id
 first_id = read(/items[0]/id) ;
 ```
 
@@ -489,15 +518,61 @@ deployment : obj = object {
 } ;
 ```
 
+嵌套对象可以任意深度；对象、数组可以互相嵌套（如 `object` 内含 `array`，`array` 内含 `object`）。
+
+### 对象数组
+
+用 `array { ... }` 构造对象字面量数组：
+
+```oml
+name : object_array
+---
+roles_obj = object {
+    source = object {
+        entity_type = chars(host) ;
+        host = object {
+            id = read(asset_id) ;
+            name = read(computer_name) ;
+            ip = read(ip) ;
+        } ;
+    } ;
+} ;
+
+signatures = array {
+    object { signer = read(process_sign) ; } ;
+    object { signer = read(process_parent_sign) ; } ;
+} ;
+```
+
+输出 JSON：
+
+```json
+{
+  "roles_obj": {
+    "source": {
+      "entity_type": "host",
+      "host": { "id": "2868257359929541780", "name": "DESKTOP-NGMF7JI", "ip": "10.95.209.76" }
+    }
+  },
+  "signatures": [
+    { "signer": "Microsoft Windows" },
+    { "signer": "Microsoft Windows Publisher" }
+  ]
+}
+```
+
+- 数组元素可以是 `object { ... }`、嵌套 `array { ... }`、`read/take`、值、函数等表达式
+- 元素缺失（`read` 不到）或为 null 时自动跳过，不进入数组
+
 ### 管道链
 
 ```oml
 name : pipe_chain
 ---
-# 多级转换
+// 多级转换
 result = read(data) | to_json | base64_encode | html_escape ;
 
-# 数组操作
+// 数组操作
 first_user = read(users) | nth(0) | get(name) ;
 ```
 
@@ -506,19 +581,19 @@ first_user = read(users) | nth(0) | get(name) ;
 ```oml
 name : complex_match
 ---
-# 单源 match + collect
+// 单源 match + collect
 status = match read(code) {
     in (digit(200), digit(299)) => collect read(keys:[a, b]) ;
     _ => read(default_value) ;
 } ;
 
-# 多源 match（支持任意数量源字段）
+// 多源 match（支持任意数量源字段）
 zone = match (read(city), read(region), read(country)) {
     (chars(bj), chars(north), chars(cn)) => chars(zone1) ;
     _ => chars(unknown) ;
 } ;
 
-# OR + 多源 match
+// OR + 多源 match
 priority = match (read(city), read(level)) {
     (chars(bj) | chars(sh), chars(high)) => chars(priority) ;
     (chars(gz), chars(low) | chars(mid)) => chars(normal) ;
@@ -536,11 +611,13 @@ priority = match (read(city), read(level)) {
 name : scope_example
 ---
 info : obj = object {
-    name = read(username) ;  # name 只在 info 对象内
+    name = read(username) ;
+    // name 只在 info 对象内
 } ;
 
-# 这里无法访问 name
-other = read(name) ;  # 失败！name 不在外部作用域
+// 这里无法访问 name
+other = read(name) ;
+// 失败！name 不在外部作用域
 ```
 
 ### 全局目标字段
@@ -550,10 +627,10 @@ other = read(name) ;  # 失败！name 不在外部作用域
 ```oml
 name : global_scope
 ---
-# 定义全局字段
+// 定义全局字段
 temp = read(data) ;
 
-# 后续可以读取
+// 后续可以读取
 result = read(temp) ;
 ```
 
@@ -563,37 +640,38 @@ result = read(temp) ;
 2. **类型不匹配**：显式类型声明与实际值不符会导致转换错误
 3. **take 后再读**：使用 `take` 后该字段被移除，无法再次读取
 4. **@ref 限制**：`@ref` 只能在特定位置使用，不支持默认值
-5. **批量模式限制**：目标名含 `*` 时，右值只能是 `read` 或 `take`
+5. **批量模式限制**：目标名含 `*` 时，右值只能是 `read` 或 `take`，后面可以再接管道。`all_fields = take()` 不是批量，它按目标名读取字段 `all_fields`。`keys` 只有配 `collect` 才会按通配符收成数组
+6. **顶层逗号目标**：`read` / `take` 只物化第一个目标。多列展开用于 `select`。对象字面量里的 `a, b = read()` 会拆成两条成员，各自按自己的名字读取
 
 ## 最佳实践
 
 ### 1. 选择合适的读取模式
 
 ```oml
-# 推荐：字段复用时用 read
+// 推荐：字段复用时用 read
 temp = read(data) ;
 result1 = pipe read(temp) | to_json ;
 result2 = pipe read(temp) | base64_encode ;
 
-# 推荐：一次性使用时用 take
+// 推荐：一次性使用时用 take
 final = take(data) | to_json ;
 ```
 
 ### 2. 显式类型声明
 
 ```oml
-# 推荐：明确类型
+// 推荐：明确类型
 port : digit = read(port) ;
 ip_addr : ip = read(src_ip) ;
 
-# 可接受：简单场景自动推断
+// 可接受：简单场景自动推断
 name = read(name) ;
 ```
 
 ### 3. 提供默认值
 
 ```oml
-# 推荐：关键字段提供默认值
+// 推荐：关键字段提供默认值
 version = read(version) { _ : chars(1.0.0) } ;
 timeout = read(timeout) { _ : digit(30) } ;
 ```
@@ -601,11 +679,12 @@ timeout = read(timeout) { _ : digit(30) } ;
 ### 4. 合理使用通配符
 
 ```oml
-# 推荐：明确的通配符模式
+// 推荐：明确的通配符模式
 cpu_metrics = collect read(keys:[cpu_*]) ;
 
-# 避免：过于宽泛的通配符
-all = collect read(keys:[*]) ;  # 可能包含不需要的字段
+// 避免：过于宽泛的通配符
+all = collect read(keys:[*]) ;
+// 可能包含不需要的字段
 ```
 
 ## 下一步

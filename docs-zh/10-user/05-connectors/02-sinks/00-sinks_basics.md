@@ -30,17 +30,23 @@ warpparse 系统采用分层配置架构：
 ### 1. 连接器定义 (connectors.toml)
 
 ```toml
-# connectors/sink.d/file_raw_sink.toml
+# 生成文件名：connectors/sink.d/{nn}-file_raw_sink.toml
 [[connectors]]
 id = "file_raw_sink"
 type = "file"
-allow_override = ["base", "file", "fmt"]
+allow_override = [
+  "base", "file", "sync", "max_size", "max_rolls", "roll_compress",
+  "protocol", "compression", "encryption"
+]
 
 [connectors.params]
+fmt = "raw"
 base = "./data/out_dat"
-file = "default.dat"
-fmt = "json"
+file = "default.raw"
+sync = false
 ```
+
+`fmt` 固定为 `raw`，不在 `allow_override` 里，路由 `params` 不能改它。
 
 **关键字段说明**：
 - `id`: 连接器唯一标识符
@@ -59,16 +65,17 @@ name = "/sink/example"
 oml = ["example_pattern"]
 parallel = 2
 tags = ["env:production"]
+wp_meta_disable = ["wp_oml_name"]
 
 [[sink_group.sinks]]
 name = "example_sink"
 connect = "file_raw_sink"
-params = {
-    base = "./output",
-    file = "example.dat"
-}
-filter = "./filter.wpl"
+filter = "./filters/example.txt"
 tags = ["type:example"]
+
+[sink_group.sinks.params]
+base = "./output"
+file = "example.dat"
 
 [sink_group.sinks.expect]
 ratio = 1.0
@@ -122,7 +129,7 @@ params = { file = "all_logs.json" }
 [[sink_group.sinks]]
 name = "error_logs"
 connect = "file_json_sink"
-filter = "./error_filter.wpl"
+filter = "./filters/error.txt"
 params = { file = "error_logs.json" }
 [sink_group.sinks.expect]
 ratio = 0.1
@@ -180,7 +187,29 @@ tags = ["output:file", "compression:gzip"]
 ["env:production", "service:warpflow", "region:us-west", "tier:processing", "output:file", "compression:gzip"]
 ```
 
+## 元信息输出控制
 
+OML 输出记录会携带批次级元信息 `BatchMeta.oml_name`。sink 决定如何使用这份元信息：结构化文本 sink 可把它输出为 payload 字段 `wp_oml_name`，Arrow framed sink 可把它写入 frame header tag。
+
+如果某个 sink_group 不希望文本 payload 输出 `wp_oml_name`，在组级配置：
+
+```toml
+[sink_group]
+name = "/sink/example"
+oml = ["nginx_access"]
+wp_meta_disable = ["wp_oml_name"]
+
+[[sink_group.sinks]]
+name = "json"
+connect = "file_json_sink"
+params = { file = "out.json" }
+```
+
+规则：
+- `wp_meta_disable` 只属于 `[sink_group]`，作用于组内所有 sinks。
+- 当前支持的字段：`wp_oml_name`、`wp_event_md5`。
+- 该配置只关闭 JSON/CSV 等结构化文本 payload 字段，不关闭 Arrow framed 的 frame header tag。
+- 不要放到 `[[sink_group.sinks]].params` 或 `wpgen.output.params`；配置加载会直接报错。
 
 ## 期望值配置 (Expect)
 
@@ -209,16 +238,12 @@ mode = "error"         # 违规时处理模式
 ## 过滤器配置
 
 ### 1. 过滤器文件
-过滤器文件使用 WPL (Warp Processing Language) 语法：
+`filter` 填写表达式文件的路径，不写行内表达式。路径按进程当前工作目录打开。运行时读取文件并求值，结果等于 `filter_expect`（默认 `true`）才投递到该 sink；不相等则跳过这个 sink。文件内容是条件表达式（`WarpConditionParser`），字段写成 `$字段名`，比较值用 `chars(...)`、`digit(...)`、`ip(...)` 等：
 
-```wpl
-# filter.wpl
-# 只处理错误级别的日志
-level == "ERROR" || level == "FATAL"
+```
+$level == chars(ERROR) || $level == chars(FATAL)
 
-# 或者复杂条件
-(level == "ERROR" && source == "auth") ||
-(level == "WARN" && message ~= "timeout")
+($level == chars(ERROR) && $source == chars(auth)) || $message =* chars(*timeout*)
 ```
 
 ### 2. 过滤器应用
@@ -226,7 +251,7 @@ level == "ERROR" || level == "FATAL"
 [[sink_group.sinks]]
 name = "filtered_output"
 connect = "file_json_sink"
-filter = "./error_filter.wpl"    # 应用过滤器
+filter = "./filters/error.txt"    # 应用过滤器
 params = { file = "errors.json" }
 ```
 
@@ -235,11 +260,11 @@ params = { file = "errors.json" }
 ### 1. 参数覆盖验证
 系统严格验证参数覆盖：
 - 只能覆盖 `allow_override` 中指定的参数
-- 不支持嵌套表结构覆盖
+- `params` 可以是嵌套对象或数组（例如 `tls`、`headers`、`compression`）。键已在连接器默认值里时，覆盖值的 JSON 类型必须与默认值一致
 
 ### 2. 唯一性验证
 - 同一 sink_group 内 sink 名称必须唯一
-- 连接器 ID 必须全局唯一
+- 同一 `source.d` 或同一 `sink.d` 内连接器 id 不能重复；两个目录各自一套 id
 
 ### 3. 文件存在性验证
 - 过滤器文件必须存在且语法正确

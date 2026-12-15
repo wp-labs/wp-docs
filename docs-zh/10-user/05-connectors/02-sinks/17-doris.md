@@ -4,7 +4,7 @@ Doris sink 用于通过 Stream Load API 将数据批量写入 Apache Doris，适
 
 ## 连接器定义
 
-推荐使用仓库自带模板（位于 `connectors/sink.d/60-doris.toml`）：
+工厂定义（`wp-connectors` `DorisSinkFactory`）：
 
 ```toml
 [[connectors]]
@@ -12,31 +12,29 @@ id = "doris_sink"
 type = "doris"
 allow_override = [
   "endpoint",
-  "user",
-  "password",
   "database",
   "table",
+  "user",
+  "password",
   "timeout_secs",
+  "timeout",
   "max_retries",
+  "retries",
   "headers",
-  "batch_size"
+  "protocol"
 ]
 
 [connectors.params]
 endpoint = "http://localhost:8040"
+database = "wp_data"
+table = "wp_events"
 user = "root"
 password = ""
-database = "test_db"
-table = "events_parsed"
-timeout_secs = 30
+timeout_secs = 60
 max_retries = 3
-batch_size = 100_0000
-
-[connectors.params.headers]
-strip_outer_array = "false"
-max_filter_ratio = "0.1"
-strict_mode = "false"
 ```
+
+`timeout`、`retries` 分别是 `timeout_secs`、`max_retries` 的别名，解析时先读主键。工厂默认参数里已经有主键，只写别名不会盖掉默认超时或重试。没有 `batch_size`。`protocol = "arrow"` 时把记录编码成 Arrow IPC 再 Stream Load；省略或其他值走 JSON Lines。
 
 ## 可用参数
 
@@ -47,10 +45,10 @@ strict_mode = "false"
 | `password` | string | Doris 密码（可选） |
 | `database` | string | 目标数据库（必填） |
 | `table` | string | 目标表名（必填）。支持从解析结果中获取表名，例如 `wp_nginx_#{referer}`|
-| `timeout_secs` | int | 单次请求超时秒数（默认 `30`） |
-| `max_retries` | int | 写入失败重试次数（默认 `3`） |
-| `batch_size` | int | 批量写入大小（默认 `1000000`） |
-| `headers` | table | Stream Load 自定义 Header（可选），如 `columns`、`strict_mode`、`max_filter_ratio` |
+| `timeout_secs` | int | 单次请求超时秒数（默认 `60`，必须大于 0）。别名 `timeout` |
+| `max_retries` | int | 写入失败重试次数（默认 `3`，须 `>= -1`）。别名 `retries` |
+| `headers` | table | Stream Load 自定义 Header（可选），值为字符串，如 `columns`、`strict_mode`、`max_filter_ratio` |
+| `protocol` | string | `arrow` 走 Arrow Stream Load；省略则为文本 JSON Lines |
 
 ## 配置示例
 
@@ -75,9 +73,8 @@ database = "test_db"
 table = "wp_nginx"
 user = "root"
 password = ""
-timeout_secs = 30
+timeout_secs = 60
 max_retries = 1
-batch_size = 10_0000
 ```
 
 ### 指定 Stream Load 列映射
@@ -102,9 +99,8 @@ database = "test_db"
 table = "wp_nginx_#{referer}"
 user = "root"
 password = ""
-timeout_secs = 30
+timeout_secs = 60
 max_retries = 3
-batch_size = 10_0000
 ```
 
 如果输入记录中 `referer = "bucket_0001"`，最终会写入：
@@ -137,9 +133,9 @@ wp_nginx_acme_20260528
 - 一个 `_stream_load` 请求只能写入一张 Doris 表。
 - 当一个批次中出现多个最终表名时，Doris sink 会先按最终表名分组，再对每张表分别发起一次 Stream Load 请求。
 - 同一个批次内，目标表相同的记录会合并到同一个请求中。
-- 动态表占位符字段只用于计算表名，不会写入 Doris JSON payload。
+- 动态表占位符字段仍会写入 JSON payload，目标表需要能接受这些列。
 
-例如 `table = "wp_nginx_#{referer}"` 时，`referer` 字段会被用于生成表名，但不会作为普通列写入 Doris。因此目标表通常不需要包含 `referer` 列。
+例如 `table = "wp_nginx_#{referer}"` 时，`referer` 既参与表名，也会作为普通列出现在 JSON 行里。
 
 #### 动态表字段要求
 

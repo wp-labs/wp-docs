@@ -82,6 +82,6 @@ wproj self update --yes
 
 ## Related Docs
 
-- CLI usage guide: [index.md](index.md)
-- Runtime admin usage: [../operations/admin.md](../operations/admin.md)
-- Remote project sync and reload SOP: [../operations/project-sync.md](../operations/project-sync.md)
+- [CLI index](index.md)
+- [Runtime admin](../operations/admin.md)
+- [Project sync SOP](../operations/project-sync.md)

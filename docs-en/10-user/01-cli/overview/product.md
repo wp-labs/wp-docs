@@ -54,5 +54,4 @@ wprescue --help
 
 ## Related Docs
 
-- Runtime admin usage: [../operations/admin.md](../operations/admin.md)
-- Chinese counterpart: [../zh/overview/product.md](../../../../docs-zh/10-user/01-cli/overview/product.md)
+- [Runtime admin](../operations/admin.md)

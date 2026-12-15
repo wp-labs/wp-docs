@@ -268,7 +268,3 @@ Current automated coverage verifies:
 - force-replace fallback after drain timeout
 - `wproj engine status` and `wproj engine reload` against a live daemon
 - absence of the admin HTTP service in batch mode
-
-## Chinese Counterpart
-
-- [../../zh/operations/admin.md](../../../../docs-zh/10-user/01-cli/operations/admin.md)

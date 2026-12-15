@@ -23,16 +23,19 @@ Content-Type 映射规则：
 ## 连接器定义（source.d）
 
 ```toml
-# connectors/source.d/15-http.toml
+# 生成文件名：connectors/source.d/{nn}-http_src.toml
 [[connectors]]
 id = "http_src"
 type = "http"
-allow_override = ["port", "path"]
+allow_override = ["port", "path", "data_format"]
 
 [connectors.params]
 port = 18080
 path = "/ingest"
+data_format = "ndjson"
 ```
+
+`data_format` 在白名单里，取值 `ndjson`、`arrow_ipc`、`arrow_framed`，未知值会校验失败。它**不**选择 HTTP 正文解析器。正文格式仍由请求参数 `fmt` 或 `Content-Type` 决定。
 
 ## 源配置（wpsrc.toml）
 
@@ -45,7 +48,7 @@ connect = "http_src"
 enable = true
 tags = ["source:http", "env:dev"]
 
-[[sources.params]]
+[sources.params]
 port = 18080
 path = "/ingest"
 ```
@@ -76,7 +79,7 @@ path = "/ingest"
 
 会生成两条事件 payload：
 
-```json
+```ndjson
 {"a":1}
 {"b":2}
 ```
@@ -162,4 +165,4 @@ parse body failed: invalid ndjson line 2
 ## 相关文档
 
 - [源配置基础](./01-sources_basics.md)
-- [HTTP Sink 配置](../02-sinks/06-http_sink.md)
+- [HTTP Sink 配置](../02-sinks/22-http.md)

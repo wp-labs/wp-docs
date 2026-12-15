@@ -6,9 +6,9 @@ This document explains the role of the `wparse` runtime binary, the common comma
 
 If you need:
 
-- runtime status and reload: see [../operations/admin.md](../operations/admin.md)
-- project initialization, checks, and topology inspection: see [project.md](project.md)
-- test-data generation: see [generator.md](generator.md)
+- runtime status and reload: see [Runtime admin](../operations/admin.md)
+- project initialization, checks, and topology inspection: see [`wproj` project tool](project.md)
+- test-data generation: see [`wpgen` generator](generator.md)
 
 ## Command Role
 
@@ -70,6 +70,6 @@ Prefer `batch` when:
 
 ## Related Docs
 
-- CLI usage guide: [index.md](index.md)
-- Runtime admin usage: [../operations/admin.md](../operations/admin.md)
-- Project tool usage: [project.md](project.md)
+- [CLI index](index.md)
+- [Runtime admin](../operations/admin.md)
+- [`wproj` project tool](project.md)

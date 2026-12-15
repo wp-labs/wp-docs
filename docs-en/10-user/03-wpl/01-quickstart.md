@@ -1,8 +1,6 @@
 # WPL Quick Start
 
-Start writing valid WPL in a few minutes.
-
-For the complete Chinese guide, see [../zh/01-quickstart.md](../zh/01-quickstart.md).
+Start writing valid WPL in a few minutes. The Chinese book has a fuller walkthrough of the same topic.
 
 ---
 
@@ -85,4 +83,4 @@ Do not put them inside another field list as if they were field types.
 - Verify separators and formats first.
 - If one segment may be missing, split it into its own group and wrap that group with `opt(...)`.
 
-Authoritative syntax reference: [06-grammar-reference.md](./06-grammar-reference.md)
+Authoritative syntax reference: [09-grammar-reference.md](./09-grammar-reference.md)

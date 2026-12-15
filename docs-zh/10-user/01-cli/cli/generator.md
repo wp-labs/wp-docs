@@ -99,6 +99,6 @@ wpgen data clean --work-root . -c wpgen.toml
 
 ## 相关文档
 
-- 功能与 CLI 使用指南: [index.md](index.md)
-- `wparse` 运行时使用指南: [runtime.md](runtime.md)
-- 项目工具使用指南: [project.md](project.md)
+- [功能与 CLI](index.md)
+- [`wparse` 运行时](runtime.md)
+- [`wproj` 项目工具](project.md)

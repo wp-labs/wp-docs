@@ -26,7 +26,7 @@ field_name = match read(source_field) {
 **示例对比**:
 
 ```oml
-# Match: 根据前缀分类到不同结果
+// Match: 根据前缀分类到不同结果
 EventType = match read(log) {
     starts_with('[ERROR]') => chars(error),
     starts_with('[WARN]') => chars(warning),
@@ -34,7 +34,7 @@ EventType = match read(log) {
     _ => chars(other),
 };
 
-# Pipe: 过滤出 ERROR 日志，其他变为 ignore
+// Pipe: 过滤出 ERROR 日志，其他变为 ignore
 ErrorLog = pipe take(log) | starts_with('[ERROR]');
 ```
 
@@ -436,56 +436,67 @@ NormalizedStatus = match read(status) {
 ### 1. 参数引号规则
 
 ```oml
-# ✅ 字符串参数必须加引号
+// ✅ 字符串参数必须加引号
 starts_with('prefix')
 iequals('value')
 
-# ✅ 数值参数不需要引号
+// ✅ 数值参数不需要引号
 gt(100)
 eq(5)
 in_range(20, 30)
 
-# ❌ 错误示例
-starts_with(prefix)   # 缺少引号
-gt('100')             # 不应该加引号
+// ❌ 错误示例
+starts_with(prefix)
+// 缺少引号
+gt('100')
+// 不应该加引号
 ```
 
 ### 2. 大小写敏感性
 
 ```oml
-# 大多数字符串函数都是大小写敏感的
-starts_with('ERROR')  # 不会匹配 'error:'
+// 大多数字符串函数都是大小写敏感的
+starts_with('ERROR')
+// 不会匹配 'error:'
 
-# 使用 iequals 进行大小写不敏感匹配
-iequals('success')    # 匹配 'SUCCESS', 'Success', 'success'
+// 使用 iequals 进行大小写不敏感匹配
+iequals('success')
+// 匹配 'SUCCESS', 'Success', 'success'
 ```
 
 ### 3. 匹配顺序
 
 ```oml
-# match 按从上到下的顺序匹配，第一个匹配成功的分支会被执行
+// match 按从上到下的顺序匹配，第一个匹配成功的分支会被执行
 Grade = match read(score) {
-    gt(90) => chars(A),        # 先检查 > 90
-    gt(80) => chars(B),        # 再检查 > 80
-    gt(70) => chars(C),        # 然后检查 > 70
+    gt(90) => chars(A),
+    // 先检查 > 90
+    gt(80) => chars(B),
+    // 再检查 > 80
+    gt(70) => chars(C),
+    // 然后检查 > 70
     _ => chars(F),
 };
 
-# 如果 score = 95，只会匹配到第一个分支 (A)
+// 如果 score = 95，只会匹配到第一个分支 (A)
 ```
 
 ### 4. 数值类型支持
 
 ```oml
-# 支持多种数值类型
-- digit(100)     # 整数
-- float(3.14)    # 浮点数
-- chars("123")   # 可解析的字符串
+// 支持多种数值类型
+- digit(100)
+// 整数
+- float(3.14)
+// 浮点数
+- chars("123")
+// 可解析的字符串
 
-# 所有这些都可以用于数值比较函数
+// 所有这些都可以用于数值比较函数
 count = digit(150);
 Level = match read(count) {
-    gt(100) => chars(high),  # 匹配成功
+    gt(100) => chars(high),
+    // 匹配成功
     _ => chars(low),
 };
 ```
@@ -493,12 +504,14 @@ Level = match read(count) {
 ### 5. 范围区间
 
 ```oml
-# in_range 使用闭区间 [min, max]
-in_range(10, 20)   # 包含 10 和 20
+// in_range 使用闭区间 [min, max]
+in_range(10, 20)
+// 包含 10 和 20
 
-# 示例：score = 20 会匹配成功
+// 示例：score = 20 会匹配成功
 Grade = match read(score) {
-    in_range(10, 20) => chars(pass),  # 匹配！
+    in_range(10, 20) => chars(pass),
+    // 匹配！
     _ => chars(fail),
 };
 ```
@@ -527,7 +540,7 @@ Grade = match read(score) {
 **示例对比**:
 
 ```oml
-# Match: 多分支分类
+// Match: 多分支分类
 EventType = match read(log) {
     starts_with('[ERROR]') => chars(error),
     starts_with('[WARN]') => chars(warning),
@@ -535,9 +548,9 @@ EventType = match read(log) {
     _ => chars(debug),
 };
 
-# Pipe: 简单过滤
+// Pipe: 简单过滤
 ErrorLog = pipe take(log) | starts_with('[ERROR]');
-# 不匹配的变成 ignore，匹配的保留原值
+// 不匹配的变成 ignore，匹配的保留原值
 ```
 
 ### 数值函数对比
@@ -554,15 +567,16 @@ ErrorLog = pipe take(log) | starts_with('[ERROR]');
 ### 1. 优先使用简单函数
 
 ```oml
-# ✅ 推荐：使用简单的 starts_with
+// ✅ 推荐：使用简单的 starts_with
 match read(url) {
     starts_with('https://') => chars(secure),
     _ => chars(insecure),
 }
 
-# ⚠️ 避免：不必要的正则表达式
+// ⚠️ 避免：不必要的正则表达式
 match read(url) {
-    regex_match('^https://') => chars(secure),  # 性能更差
+    // 前缀判断不必用正则
+    regex_match('^https://') => chars(secure),
     _ => chars(insecure),
 }
 ```
@@ -570,19 +584,22 @@ match read(url) {
 ### 2. 合理组织匹配顺序
 
 ```oml
-# ✅ 推荐：从具体到一般
+// ✅ 推荐：从具体到一般
 match read(log) {
-    starts_with('[ERROR]') => chars(error),     # 最具体
+    starts_with('[ERROR]') => chars(error),
+    // 最具体
     starts_with('[WARN]') => chars(warning),
-    contains('exception') => chars(exception),   # 较宽泛
-    _ => chars(other),                          # 默认
+    contains('exception') => chars(exception),
+    // 较宽泛
+    _ => chars(other),
+    // 默认
 }
 ```
 
 ### 3. 利用数值范围
 
 ```oml
-# ✅ 推荐：使用 in_range 简化多个条件
+// ✅ 推荐：使用 in_range 简化多个条件
 Grade = match read(score) {
     gt(90) => chars(A),
     in_range(80, 90) => chars(B),
@@ -590,11 +607,13 @@ Grade = match read(score) {
     _ => chars(D),
 };
 
-# ⚠️ 避免：重复的比较
+// ⚠️ 避免：重复的比较
 Grade = match read(score) {
     gt(90) => chars(A),
-    gt(80) => chars(B),  # 实际上是 80-90
-    gt(70) => chars(C),  # 实际上是 70-80
+    gt(80) => chars(B),
+    // 实际上是 80-90
+    gt(70) => chars(C),
+    // 实际上是 70-80
     _ => chars(D),
 };
 ```
@@ -602,7 +621,7 @@ Grade = match read(score) {
 ### 4. 使用 iequals 处理用户输入
 
 ```oml
-# ✅ 推荐：使用 iequals 处理大小写不确定的输入
+// ✅ 推荐：使用 iequals 处理大小写不确定的输入
 Status = match read(user_input) {
     iequals('yes') => chars(confirmed),
     iequals('no') => chars(rejected),
@@ -630,7 +649,7 @@ Status = match read(status_code) {
 使用 `|` 分隔多个备选条件，任一匹配即成功：
 
 ```oml
-# 单源 OR 匹配
+// 单源 OR 匹配
 tier = match read(city) {
     chars(bj) | chars(sh) | chars(gz) => chars(tier1),
     chars(cd) | chars(wh) => chars(tier2),
@@ -680,7 +699,7 @@ EventType = match read(log_line) {
 - [OML Pipe Functions 索引](./function_index.md) - Pipe 函数完整列表
 - [starts_with Pipe 函数](./starts_with.md) - Pipe 版本的 starts_with 详细说明
 - [map_to 函数](./map_to.md) - 值映射函数
-- [OML 语法参考](../README.md) - OML 基础语法
+- [OML 语法参考](../index.md) - OML 基础语法
 
 ## 版本历史
 

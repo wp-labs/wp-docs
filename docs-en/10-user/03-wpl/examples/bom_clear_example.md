@@ -1,10 +1,10 @@
-# Strip BOM Processor 使用示例
+# Strip BOM Processor Example
 
-## 概述
+## Overview
 
-`strip/bom` 处理器用于移除数据中所有位置的 BOM (Byte Order Mark) 标记。
+The `strip/bom` processor removes Byte Order Mark (BOM) sequences wherever they appear in the data.
 
-## 支持的 BOM 类型
+## Supported BOM types
 
 - UTF-8 BOM: `0xEF 0xBB 0xBF`
 - UTF-16 LE BOM: `0xFF 0xFE`
@@ -12,143 +12,143 @@
 - UTF-32 LE BOM: `0xFF 0xFE 0x00 0x00`
 - UTF-32 BE BOM: `0x00 0x00 0xFE 0xFF`
 
-## 使用方法
+## Usage
 
-### 在 WPL 规则中使用
+### In WPL rules
 
 ```wpl
-// 清除 UTF-8 BOM
+// Remove UTF-8 BOM
 field_name | strip/bom
 ```
 
-### 在管道链中使用
+### In a pipe chain
 
 ```wpl
-// 先清除 BOM，再进行其他处理
+// Strip BOM, then continue processing
 content | strip/bom | base64_decode | json_parse
 ```
 
-## 代码示例
+## Code example
 
-### Rust 代码
+### Rust
 
 ```rust
 use wp_lang::eval::builtins::{ensure_builtin_pipe_units, registry};
 use wp_parse_api::RawData;
 
-// 1. 确保内置管道单元已注册
+// 1. Ensure built-in pipe units are registered
 ensure_builtin_pipe_units();
 
-// 2. 创建 BOM 清除处理器
+// 2. Create the BOM strip processor
 let processor = registry::create_pipe_unit("strip/bom")
     .expect("strip/bom processor should be registered");
 
-// 3. 准备带 BOM 的数据 (UTF-8 BOM + "Hello")
+// 3. Data with BOM (UTF-8 BOM + "Hello")
 let mut data_with_bom = vec![0xEF, 0xBB, 0xBF];
 data_with_bom.extend_from_slice(b"Hello");
 let input = RawData::from_string(
     String::from_utf8(data_with_bom).unwrap()
 );
 
-// 4. 处理数据
+// 4. Process
 let result = processor.process(input).unwrap();
 
-// 5. 验证 BOM 已被移除
+// 5. Verify BOM removed
 assert_eq!(
     wp_lang::eval::builtins::raw_to_utf8_string(&result),
     "Hello"
 );
 ```
 
-## 行为说明
+## Behavior
 
-### 1. 检测并移除 BOM
-
-```rust
-// 输入: "\u{FEFF}Hello World" (UTF-8 BOM + 文本)
-// 输出: "Hello World"
-```
-
-### 2. 无 BOM 时保持不变
+### 1. Detect and remove BOM
 
 ```rust
-// 输入: "Hello World"
-// 输出: "Hello World" (无变化)
+// Input: "\u{FEFF}Hello World" (UTF-8 BOM + text)
+// Output: "Hello World"
 ```
 
-### 3. 移除所有位置的 BOM
+### 2. No BOM — unchanged
 
 ```rust
-// 输入: "\u{FEFF}Hello\u{FEFF}World"
-// 输出: "HelloWorld" (移除所有 BOM)
+// Input: "Hello World"
+// Output: "Hello World" (unchanged)
 ```
 
-### 4. 容器类型保持一致
+### 3. Remove BOM at every position
 
 ```rust
-// String 输入 → String 输出
-// Bytes 输入 → Bytes 输出
-// ArcBytes 输入 → ArcBytes 输出
+// Input: "\u{FEFF}Hello\u{FEFF}World"
+// Output: "HelloWorld" (all BOMs removed)
 ```
 
-## 常见场景
+### 4. Container type preserved
 
-### 场景 1: 处理用户上传的文本文件
+```rust
+// String in → String out
+// Bytes in → Bytes out
+// ArcBytes in → ArcBytes out
+```
 
-许多 Windows 文本编辑器（如记事本）会在 UTF-8 文件开头添加 BOM。
+## Common scenarios
+
+### Scenario 1: User-uploaded text files
+
+Many Windows editors (e.g. Notepad) prepend a UTF-8 BOM.
 
 ```wpl
-// 清除 BOM 后再解析
+// Strip BOM before parsing
 file_content | strip/bom | parse_csv
 ```
 
-### 场景 2: 处理 Web API 响应
+### Scenario 2: Web API responses
 
-某些旧版 API 可能在 JSON 响应前添加 BOM。
+Some legacy APIs prefix JSON with a BOM.
 
 ```wpl
-// 清除 BOM 后再解析 JSON
+// Strip BOM before JSON parse
 api_response | strip/bom | json_parse
 ```
 
-### 场景 3: 日志文件处理
+### Scenario 3: Log files
 
-某些日志系统可能在每个日志文件开头添加 BOM。
+Some logging setups write a BOM at the start of each file.
 
 ```wpl
-// 清除 BOM 后提取日志内容
+// Strip BOM before syslog parse
 log_line | strip/bom | syslog_parse
 ```
 
-## 性能特点
+## Performance
 
-- **快速检测**：仅检查当前位置的 2-4 字节
-- **零拷贝优化**：无 BOM 时直接返回原数据
-- **O(n) 时间复杂度**：需要扫描整个数据
+- **Fast detection**: checks only 2–4 bytes at the current offset
+- **Zero-copy when possible**: returns original buffer if no BOM
+- **O(n) time**: full scan when BOM must be stripped
 
-## 注意事项
+## Notes
 
-1. **移除所有 BOM**：数据中任意位置的 BOM 都会被移除
-2. **非破坏性**：如果没有 BOM，数据完全不变
-3. **类型安全**：保持输入容器类型不变
+1. **All BOMs removed**: any BOM anywhere in the payload is stripped
+2. **Non-destructive**: data without BOM is unchanged
+3. **Type-safe**: output container matches input
 
-## 测试覆盖
+## Test coverage
 
-✅ UTF-8 BOM 检测和移除
-✅ UTF-16 LE/BE BOM 检测和移除
-✅ UTF-32 LE/BE BOM 检测和移除
-✅ 无 BOM 数据保持不变
-✅ 空数据处理
-✅ 只有 BOM 的数据
-✅ 包含中文的 UTF-8 BOM 数据
-✅ 容器类型保持一致性
-✅ 数据中间的 BOM 移除
-✅ 多个 BOM 移除
-✅ 混合类型 BOM 移除
-✅ 数据末尾的 BOM 移除
-✅ 连续 BOM 移除
+✅ UTF-8 BOM detect and remove  
+✅ UTF-16 LE/BE BOM detect and remove  
+✅ UTF-32 LE/BE BOM detect and remove  
+✅ Data without BOM unchanged  
+✅ Empty input  
+✅ BOM-only payload  
+✅ UTF-8 BOM with Chinese text  
+✅ Container type consistency  
+✅ BOM in the middle of data  
+✅ Multiple BOMs  
+✅ Mixed BOM types  
+✅ Trailing BOM  
+✅ Consecutive BOMs  
 
 ---
 
-**版本**: 1.15.0
-**更新日期**: 2026-02-07
+**Version**: 1.15.0  
+**Updated**: 2026-02-07

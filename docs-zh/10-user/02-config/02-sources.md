@@ -6,7 +6,9 @@ Source（源）是 warp-parse 系统中负责数据输入的组件，支持多�
 
 ### 定位与目录
 - **配置文件**：`$WORK_ROOT/topology/sources/wpsrc.toml`
-- **连接器定义**：从 `$WORK_ROOT/models/sources` 起向上查找最近的 `connectors/source.d/*.toml`
+- **Source 配置目录**：由 `wparse.toml` 的 `[topology].sources` 指定，默认 `./topology/sources`（相对 `$WORK_ROOT`）
+
+- **连接器定义**：从上述 Source 配置目录开始，逐级向父目录查找，使用找到的第一个 `connectors/source.d/`（其下 `*.toml`）；常见落点是 `$WORK_ROOT/connectors/source.d/`
 
 ### 核心概念
 - **连接器**：可复用的输入连接定义，包含 `id/type/params/allow_override`
@@ -16,12 +18,16 @@ Source（源）是 warp-parse 系统中负责数据输入的组件，支持多�
 ## 支持的 Source 类型
 
 ### 内置 Source
-- **file**：文件输入，支持监控和轮询
+- **file**：本地文件输入。启动时按 `base` + `file` 读取到 EOF，通配符只在启动时展开一次，不跟踪新文件
 - **syslog**：Syslog 协议输入（UDP/TCP）
 - **tcp**：协议输入
 
 ### 扩展 Source
+社区构建（`wp-connectors`）还会注册：
 - **kafka**：Apache Kafka 消息队列输入
+- **http**：HTTP 接收
+- **mysql** / **postgres**：表读取
+- **count**：本地测试事件
 
 ## 配置规则
 
@@ -38,9 +44,7 @@ key = "source_identifier"           # 源的唯一标识
 connect = "connector_id"            # 引用的连接器 ID
 enable = true                       # 是否启用（可选，默认 true）
 tags = ["source:tag1", "type:log"]  # 标签（可选）
-params = {                 # 参数覆写（可选）
-    # 覆写连接器参数
-}
+params = {}                         # 参数覆写（可选，按连接器填写）
 ```
 
 ### 变量化示例
@@ -49,11 +53,11 @@ params = {                 # 参数覆写（可选）
 key = "access_${ENV}"
 connect = "file_src_${ENV}"
 tags = ["env:${ENV}", "team:${TEAM}"]
-params = {
-    base = "${WORK_ROOT}/logs",
-    file = "${ACCESS_FILE}",
-    encode = "text"
-}
+
+[sources.params]
+base = "${WORK_ROOT}/logs"
+file = "${ACCESS_FILE}"
+encode = "text"
 ```
 
 说明：
@@ -73,31 +77,31 @@ params = { base = "data/in_dat", file = "gen.dat" }
 
 ### 文件输入示例
 ```toml
-# models/sources/wpsrc.toml
+# topology/sources/wpsrc.toml
 [[sources]]
 key = "access_log"
 connect = "file_src"
-params = {
-    base = "./logs",
-    file = "access.log",
-    encode = "text"
-}
 tags = ["type:access", "env:prod"]
+
+[sources.params]
+base = "./logs"
+file = "access.log"
+encode = "text"
 ```
 
 ### Syslog 输入示例
 ```toml
 
-# models/sources/wpsrc.toml
+# topology/sources/wpsrc.toml
 [[sources]]
 key = "syslog_udp"
-connect = "syslog_udp_src"
-params = {
-    port = 1514,
-    header_mode = "parse",
-    prefer_newline = true
-}
+connect = "syslog_src"
 tags = ["protocol:syslog", "transport:udp"]
+
+[sources.params]
+protocol = "udp"
+port = 1514
+header_mode = "tag"
 ```
 
 
@@ -105,14 +109,13 @@ tags = ["protocol:syslog", "transport:udp"]
 ### TCP 输入示例（通用 TCP 行/长度分帧）
 ```toml
 
-# models/sources/wpsrc.toml
+# topology/sources/wpsrc.toml
 [[sources]]
 key = "tcp_in"
 connect = "tcp_src"
 enable = true
-params= {
-  port = 19000,
-  framing = "auto",
-  prefer_newline = true
-}
+
+[sources.params]
+port = 19000
+framing = "auto"
 ```

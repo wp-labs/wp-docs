@@ -36,7 +36,7 @@ Before rollout, confirm:
 
 ## Enable The Runtime Admin API
 
-Hot reload depends on the runtime admin API. Configure `conf/wparse.toml` as described in [admin.md](admin.md):
+Hot reload depends on the runtime admin API. Configure `conf/wparse.toml` as described in [Runtime admin](admin.md):
 
 ```toml
 [admin_api]

@@ -15,17 +15,19 @@ Warp Parse 当前主要提供 4 个可执行入口：
 
 ## 建议阅读顺序
 
-1. 先看 [../overview/product.md](../overview/product.md)，理解产品定位和组件关系
+1. 先看 [产品概览](../overview/product.md)，理解产品定位和组件关系
 2. 再看下面几篇 CLI 专题页，按角色理解具体工具
-3. 涉及在线实例时，再看 [../operations/admin.md](../operations/admin.md)
-4. 涉及远端版本同步和热更新时，再看 [../operations/project-sync.md](../operations/project-sync.md)
+3. 涉及在线实例时，再看 [运行时管理](../operations/admin.md)
+4. 涉及远端版本同步和热更新时，再看 [工程热更新 SOP](../operations/project-sync.md)
 
 ## CLI 专题页
 
-- `wparse` 运行时使用指南: [runtime.md](runtime.md)
-- `wpgen` 生成器使用指南: [generator.md](generator.md)
-- `wproj` 项目工具使用指南: [project.md](project.md)
-- `wprescue` 与 rescue 数据使用指南: [rescue.md](rescue.md)
+| 文档 | 说明 |
+|------|------|
+| [`wparse` 运行时](runtime.md) | 运行与批处理 |
+| [`wpgen` 生成器](generator.md) | 规则/配置生成 |
+| [`wproj` 项目工具](project.md) | 工程初始化与检查 |
+| [`wprescue`](rescue.md) | rescue 数据使用 |
 
 ## 快速入口
 
@@ -65,7 +67,6 @@ wprescue --help
 
 ## 相关文档
 
-- 产品概览: [../overview/product.md](../overview/product.md)
-- 运行时管理面使用说明: [../operations/admin.md](../operations/admin.md)
-- 远程工程拉取与规则热更新 SOP: [../operations/project-sync.md](../operations/project-sync.md)
-- 对应英文版总览: [../../en/cli/index.md](../../../../docs-en/10-user/01-cli/cli/index.md)
+- [产品概览](../overview/product.md)
+- [运行时管理](../operations/admin.md)
+- [工程热更新 SOP](../operations/project-sync.md)

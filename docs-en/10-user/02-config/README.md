@@ -1,27 +1,30 @@
 # Configuration Guide
-<!-- Role: Configuration User | Last Verified: 2025-12-21 -->
 
-This document focuses on the configuration that wparse relies on to run. It is recommended to start with the "Main Configuration (wparse.toml)" and then read the source/sink and connector sections as needed.
+This guide covers **how to write project and runtime configuration**: `wparse.toml`, sources/sinks routes, `wpgen`, logging, semantic dictionary, KnowDB, and secure variables.
 
-Recommended Reading Order
-- Wparse Runtime Configuration (Main Configuration): wparse.toml (this directory)
-  - [Wparse Configuration](01-wparse.md)
-- Secure Variables and Environment Variables
-  - [Secure Variables and Environment Variables](08-variables_and_sec_key.md)
-- Sources and Connectors
-  - [Sources Configuration Overview](02-sources.md)
-  - Connectors (source.d) - see lookup rules and examples in "Sources Configuration Overview"
-- Sinks and Connectors
-  - [Sink Configuration](03-sinks.md)
-  - Connectors (sink.d) and route details - see "Design and Configuration"
-- Wpgen Generator Configuration
-  - [Wpgen Configuration](04-wpgen.md)
+Split with [Connectors](../05-connectors/index.md):
 
-Related References
-- Reference parameters and specifications: Source/Sink/Spec documents under docs/80-reference
-- CLI: docs/cli/wparse.md (quick lookup for common options)
+- **This directory**: how to declare `connect`, overridable params, route / sink_group, and variable references in a project
+- **Connectors directory**: parameters, defaults, and examples for a given `type` (e.g. `mysql`, `kafka`)
 
-Tips
-- Use `wproj conf init --work-root .` to initialize standard directories and templates (conf/, connectors/, and some models directories). If you need a KnowDB template, run `wproj knowdb init` separately.
-- After modifying scenario workflows, it is recommended to run `usecase/core/getting_started/case_verify.sh` to verify end-to-end output.
-- For passwords, tokens, DSNs, and other sensitive values, prefer secure variables instead of writing plaintext directly into routes or connector files.
+## Recommended reading order
+
+Same as the sidebar:
+
+1. [Wparse runtime configuration (`wparse.toml`)](01-wparse.md)
+2. [Sources configuration](02-sources.md) · [Sink configuration](03-sinks.md)
+3. [Wpgen configuration](04-wpgen.md)
+4. [Logging configuration](05-logging.md)
+5. As needed: [Semantic dictionary](06-semantic_dict.md) · [KnowDB](07-knowdb_config.md)
+6. [Secure variables and environment variables](08-variables_and_sec_key.md)
+
+## Related
+
+- Source/Sink type parameters: [Connectors](../05-connectors/index.md)
+- CLI: [wparse runtime](../01-cli/cli/runtime.md)
+
+## Tips
+
+- Initialize with `wproj init --work-root . --mode full`; KnowDB skeleton with `wproj model knowdb init`
+- After config changes, run `wproj check`; after pipeline changes, use `wparse batch` to compare output
+- Keep passwords and tokens in `sec_key.toml` or external variables — do not put secrets in routes or connectors

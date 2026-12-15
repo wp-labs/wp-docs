@@ -6,9 +6,9 @@ This document explains how the current Warp Parse binaries are intended to be us
 
 For adjacent topics:
 
-- Product positioning: [../overview/product.md](../overview/product.md)
-- Runtime admin API and reload flow: [../operations/admin.md](../operations/admin.md)
-- Remote project sync and hot reload SOP: [../operations/project-sync.md](../operations/project-sync.md)
+- [Product Overview](../overview/product.md)
+- [Runtime admin](../operations/admin.md)
+- [Project sync SOP](../operations/project-sync.md)
 
 ## Tool Roles
 
@@ -30,10 +30,12 @@ wprescue --help
 
 ## CLI Topic Pages
 
-- `wparse` runtime usage: [runtime.md](runtime.md)
-- `wpgen` generator usage: [generator.md](generator.md)
-- `wproj` project tool usage: [project.md](project.md)
-- `wprescue` and rescue-data usage: [rescue.md](rescue.md)
+| Document | Description |
+|----------|-------------|
+| [`wparse` runtime](runtime.md) | Runtime and batch |
+| [`wpgen` generator](generator.md) | Generators |
+| [`wproj` project tool](project.md) | Project init and checks |
+| [`wprescue`](rescue.md) | Rescue data |
 
 ## Recommended Flows
 

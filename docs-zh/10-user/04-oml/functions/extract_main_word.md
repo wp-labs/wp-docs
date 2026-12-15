@@ -45,9 +45,9 @@ main_word = pipe read(message) | extract_main_word ;
 ```oml
 name: english_example
 ---
-# 输入: "hello world test"
+// 输入: "hello world test"
 main_word = pipe read(message) | extract_main_word ;
-# 输出: "hello"
+// 输出: "hello"
 ```
 
 ### 示例 2：中文文本
@@ -55,13 +55,13 @@ main_word = pipe read(message) | extract_main_word ;
 ```oml
 name: chinese_example
 ---
-# 输入: "中文分词测试"
+// 输入: "中文分词测试"
 main_word = pipe read(message) | extract_main_word ;
-# 输出: "中文" (名词)
+// 输出: "中文" (名词)
 
-# 输入: "我们中出了一个叛徒"
+// 输入: "我们中出了一个叛徒"
 main_word = pipe read(message) | extract_main_word ;
-# 输出: "出" (动词)
+// 输出: "出" (动词)
 ```
 
 ### 示例 3：日志分析（领域词优先）
@@ -69,17 +69,17 @@ main_word = pipe read(message) | extract_main_word ;
 ```oml
 name: log_analysis
 ---
-# 输入: "error: connection timeout"
+// 输入: "error: connection timeout"
 keyword = pipe read(log_message) | extract_main_word ;
-# 输出: "error" (领域关键词，优先级最高)
+// 输出: "error" (领域关键词，优先级最高)
 
-# 输入: "database connection failed"
+// 输入: "database connection failed"
 keyword = pipe read(log_message) | extract_main_word ;
-# 输出: "database" (领域关键词)
+// 输出: "database" (领域关键词)
 
-# 输入: "用户登录失败异常"
+// 输入: "用户登录失败异常"
 keyword = pipe read(log_message) | extract_main_word ;
-# 输出: "用户" (名词)
+// 输出: "用户" (名词)
 ```
 
 ### 示例 4：混合文本
@@ -87,9 +87,9 @@ keyword = pipe read(log_message) | extract_main_word ;
 ```oml
 name: mixed_text
 ---
-# 输入: "HTTP请求超时"
+// 输入: "HTTP请求超时"
 keyword = pipe read(message) | extract_main_word ;
-# 输出: "HTTP" (英文 + 中文混合)
+// 输出: "HTTP" (英文 + 中文混合)
 ```
 
 ### 示例 5：链式处理
@@ -97,10 +97,10 @@ keyword = pipe read(message) | extract_main_word ;
 ```oml
 name: pipe_chain
 ---
-# 从日志中提取主要词，转为小写
+// 从日志中提取主要词，转为小写
 keyword = pipe read(log) | extract_main_word | to_str ;
 
-# 提取主要词后进行条件判断
+// 提取主要词后进行条件判断
 is_error = match keyword {
     "error" => true,
     "exception" => true,
@@ -232,7 +232,7 @@ encoded = pipe read(text) | extract_main_word | base64_encode ;
 
 ## 相关资源
 
-- [OML PipeFun 开发指南](./oml_pipefun_development_guide.md)
+- `wp-motor` 源码中的 OML PipeFun 实现
 - [jieba-rs GitHub](https://github.com/messense/jieba-rs)
 - [jieba-rs 文档](https://docs.rs/jieba-rs)
 

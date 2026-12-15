@@ -223,4 +223,4 @@ config = [
 ## Related Documentation
 
 - [Source Configuration Basics](./01-sources_basics.md)
-- [Connector Management](../README.md)
+- [Connector Management](../index.md)

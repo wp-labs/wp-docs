@@ -10,8 +10,86 @@ File Sink 用于将处理后的数据写入本地文件。支持多种数据格�
 |------|------|--------|------|
 | `fmt` | string | `json` | 输出格式 |
 | `base` | string | `./data/out_dat` | 输出目录 |
-| `file` | string | `out.dat` | 输出文件名 |
+| `file` | string | 见内置 id | 输出文件名。`file_json_sink` 默认 `default.json` |
 | `sync` | bool | `false` | 是否立即刷新到磁盘 |
+| `max_size` | int/string | 未设置 | 单文件最大容量（字节，或 `10MB`/`1GiB` 写法）。未设置或 `0` 表示不限容量、不滚动。不要把整数 `0` 写进连接器 default_params |
+| `max_rolls` | int | `3` | 保留的滚动文件个数（不含当前文件）；`0` 表示滚动时直接丢弃旧文件 |
+| `roll_compress` | string/bool | `none` | 归档压缩方式：`none` / `gzip` / `zip`（`true` 等价 `gzip`） |
+
+## 容量限制与滚动
+
+配置 `max_size` 后，写入前会检查当前文件大小：本次写入会超过上限时先滚动，
+再把记录写进新文件（单条记录不会被拆开，所以单个文件可能略超上限）。
+
+- 历史文件按序号命名：`default.json`（当前）→ `default.json.1`（最新历史）→ `default.json.2` → `default.json.3`；
+- `roll_compress` 可把历史文件归档成压缩包：`gzip` → `default.json.1.gz`（可直接 `gunzip`/`zcat`），`zip` → `default.json.1.zip`（标准 zip，内含单个同名条目）；默认 `none` 不压缩；
+- `max_rolls` 控制保留的历史文件个数，默认 `3`，即最多保留 `.1` ~ `.3`；超出后最旧的文件被删除；
+- 容量按**落盘字节**计算：开启 `compression` / `encryption` 时统计的是压缩/加密后的字节，且压缩流以 64KiB 块输出，触发粒度较粗；
+- 滚动时会对当前文件做收尾（压缩流 flush、`sync_all`），并为新文件重建压缩/加密流，因此每个滚动文件都能独立解密解压；
+- 归档压缩在独立阻塞线程中完成，失败时自动回退为不压缩归档，不会丢数据；
+- `max_rolls` / `roll_compress` 必须与 `max_size > 0` 一起使用，否则视为配置错误；
+- 重启续写已有文件时，容量从文件当前大小起算；
+- 滚动只在写入时按容量触发，进程停止时不会额外滚动（最后一批数据留在当前文件）；
+- 使用 `wpadm data stat sink-file` 统计文件型 Sink 的输出行数；`wpadm data validate` 用于校验数据分布和比例。
+- 目前只有 `protocol = "txt"`（默认）的文件 Sink 支持滚动，`protocol = "arrow"` 配 `max_size` / `max_rolls` / `roll_compress` 会报错。
+
+使用前需确认连接器 `allow_override` 中包含 `max_size` / `max_rolls` / `roll_compress`：
+
+```toml
+[[connectors]]
+id = "file_json_sink"
+type = "file"
+allow_override = [
+  "base", "file", "sync", "max_size", "max_rolls", "roll_compress",
+  "protocol", "compression", "encryption"
+]
+[connectors.params]
+fmt = "json"
+base = "./data/out_dat"
+file = "default.json"
+```
+
+> ⚠️ 不要把 `max_size` / `max_rolls` / `roll_compress` 写进 `[connectors.params]` 当默认值：
+> 覆盖参数时会做类型一致性校验（覆盖值类型必须与默认值相同），默认成整数 `0` 后
+> `max_size = "10MB"` 会被拒绝。不配默认值时的行为等价于不滚动（`max_size` 无限）。
+
+按 10MB 滚动、保留 3 份历史、历史文件 zip 归档：
+
+```toml
+[[sink_group.sinks]]
+name = "json"
+connect = "file_json_sink"
+params = { file = "app.json", max_size = "10MB", max_rolls = 3, roll_compress = "zip" }
+```
+
+## 内置 file sink
+
+社区构建按 kind=`file` 注册这些 id（`file_arrow_sink` 见 Arrow 页）：
+
+| id | `fmt` 默认 | `file` 默认 |
+|----|------------|-------------|
+| `file_json_sink` | `json` | `default.json` |
+| `file_proto_text_sink` | `proto-text` | `default.pbtxt` |
+| `file_proto_sink` | `proto-text` | `default.dat` |
+| `file_kv_sink` | `kv` | `default.kv` |
+| `file_raw_sink` | `raw` | `default.raw` |
+
+共同默认：`base = "./data/out_dat"`，`sync = false`。上述文本 id 的 `allow_override` 都包含 `base`、`file`、`sync`、`max_size`、`max_rolls`、`roll_compress`、`protocol`、`compression`、`encryption`，**不含 `fmt`**。
+
+因此：换输出格式不是改 sink 路由里的 `params.fmt`，也不是改 Rust 代码；而是换一个内置 id（上表），或在 `connectors/sink.d/*.toml` 里**再写一份连接器配置**（新 `id`，`type = "file"`），把目标 `fmt` 写进该文件的 `[connectors.params]`。需要在路由里临时改格式时，还要把 `fmt` 加进这份配置的 `allow_override`。
+
+`sync = true` 时每次写入后刷盘。`protocol = "arrow"` 用于 Arrow 文件（请用 `file_arrow_sink`）。`compression` / `encryption` 是对象，作用于落盘字节，和滚动归档的 `roll_compress` 不是同一个参数：
+
+```toml
+[sink_group.sinks.params.compression]
+enabled = true
+algo = "zstd"    # gzip | zstd
+
+[sink_group.sinks.params.encryption]
+enabled = true
+algo = "aes-256-gcm"   # aes-256-gcm | sm4-gcm
+key = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+```
 
 ## 支持的输出格式
 
@@ -29,12 +107,16 @@ File Sink 用于将处理后的数据写入本地文件。支持多种数据格�
 ### 示例 1: 基础 JSON 输出
 
 ```toml
-[[sinks]]
-name = "json_output"
-kind = "file"
+version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/json_output"
+
+[[sink_group.sinks]]
+name = "json_output"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./data/output"
 file = "results.json"
 ```
@@ -43,26 +125,78 @@ file = "results.json"
 
 ### 示例 2: CSV 格式输出
 
-```toml
-[[sinks]]
-name = "csv_export"
-kind = "file"
+内置 id 没有 `csv`。下面的「自建连接器」指在工作根的 `connectors/sink.d/` 下新增一份 **TOML 连接器定义**（配置，不是写代码），例如：
 
-[sinks.params]
+```toml
+# connectors/sink.d/10-file_csv_sink.toml
+[[connectors]]
+id = "file_csv_sink"
+type = "file"
+# 若还想在 [[sink_group.sinks]].params 里改 fmt，把 "fmt" 加入 allow_override
+allow_override = ["base", "file", "sync"]
+
+[connectors.params]
 fmt = "csv"
+base = "./data/out_dat"
+file = "default.csv"
+sync = false
+```
+
+```toml
+version = "2.0"
+
+[sink_group]
+name = "/sink/csv_export"
+
+[[sink_group.sinks]]
+name = "csv_export"
+connect = "file_csv_sink"
+
+[sink_group.sinks.params]
 base = "./exports"
 file = "data.csv"
 ```
 
-### 示例 3: 启用同步模式
+### 示例 3: JSON 输出携带 OML 输出名
 
 ```toml
-[[sinks]]
-name = "critical_sink"
-kind = "file"
+version = "2.0"
+[sink_group]
+name = "/sink/json_output"
+oml = ["network.netflow"]
 
-[sinks.params]
-fmt = "json"
+[[sink_group.sinks]]
+name = "json"
+connect = "file_json_sink"
+params = { file = "results.json" }
+```
+
+当记录来自 OML 输出时，引擎会把 OML `name` 作为批次级 `BatchMeta.oml_name` 传给 sink。具体输出形式由 sink 实现决定；当前核心文本 sink 会在 JSON/CSV 等结构化文本输出中追加 `wp_oml_name` 字段，Arrow framed sink 会把它写入 frame header tag。
+
+如需关闭文本 payload 中的 OML 元字段，可在 `sink_group` 级配置：
+
+```toml
+[sink_group]
+name = "/sink/json_output"
+oml = ["network.netflow"]
+wp_meta_disable = ["wp_oml_name"]
+```
+
+`wp_meta_disable` 只能放在 `[sink_group]`，不能放入 sink `params` 或 `wpgen.output.params`。当前支持的字段：`wp_oml_name`、`wp_event_md5`；该配置只控制 JSON/CSV 等文本 payload 字段输出，不关闭 Arrow framed 的 frame header tag。
+
+### 示例 4: 启用同步模式
+
+```toml
+version = "2.0"
+
+[sink_group]
+name = "/sink/critical"
+
+[[sink_group.sinks]]
+name = "critical_sink"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./data/critical"
 file = "important.json"
 sync = true
@@ -70,40 +204,33 @@ sync = true
 
 **说明**: 设置 `sync = true` 可确保数据实时写入磁盘，适合关键数据。
 
-### 示例 4: 多个输出文件
+### 示例 5: 多个输出文件
 
 ```toml
-# JSON 格式
-[[sinks]]
-name = "json_output"
-kind = "file"
+version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/multi"
+
+[[sink_group.sinks]]
+name = "json_output"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./data/json"
 file = "output.json"
 
-# CSV 格式
-[[sinks]]
-name = "csv_output"
-kind = "file"
-
-[sinks.params]
-fmt = "csv"
-base = "./data/csv"
-file = "output.csv"
-
-# 原始格式备份
-[[sinks]]
+[[sink_group.sinks]]
 name = "raw_backup"
-kind = "file"
+connect = "file_raw_sink"
 
-[sinks.params]
-fmt = "raw"
+[sink_group.sinks.params]
 base = "./backup"
 file = "backup.dat"
 sync = true
 ```
+
+CSV 需要上面的自建 `file_csv_sink`，实例里只覆盖 `base` 和 `file`。
 
 ## sync 参数说明
 
@@ -142,7 +269,7 @@ sync = true
 ## 输出格式示例
 
 ### JSON 格式
-```json
+```ndjson
 {"timestamp":"2026-02-07T10:30:00Z","level":"INFO","message":"User login"}
 {"timestamp":"2026-02-07T10:31:00Z","level":"WARN","message":"API timeout"}
 ```
@@ -165,12 +292,16 @@ timestamp=2026-02-07T10:31:00Z level=WARN message="API timeout"
 ### 场景 1: 应用日志收集
 
 ```toml
-[[sinks]]
-name = "app_log"
-kind = "file"
+version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/app_log"
+
+[[sink_group.sinks]]
+name = "app_log"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./logs"
 file = "app.log"
 sync = false
@@ -181,12 +312,16 @@ sync = false
 ### 场景 2: 审计日志
 
 ```toml
-[[sinks]]
-name = "audit_log"
-kind = "file"
+version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/audit"
+
+[[sink_group.sinks]]
+name = "audit_log"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./audit"
 file = "security.log"
 sync = true
@@ -196,13 +331,19 @@ sync = true
 
 ### 场景 3: 数据导出到 Excel
 
-```toml
-[[sinks]]
-name = "excel_export"
-kind = "file"
+使用自建 `file_csv_sink`（`fmt = "csv"` 写在连接器 params）：
 
-[sinks.params]
-fmt = "csv"
+```toml
+version = "2.0"
+
+[sink_group]
+name = "/sink/excel"
+
+[[sink_group.sinks]]
+name = "excel_export"
+connect = "file_csv_sink"
+
+[sink_group.sinks.params]
 base = "./exports"
 file = "report.csv"
 sync = false
@@ -212,13 +353,19 @@ sync = false
 
 ### 场景 4: 调试输出
 
-```toml
-[[sinks]]
-name = "debug_output"
-kind = "file"
+`show` 同样没有内置 id：在 `connectors/sink.d/` 再写一份 TOML，把 `fmt = "show"` 放进 `[connectors.params]`（与上面的 `file_csv_sink` 相同做法）：
 
-[sinks.params]
-fmt = "show"
+```toml
+version = "2.0"
+
+[sink_group]
+name = "/sink/debug"
+
+[[sink_group.sinks]]
+name = "debug_output"
+connect = "file_show_sink"
+
+[sink_group.sinks.params]
 base = "./debug"
 file = "trace.log"
 sync = true
@@ -229,31 +376,30 @@ sync = true
 ### 场景 5: 多格式备份
 
 ```toml
-# JSON - 用于程序处理
-[[sinks]]
-name = "json_sink"
-kind = "file"
+version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/backup"
+
+[[sink_group.sinks]]
+name = "json_sink"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 file = "data.json"
 
-# CSV - 用于 Excel 分析
-[[sinks]]
+[[sink_group.sinks]]
 name = "csv_sink"
-kind = "file"
+connect = "file_csv_sink"
 
-[sinks.params]
-fmt = "csv"
+[sink_group.sinks.params]
 file = "data.csv"
 
-# 原始格式 - 用于完整备份
-[[sinks]]
+[[sink_group.sinks]]
 name = "raw_backup"
-kind = "file"
+connect = "file_raw_sink"
 
-[sinks.params]
-fmt = "raw"
+[sink_group.sinks.params]
 file = "backup.dat"
 sync = true
 ```
@@ -263,20 +409,19 @@ sync = true
 ### 建议的命名方式
 
 ```toml
-# ✅ 带日期
-[sinks.params]
+[sink_group.sinks.params]
 file = "app_2024-01-01.log"
 ```
 
 ```toml
 # ✅ 描述性名称
-[sinks.params]
+[sink_group.sinks.params]
 file = "access.log"
 ```
 
 ```toml
 # ❌ 通用名称
-[sinks.params]
+[sink_group.sinks.params]
 file = "out.dat"
 ```
 
@@ -304,7 +449,7 @@ file = "out.dat"
 
 ```toml
 # ✅ 清晰明了
-[sinks.params]
+[sink_group.sinks.params]
 file = "user_login_2024-01.log"
 ```
 
@@ -314,7 +459,8 @@ file = "user_login_2024-01.log"
 
 ### 4. 定期清理旧文件
 
-配合日志轮转工具（如 logrotate）管理文件。
+优先使用 Sink 内置滚动（`max_size` + `max_rolls`，默认保留 3 份历史），
+需要长周期归档时再配合 `logrotate` 等外部工具。
 
 ### 5. 监控磁盘空间
 
@@ -357,11 +503,15 @@ tail -f ./data/output/results.json
 
 ### Q: 文件过大如何处理？
 
-**A**: 配合日志轮转工具：
-```bash
-# 使用 logrotate
-logrotate /etc/logrotate.d/wp-motor
+**A**: 用 Sink 自带的容量滚动（推荐），无需依赖外部工具：
+
+```toml
+params = { file = "app.json", max_size = "100MB", max_rolls = 3, roll_compress = "gzip" }
 ```
+
+历史文件会归档成 `app.json.1.gz`、`app.json.2.gz`、`app.json.3.gz`。
+
+也可以在项目外部配合 `logrotate` 等工具做长周期归档。
 
 ### Q: sync 参数如何选择？
 
@@ -390,5 +540,4 @@ File Sink 是最常用的输出方式，适合各种场景：
 
 ---
 
-**版本**: 1.15.0
-**更新日期**: 2026-02-07
+对齐 `wp-core-connectors 0.13.0` 内置 file sink。

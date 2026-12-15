@@ -49,10 +49,8 @@ target = "*"
 - `[models].knowledge` 是知识配置根目录，默认值为 `./models/knowledge`
 - `semantic_dict.toml` 默认读取 `${models.knowledge}/semantic_dict.toml`
 - `knowdb.toml` 默认读取 `${models.knowledge}/knowdb.toml`
-<<<<<<< HEAD
 - `fetch_timeout_ms` 默认 `300`；用于控制 realtime picker 单轮阻塞拉取的最长等待时间
-- `reload_timeout_ms` 默认 `10000`；CLI `--reload-timeout-ms` 优先于配置文件
-=======
+- `reload_timeout_ms` 默认 `10000`；用于设置配置热更新的兜底超时。
 
 ## 变量化建议
 
@@ -70,4 +68,3 @@ path = "${WORK_ROOT}/data/logs"
 ```
 
 涉及外部变量文件、敏感值和 `sec_key.toml` 约定时，参考：[配置变量与安全字典（`${VAR}` / `sec_key.toml`）](08-variables_and_sec_key.md)。
->>>>>>> e12a12ddfff02e2df9314d213ed044b50a41be0e

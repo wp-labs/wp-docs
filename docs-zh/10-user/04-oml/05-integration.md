@@ -118,7 +118,7 @@ timestamp : time = read(time) ;
 status : digit = read(status_code) ;
 uri = read(request_uri) ;
 
-# 创建结构化输出
+// 创建结构化输出
 log : obj = object {
     user : chars = read(user_id) ;
     time : time = read(timestamp) ;
@@ -138,19 +138,23 @@ version = "2.0"
 
 [sink_group]
 name = "输出组名称"
-oml = ["<OML 模型名称>", ...]  # 关联的 OML 模型
-rule = ["<WPL 规则模式>", ...]  # 可选：限定处理的规则
+oml = ["nginx_access"]          # set 名；也可以写成 set.item
+rule = []                        # 可选：不限定规则时留空
 parallel = 1                     # 可选：并行度
-tags = ["key:value", ...]        # 可选：标签
+tags = ["env:prod"]              # 可选：标签
 
 [[sink_group.sinks]]
 name = "输出目标名称"
 connect = "<连接器 ID>"
-tags = ["key:value", ...]
+tags = ["format:json"]
 
 [sink_group.sinks.params]
 # 连接器特定的参数
 ```
+
+> `oml` 可以写 set 名（如 `nginx_access`，订阅 set 下所有 item），也可以写限定名（如 `nginx_access.access`，只订阅该 item）。
+> 同一 set 的不同 item 可以分别配到不同 `sink_group`；但同一个 `集合名.输出名` 只能属于一个 group。
+> set 名和 `[[key]]` 都不能含 `.`。item key 可以含 `-` 和 `/`。同一个文件里的多个 `[[item]]` 之间不要写 `---`。`---` 之后、第一个 `[[item]]` 之前的 `static { ... }` 由这些输出共享。
 
 **示例**：`topology/sinks/web_logs.toml`
 
@@ -441,13 +445,13 @@ user_id = read(user_id) ;
 action = read(action) ;
 timestamp : time = Now::time() ;
 
-# 从数据库查询用户信息
+// 从数据库查询用户信息
 user_name, user_level =
     select name, level
     from users
     where id = read(user_id) ;
 
-# 聚合输出
+// 聚合输出
 activity : obj = object {
     user : obj = object {
         id : chars = read(user_id) ;
@@ -547,13 +551,14 @@ brokers = ["localhost:9092"]
 使用有意义的层次结构：
 
 ```oml
-# 好的示例
+// 好的示例
 rule : /nginx/access_log
 rule : /apache/access_log
 rule : /system/cpu_metrics
 
-# 避免过于宽泛
-rule : *  # 会匹配所有数据
+// 避免过于宽泛
+rule : *
+// 会匹配所有数据
 ```
 
 ### 3. Sink Group 组织
@@ -613,14 +618,16 @@ oml = []  # 明确表示不使用 OML
 
 **示例**：
 ```oml
-# OML 模型
+// OML 模型
 rule : /nginx/access_log
 
-# 数据 Rule
-/nginx/access  # ❌ 不匹配（缺少 _log）
+// 数据 Rule
+/nginx/access
+// ❌ 不匹配（缺少 _log）
 
-# 修正
-rule : /nginx/access*  # ✅ 匹配
+// 修正
+rule : /nginx/access*
+// ✅ 匹配
 ```
 
 ---
@@ -628,13 +635,13 @@ rule : /nginx/access*  # ✅ 匹配
 ### 问题 2：数据被重复处理
 
 **可能原因**：
-- 多个 Sink Group 匹配同一数据
-- 多个 OML 模型匹配同一 Rule
+- 同一个 item 被多个 Sink Group 订阅（不同 item 可以分别进不同 group，但同一个 `集合名.输出名` 只能属于一个 group）
+- 同一 set 内声明了多个 `[[item]]`：这是**预期的多输出**，不是重复处理
 
 **排查步骤**：
-1. 检查所有 Sink Group 的 `rule` 配置
-2. 确认是否需要并行处理
-3. 调整 Rule 模式避免重复
+1. 检查是否同一个 item 出现在多个 group 的 `oml` 中
+2. 确认是否使用了多个 `[[item]]`；如果是，按 `wp_oml_name` 区分输出
+3. 若不需要多输出，删除多余的 `[[item]]`
 
 ---
 
@@ -653,7 +660,7 @@ rule : /nginx/access*  # ✅ 匹配
 
 **示例**：
 ```oml
-# 容错处理
+// 容错处理
 port : digit = read(port) { _ : digit(80) } ;
 user_id = read(user_id) { _ : chars(unknown) } ;
 ```

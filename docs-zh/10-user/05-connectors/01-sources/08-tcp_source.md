@@ -7,24 +7,28 @@
 - 支持三种分帧模式：
   - `line`：按换行符分帧；行末的 CR/空格/Tab 会被去除
   - `len`：长度前缀（RFC 6587 octet-counting）：`<len><SP><payload>`
-  - `auto`（默认）：自动选择；默认优先 `len`，当 `prefer_newline=true` 时优先按行
+  - `auto`（默认）：先尝试长度前缀，取不到再按行
 
 ## 连接器定义（source.d）
 
 ```toml
-# connectors/source.d/12-tcp.toml
+# 生成文件名：connectors/source.d/{nn}-tcp_src.toml
 [[connectors]]
 id = "tcp_src"
 type = "tcp"
 # 允许覆写的键，兼容 syslog 的常见命名
-allow_override = ["addr", "port", "framing", "tcp_recv_bytes", "instances"]
+allow_override = [
+  "addr", "port", "framing", "tcp_recv_bytes", "instances",
+  "data_format", "tls", "compression", "encryption"
+]
 
 [connectors.params]
 addr = "0.0.0.0"
 port = 9000
 framing = "auto"          # auto|line|len
-tcp_recv_bytes = 256000   # 256KB
-# instances = 1             # 可选：多实例并行，默认 1，最大 16
+tcp_recv_bytes = 256000
+instances = 1             # 1..=16
+data_format = "ndjson"    # ndjson | arrow_ipc | arrow_framed
 ```
 
 ## 源配置（wpsrc.toml）
@@ -36,10 +40,11 @@ connect = "tcp_src"
 enable = true
 tags = ["source:tcp", "type:raw"]
 
-[[sources.params]]
+[sources.params]
 port = 19000
 framing = "auto"
 instances = 2
+data_format = "ndjson"
 ```
 
 
@@ -55,37 +60,56 @@ instances = 2
 - 接收端约束：长度最大 10MB、前缀最多 10 位十进制，异常时丢弃当前尝试，避免内存膨胀
 
 ### auto（自动）
-- 默认优先尝试 `len`，若解析失败则回退按行
-- 若已检测到"长度前缀进行中"（读到 `<digits><SP>` 但 payload 未到齐），会继续等待，而不会回退按行，避免误切分
+- 先尝试长度前缀，取不到再按行
+- 若已检测到“长度前缀进行中”（读到 `<digits><SP>` 但 payload 未到齐），会继续等待，而不会回退按行，避免误切分
 
-## 与 TCP Sink 联动（回环链路）
+## data_format
 
-为了便于端到端联调，本项目提供了通用 TCP Sink（kind=`tcp`）：
-- sink connectors：`connectors/sink.d/12-tcp.toml`
-- sink 参数：`addr`/`port`/`framing(line|len)`
-- 示例：`wpgen` 输出到 `tcp_sink`，`wparse` 以 `tcp_src` 监听同端口，实现本机回环
+`data_format` 决定收到的字节如何解码，取值 `ndjson`（默认）、`arrow_ipc`、`arrow_framed`。未知值会在校验阶段失败。它不改变分帧方式：分帧仍由 `framing` 决定。
 
-### 示例 wpgen（conf/wpgen.toml）
+## TLS、压缩与加密
+
+这三项是对象，写在连接器参数里。`tls.enabled` 不是 `true` 时不启用 TLS。Source 作为服务端时，`cert` 与 `key` 必须成对出现；`ca` 可选，用于校验客户端证书。
 
 ```toml
-[generator]
-mode = "sample"
-count = 10000
+[sources.params.tls]
+enabled = true
+cert = "/path/server.crt"
+key = "/path/server.key"
+# ca = "/path/client-ca.crt"
 
-[output]
-connect = "tcp_sink"
+[sources.params.compression]
+enabled = true
+algo = "zstd"    # gzip | zstd，默认 zstd
+level = 3
 
-[output.params]
-addr = "127.0.0.1"
-port = 19000
-framing = "line"  # 或 "len"
+[sources.params.encryption]
+enabled = true
+algo = "aes-256-gcm"   # aes-256-gcm | sm4-gcm
+key = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
 ```
 
-## 完整用例（usecase/core/tcp_roundtrip）
+压缩在加密之前编码，接收端按同一组参数解码。`encryption.key` 为 hex。
 
-目录：`usecase/core/tcp_roundtrip`
-- 启动：`./case_verify.sh`
-- 步骤：启动 wparse（tcp 源）→ wpgen 推送（tcp sink）→ 校验文件输出
+## 与 TCP Sink 联动
+
+对端使用内置 `tcp_sink`（kind=`tcp`）。两边的 `framing` 需要一致；启用 TLS 或压缩/加密时，两端参数也要一致。
+
+```toml
+version = "2.0"
+
+[sink_group]
+name = "/sink/tcp_out"
+
+[[sink_group.sinks]]
+name = "tcp_out"
+connect = "tcp_sink"
+
+[sink_group.sinks.params]
+addr = "127.0.0.1"
+port = 19000
+framing = "line"
+```
 
 ## 常见问题（FAQ）
 

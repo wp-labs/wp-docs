@@ -25,10 +25,10 @@ allow_override = [
 [connectors.params]
 endpoint = "http://localhost:8080/webhook"
 method = "POST"
-username = "${SEC_USERNAME}"
-password = "${SEC_PASSWORD}"
+username = ""
+password = ""
 fmt = "json"
-batch_size = 100
+batch_size = 1
 timeout_secs = 60
 max_retries = 3
 compression = "none"
@@ -40,8 +40,8 @@ compression = "none"
 |------|------|------|
 | `endpoint` | string | HTTP(S) 端点 URL（必填） |
 | `method` | string | HTTP 方法：GET、POST、PUT、PATCH、DELETE（默认 `POST`） |
-| `username` | string | HTTP Basic 认证用户名（可选） |
-| `password` | string | HTTP Basic 认证密码（可选） |
+| `username` | string | HTTP Basic 认证用户名。工厂默认是空字符串 |
+| `password` | string | HTTP Basic 认证密码。工厂默认是空字符串 |
 | `headers` | object | 自定义 HTTP 头，JSON 对象格式（可选） |
 | `fmt` | string | 输出格式：`json`、`ndjson`、`csv`、`kv`、`raw`、`proto-text`（默认 `json`） |
 | `batch_size` | int | 批量大小：1 表示单条发送，>1 表示批量发送（默认 `1`） |
@@ -100,6 +100,9 @@ field1=value3 field2=value4
 ## 认证
 
 ### HTTP Basic 认证
+
+工厂默认的 `username`、`password` 是空字符串。需要认证时再写入实际值，或写成环境变量占位符：
+
 ```toml
 [connectors.params]
 endpoint = "https://api.example.com/webhook"
@@ -152,7 +155,7 @@ HTTP sink 实现了指数退避重试机制：
 - 初始重试延迟：1 秒
 - 每次重试延迟翻倍（2秒、4秒、8秒...）
 - 对 5xx 服务器错误和网络故障进行重试
-- 不对 4xx 客户端错误重试（429 Too Many Requests 除外）
+- 不对 4xx 客户端错误重试（408 Request Timeout 与 429 Too Many Requests 除外）
 
 ## 性能优化建议
 

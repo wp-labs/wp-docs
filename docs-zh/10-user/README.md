@@ -21,6 +21,7 @@
 
 - [WPL 规则语言](03-wpl/index.md) — 解析与抽取
 - [OML 对象模型语言](04-oml/index.md) — 组装、富化与输出
+- [WarpFusion 与 WFL](12-wfusion/index.md) — 规则融合、语法与函数参考
 
 ## 4. 运维与排障
 

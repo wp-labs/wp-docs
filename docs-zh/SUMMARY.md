@@ -119,6 +119,12 @@
     - [隐私管道](10-user/04-oml/functions/privacy_pipes.md)
     - [starts_with 函数](10-user/04-oml/functions/starts_with.md)
     - [`static` 块：模型级常量](10-user/04-oml/functions/static_blocks.md)
+- [WarpFusion / WFL](10-user/12-wfusion/README.md)
+  - [WFL 语法参考](10-user/12-wfusion/04-wfl-syntax.md)
+  - [WFL 函数参考](10-user/12-wfusion/05-wfl-functions.md)
+  - [Sink 按记录分流](10-user/12-wfusion/01-sink-filter.md)
+  - [severity 与生命周期](10-user/12-wfusion/02-severity-lifecycle.md)
+  - [wfl explain](10-user/12-wfusion/03-wfl-explain.md)
 
 # 运维与排障
 

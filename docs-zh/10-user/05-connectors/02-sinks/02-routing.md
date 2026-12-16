@@ -60,7 +60,7 @@ connect = "file_json_sink"
 
 | 字段 | 说明 |
 |------|------|
-| `filter` | 表达式文件的路径，按进程当前工作目录打开。运行时读取该文件并求值，结果等于 `filter_expect` 才投递。这里写路径，不写行内表达式。wfusion 侧见同级目录 `wf-docs/01-sink-filter.md` |
+| `filter` | 表达式文件的路径，按进程当前工作目录打开。运行时读取该文件并求值，结果等于 `filter_expect` 才投递。这里写路径，不写行内表达式。wfusion 侧见 [Sink 按记录分流](../../12-wfusion/01-sink-filter.md) |
 | `filter_expect` | 布尔，默认 `true`。设为 `false` 时，条件为假才投递 |
 | `drop_when_error` | 发送失败时丢弃本条/本批，而不是写救援文件。默认 `false` |
 | `expect` | 覆盖占比：`ratio` + `tol`，或 `min` + `max`，两套不能同时写 |

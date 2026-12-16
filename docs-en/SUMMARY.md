@@ -120,6 +120,12 @@
     - [`starts_with(...)`: Prefix Filter](10-user/04-oml/functions/starts_with.md)
     - [`static` Blocks: Model-Scoped Constants](10-user/04-oml/functions/static_blocks.md)
     - [OML Pipe Functions](10-user/04-oml/functions/pipe_functions.md)
+- [WarpFusion / WFL](10-user/12-wfusion/README.md)
+  - [WFL Syntax Reference](10-user/12-wfusion/04-wfl-syntax.md)
+  - [WFL Functions Reference](10-user/12-wfusion/05-wfl-functions.md)
+  - [Per-record Sink Filter](10-user/12-wfusion/01-sink-filter.md)
+  - [severity and Lifecycle](10-user/12-wfusion/02-severity-lifecycle.md)
+  - [wfl explain](10-user/12-wfusion/03-wfl-explain.md)
 
 # Operations & Troubleshooting
 

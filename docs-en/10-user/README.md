@@ -21,6 +21,7 @@ Split of responsibility: declare `connect` and overridable params in configurati
 
 - [WPL Rule Language](03-wpl/index.md) — parse and extract
 - [OML Object Model Language](04-oml/index.md) — assemble, enrich, and output
+- [WarpFusion and WFL](12-wfusion/index.md) — rule fusion, syntax, and function reference
 
 ## 4. Operations & troubleshooting
 

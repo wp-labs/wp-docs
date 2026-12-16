@@ -166,6 +166,12 @@ TITLE_OVERRIDES = {
         "10-user/05-connectors/02-sinks/28-arrow_file_sink.md": "Arrow File Sink",
         "10-user/10-monitor/guide.md": "Wp-Monitor",
         "10-user/04-oml/functions/privacy_pipes.md": "隐私管道",
+        "10-user/12-wfusion/README.md": "WarpFusion / WFL",
+        "10-user/12-wfusion/01-sink-filter.md": "Sink 按记录分流",
+        "10-user/12-wfusion/02-severity-lifecycle.md": "severity 与生命周期",
+        "10-user/12-wfusion/03-wfl-explain.md": "wfl explain",
+        "10-user/12-wfusion/04-wfl-syntax.md": "WFL 语法参考",
+        "10-user/12-wfusion/05-wfl-functions.md": "WFL 函数参考",
     },
     "en": {
         "10-user/03-wpl/09-checker-guide.md": "Rule Checker",
@@ -197,6 +203,12 @@ TITLE_OVERRIDES = {
         "10-user/02-config/README.md": "Configuration Guide",
         "00-release/0.24.md": "0.24 Release Notes",
         "00-release/0.22.md": "0.22 Release Notes",
+        "10-user/12-wfusion/README.md": "WarpFusion / WFL",
+        "10-user/12-wfusion/01-sink-filter.md": "Per-record Sink Filter",
+        "10-user/12-wfusion/02-severity-lifecycle.md": "severity and Lifecycle",
+        "10-user/12-wfusion/03-wfl-explain.md": "wfl explain",
+        "10-user/12-wfusion/04-wfl-syntax.md": "WFL Syntax Reference",
+        "10-user/12-wfusion/05-wfl-functions.md": "WFL Functions Reference",
     },
 }
 
@@ -675,6 +687,30 @@ def expand_wpl(docs_root: Path, indent: str, lang: str) -> list[str]:
     return lines
 
 
+def expand_wfusion(docs_root: Path, indent: str, lang: str) -> list[str]:
+    lines: list[str] = []
+    root = "10-user/12-wfusion"
+    readme = docs_root / root / "README.md"
+    if not readme.exists():
+        return lines
+    title = link_title(docs_root, f"{root}/README.md", lang)
+    lines.append(f"{indent}- [{title}]({root}/README.md)")
+    child = indent + "  "
+    preferred = [
+        "04-wfl-syntax.md",
+        "05-wfl-functions.md",
+        "01-sink-filter.md",
+        "02-severity-lifecycle.md",
+        "03-wfl-explain.md",
+    ]
+    lines.extend(
+        expand_dir_flat_files(
+            docs_root, root, child, lang, preferred=preferred
+        )
+    )
+    return lines
+
+
 def expand_oml(docs_root: Path, indent: str, lang: str) -> list[str]:
     lines: list[str] = []
     root = "10-user/04-oml"
@@ -847,6 +883,7 @@ def part_languages(docs_root: Path, lang: str) -> list[str]:
     lines: list[str] = []
     lines.extend(expand_wpl(docs_root, "", lang))
     lines.extend(expand_oml(docs_root, "", lang))
+    lines.extend(expand_wfusion(docs_root, "", lang))
     return lines
 
 

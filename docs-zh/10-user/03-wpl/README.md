@@ -1,73 +1,36 @@
 # WPL 规则语言
 
-WPL (Warp Processing Language) 是 `wp-lang` 使用的规则语言，用于描述字段抽取、协议解析与简单判定逻辑。
+WPL（Warp Parse Language）是 Warp Parse 的声明式日志解析语言。用类型与结构描述日志形态，由引擎完成匹配与转换。
 
----
+## 与配置、OML 的边界
 
-## 📚 文档导航
+| 层 | 写什么 | 文档入口 |
+|----|--------|----------|
+| **TOML** | Source / Sink、全局与服务参数 | [配置指南](../02-config/index.md) |
+| **WPL** | 如何从原始字节抽出字段 | 本章 |
+| **OML** | 抽出后如何改写、投影、送往下游 | [OML](../04-oml/index.md) |
 
-### 按学习路径
+连接器只描述「数据从哪来、到哪去」；**解析语义在 WPL，加工语义在 OML**。
 
-```
-🆕 新手入门
-   ↓
-01-quickstart.md ────→ 5分钟上手，复制即用
-   ↓
-07-complete-types-example.md ──→ 🌟 完整功能演示（强烈推荐）
-   ↓
-02-core-concepts.md ──→ 理解设计理念和核心概念
-   ↓
-03-practical-guide.md → 按任务查找解决方案
-   ↓
-04-language-reference.md → 查阅类型和语法
-   ↓
-05-functions-reference.md → 查阅函数
-```
+## 文档地图
 
-### 按用户角色
+| 文档 | 用途 |
+|------|------|
+| [快速开始](./01-quickstart.md) | 第一条可运行规则 |
+| [语言基础](./02-wpl_basics.md) | 字段、类型、命名入门 |
+| [核心概念](./03-core-concepts.md) | 匹配、命名与组合 |
+| [解析示例](./04-wpl_example.md) | 常见格式示例 |
+| [实战指南](./05-practical-guide.md) | 真实格式写法与排错 |
+| [管道函数](./06-wpl_pipe_functions.md) | 预处理管道 |
+| [语言参考](./07-language-reference.md) | 完整语法与语义 |
+| [函数参考](./08-functions-reference.md) | 内建函数总览 |
+| [语法参考](./09-grammar-reference.md) | 语法速查 |
+| [完整类型示例](./10-complete-types-example.md) | 多类型合集速查 |
+| [分隔符模式](./11-sep-pattern.md) | Sep Pattern |
+| [字段函数](./functions/index.md) | 字段级函数索引与说明 |
+| [规则检查器](./12-checker-guide.md) | 校验 WPL、对照样例；**写完规则后使用**（含实现附录） |
 
-| 我是... | 推荐阅读 |
-|---------|---------|
-| **WPL 新手** | [01-quickstart.md](./01-quickstart.md) → [02-core-concepts.md](./02-core-concepts.md) |
-| **日常使用者** | [03-practical-guide.md](./03-practical-guide.md) - 按任务查找 |
-| **开发者/集成** | [04-language-reference.md](./04-language-reference.md) + [05-functions-reference.md](./05-functions-reference.md) |
-| **编译器开发** | [06-grammar-reference.md](./06-grammar-reference.md) - EBNF 语法 |
-
-### 按任务查找
-
-| 我想... | 查看文档 |
-|---------|---------|
-| 🚀 快速上手 | [01-quickstart.md](./01-quickstart.md) |
-| 🎯 **查看完整类型示例** | **[07-complete-types-example.md](./07-complete-types-example.md)** |
-| 💡 理解概念 | [02-core-concepts.md](./02-core-concepts.md) |
-| 📝 解析 Nginx 日志 | [03-practical-guide.md § 1](./03-practical-guide.md#1-解析-web-服务器日志) |
-| 📊 解析 JSON 数据 | [03-practical-guide.md § 2](./03-practical-guide.md#2-解析-json-数据) |
-| 🧩 区分合法 JSON 与坏 JSON | [04-language-reference.md § JSON-like 路由](./04-language-reference.md#-json-like-路由) |
-| 🔑 解析 KV 键值对 | [03-practical-guide.md § 3](./03-practical-guide.md#3-解析-kv-键值对) |
-| 🔐 处理 Base64 编码 | [03-practical-guide.md § 4](./03-practical-guide.md#4-处理编码数据) |
-| ✅ 验证字段 | [03-practical-guide.md § 5](./03-practical-guide.md#5-字段验证与过滤) |
-| 🔍 查某个类型 | [04-language-reference.md § 类型系统](./04-language-reference.md#📋-类型系统) |
-| ⚙️ 查某个函数 | [05-functions-reference.md](./05-functions-reference.md) |
-| 📖 查语法规则 | [06-grammar-reference.md](./06-grammar-reference.md) |
-
----
-
-## 📖 文档列表
-
-| 文档 | 内容 | 适合人群 |
-|------|------|---------|
-| [01-quickstart.md](./01-quickstart.md) | 5 分钟快速入门 + 3 个最常用场景 + 练习 | 所有人 |
-| **[07-complete-types-example.md](./07-complete-types-example.md)** | **完整类型系统示例 - 23 种类型速查** | **所有人** |
-| [02-core-concepts.md](./02-core-concepts.md) | 设计理念 + 类型系统 + 匹配语义 + 管道系统 | 想深入理解的用户 |
-| [03-practical-guide.md](./03-practical-guide.md) | 按任务组织的实战示例 + 常见问题 | 日常使用者 |
-| [04-language-reference.md](./04-language-reference.md) | 完整类型列表 + 语法元素 + 速查表 | 开发者 |
-| [05-functions-reference.md](./05-functions-reference.md) | 所有函数的标准化参考 | 开发者 |
-| [06-grammar-reference.md](./06-grammar-reference.md) | EBNF 形式化语法定义 | 编译器开发者 |
-| [09-checker-guide.md](./09-checker-guide.md) | checker 分层、API 设计与实现约定 | 工具开发者 / 集成开发者 |
-
----
-
-## ⚡ 快速示例
+## 快速示例
 
 ### Nginx 访问日志
 
@@ -117,56 +80,20 @@ package firewall {
 }
 ```
 
-更多示例请查看：[01-quickstart.md](./01-quickstart.md) 和 [03-practical-guide.md](./03-practical-guide.md)
+更多示例见 [快速开始](./01-quickstart.md) 与 [实战指南](./05-practical-guide.md)。
 
----
+## 完整类型系统示例
 
-## 🎯 完整类型系统示例
+需要一次看清主要数据类型时，直接打开 [完整类型示例](./10-complete-types-example.md)：可运行输入 + 规则 + 输出，覆盖基础、时间、网络、结构化、协议与编码等常见类型。
 
-**想快速了解 WPL 支持的所有数据类型？**
+## 核心特性
 
-👉 **[查看完整类型示例](./07-complete-types-example.md)** - 一个示例展示 23 种主要数据类型
-
-该文档包含：
-- ✅ **完整可运行**的输入数据 + WPL 规则 + 输出结果
-- ✅ **23 种类型**：基础、时间、网络、结构化、协议、编码
-- ✅ **每种类型详解**：语法、示例、使用场景
-- ✅ **常见组合模式**：复制即用的类型组合
-
-**适合：**
-- 🆕 新手快速了解 WPL 能力
-- 📚 开发者作为类型速查手册
-- 🔍 遇到陌生数据格式时快速查找对应类型
-
----
-
-## 🎯 核心特性
-
-- **声明式**：描述"是什么"，而非"怎么做"
-- **类型安全**：自动验证和转换（IP、时间、JSON 等）
+- **声明式**：描述「是什么」，而非「怎么做」
+- **类型安全**：自动验证与转换（IP、时间、JSON 等）
 - **组合性**：小规则组合成复杂规则
-- **强大的管道**：预处理（Base64/Hex 解码）+ 字段级验证
-- **灵活的匹配**：顺序、择一、可选、重复
-- **子字段提取**：JSON/KV 嵌套字段
+- **管道**：预处理（Base64/Hex 等）+ 字段级验证
+- **灵活匹配**：顺序、择一、可选、重复
 
----
+## 版本
 
-## 💬 快速帮助
-
-### 常见问题
-
-**Q: 从哪里开始学习？**
-A: 从 [01-quickstart.md](./01-quickstart.md) 开始，5 分钟即可上手。
-
-**Q: 如何解析我的日志格式？**
-A: 查看 [03-practical-guide.md](./03-practical-guide.md)，找到相似的场景并调整。
-
-**Q: 某个类型/函数怎么用？**
-A: 查看 [04-language-reference.md](./04-language-reference.md) 或 [05-functions-reference.md](./05-functions-reference.md)。
-
-**Q: 解析失败怎么调试？**
-A: 参考 [01-quickstart.md § 调试技巧](./01-quickstart.md#快速调试技巧) 或 [03-practical-guide.md § 常见问题](./03-practical-guide.md#7-常见问题)。
-
----
-
-**开始学习：** [01-quickstart.md](./01-quickstart.md) - 5分钟快速入门
+当前文档对齐 **wp-lang ~0.10** / **wpadm·wparse 0.42** 行为。语法细节以 [语言参考](./07-language-reference.md) 与 [字段函数](./functions/index.md) 为准。

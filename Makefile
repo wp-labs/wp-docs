@@ -1,6 +1,6 @@
 # Makefile for mdbook documentation management
 
-.PHONY: help build serve install clean summary summary-simple validate build-zh build-en build-all serve-zh serve-en sync sync-dry-run copy-theme copy-theme-zh copy-theme-en
+.PHONY: help build serve serve-both install clean summary summary-simple validate build-zh build-en build-all serve-zh serve-en sync sync-dry-run copy-theme copy-theme-zh copy-theme-en
 
 MDBOOK_VERSION := 0.5.2
 THEME_ASSET_VERSION := v20260507-1
@@ -12,9 +12,10 @@ help:
 	@echo "  build-zh      - Build Chinese version only"
 	@echo "  build-en      - Build English version only"
 	@echo "  build-all     - Build all language versions (same as build)"
-	@echo "  serve         - Serve Chinese version (http://localhost:3000)"
+	@echo "  serve         - Serve zh:3000 and en:3001 (language switch needs both)"
 	@echo "  serve-zh      - Serve Chinese version (http://localhost:3000)"
 	@echo "  serve-en      - Serve English version (http://localhost:3001)"
+	@echo "  serve-both    - Same as serve"
 	@echo "  install       - Install required tools"
 	@echo "  summary       - Generate structured SUMMARY.md"
 	@echo "  summary-simple- Generate simple SUMMARY.md"
@@ -35,7 +36,7 @@ install:
 	fi
 	@echo "Installing markdown-link-check..."
 	@if ! command -v markdown-link-check &> /dev/null; then \
-		npm install -g markdown-link-check; \
+		npm install -g markdown-link-check --registry https://registry.npmjs.org/; \
 	fi
 
 # Build all language versions
@@ -80,8 +81,18 @@ copy-assets:
 	@mkdir -p book
 	@cp index.html book/
 
-# Serve documentation locally (Chinese, default port 3000)
-serve: copy-theme serve-zh
+# Serve both languages so the topbar language switch (zh:3000 / en:3001) works locally.
+serve: serve-both
+
+serve-both: copy-theme
+	@echo "Starting Chinese docs on http://localhost:3000 and English on http://localhost:3001..."
+	@echo "(Ctrl-C stops both)"
+	@(cd docs-zh && mdbook serve --hostname 0.0.0.0 --port 3000) & \
+	zh_pid=$$!; \
+	(cd docs-en && mdbook serve --hostname 0.0.0.0 --port 3001) & \
+	en_pid=$$!; \
+	trap 'kill $$zh_pid $$en_pid 2>/dev/null' INT TERM EXIT; \
+	wait $$zh_pid $$en_pid
 
 # Serve Chinese version
 serve-zh: copy-theme-zh
@@ -105,12 +116,12 @@ summary-simple:
 
 # Validate markdown links and formatting
 validate:
-	@echo "Validating markdown links..."
-	@if command -v markdown-link-check &> /dev/null; then \
-		markdown-link-check **/*.md; \
-	else \
-		echo "markdown-link-check not found. Install with: npm install -g markdown-link-check"; \
-	fi
+	@echo "Validating relative markdown links (README ↔ index alias)..."
+	@python3 scripts/check_md_links.py
+	@echo "markdown-link-check is available for optional per-file checks:"
+	@command -v markdown-link-check >/dev/null \
+		&& echo "  markdown-link-check -c .markdown-link-check.json <file.md>" \
+		|| echo "  (not on PATH; npm install -g markdown-link-check --registry https://registry.npmjs.org/)"
 
 # Sync docs from configured upstream sources
 sync:

@@ -50,6 +50,6 @@ wpgen data clean --work-root . -c wpgen.toml
 
 ## Related Docs
 
-- CLI usage guide: [index.md](index.md)
-- Runtime usage: [runtime.md](runtime.md)
-- Project tool usage: [project.md](project.md)
+- [CLI index](index.md)
+- [`wparse` runtime](runtime.md)
+- [`wproj` project tool](project.md)

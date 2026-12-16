@@ -14,24 +14,29 @@
 
 - **File Connector**: 从文件读取数据
 - **Kafka Connector**: 从 Kafka 消息队列消费数据
-- **Syslog Connector**: 接收 Syslog 协议数据
+- **Syslog Connector**: 接收 Syslog 协议数据（同一 `syslog_src`，用 `protocol` 选 UDP 或 TCP）
 - **TCP Connector**: 通过 TCP 套接字接收数据
+- 社区构建还注册 `http`、`mysql`、`postgres`、`count`
 
 ### 2. 连接器定义
 
 连接器定义存储在 `connectors/source.d/` 目录下：
 
 ```toml
-# connectors/source.d/kafka_src.toml
+# 生成文件名：connectors/source.d/{nn}-kafka_src.toml
 [[connectors]]
 id = "kafka_src"
 type = "kafka"
-allow_override = ["topic", "group_id", "config"]
+allow_override = [
+  "brokers", "topic", "group_id", "config",
+  "data_format", "batch_size", "batch_timeout_ms", "batch_max_bytes"
+]
 
 [connectors.params]
 brokers = "localhost:9092"
-topic = ["access_log"]
-group_id = "wparse_default_group"
+topic = "wp_events"
+group_id = "wp_events_group"
+data_format = "ndjson"
 ```
 
 ### 3. 源配置结构
@@ -44,9 +49,8 @@ enable = true
 connect = "kafka_src"
 tags = ["env:production"]
 
-[[sources.params]]
-topic = "events"
-# 或使用 params_override (别名)
+[sources.params]
+topic = "wp_events"
 ```
 
 ## 配置步骤
@@ -110,7 +114,7 @@ topic = "nginx_access_log"
 [[sources]]
 key = "syslog_tcp_1"
 enable = true
-connect = "syslog_tcp_src"
+connect = "syslog_src"
 tags = ["protocol:tcp", "env:production"]
 
 [sources.params]
@@ -121,7 +125,7 @@ protocol = "tcp"
 
 ## 相关文档
 
-- [连接器管理](../README.md)
+- [连接器管理](../index.md)
 - [文件源配置](./02-file_source.md)
 - [Kafka 源配置](./03-kafka_source.md)
 - [Syslog 源配置](./04-syslog_source.md)

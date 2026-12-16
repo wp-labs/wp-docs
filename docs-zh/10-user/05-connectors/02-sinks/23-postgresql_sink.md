@@ -1,68 +1,44 @@
 # PostgreSQL Sink
 
-PostgreSQL sink 用于将解析后的记录写入 PostgreSQL 表。它会根据 `columns` 生成 `INSERT IGNORE` 语句，适合幂等重试场景；仅接受 Record 数据（不支持 raw 输入）。
+PostgreSQL Sink 的连接器类型是 `postgres`，定义 ID 为 `postgres_sink`。它把 OML 输出的 Record 按 `columns` 指定的顺序批量写入表；不接受 raw 输入。
 
-## 连接器定义
+## 配置
 
-推荐使用仓库自带模板（位于 `connectors/sink.d/50-mysql.toml`，配置项与 MySQL 保持一致）：
+工厂 `default_params` 是 `endpoint = "localhost:5432"`、`database = "wp_data"`、`table = "wp_events"`、`username = "root"`、`columns = ["wp_event_id", "payload"]`、`batch_size = 1024`。项目配置建议写成 `127.0.0.1:5432`。`password` 不在 `allow_override` 里，模板也不写该键。下面是可写进项目的连接器；密码放在连接器 params，不要指望 sink params 覆盖它，除非把 `password` 加进白名单。
 
 ```toml
 [[connectors]]
-id = "postgresql_sink"
-type = "postgresql"
-allow_override = ["endpoint", "username", "password", "database", "table", "columns", "batch_size"]
+id = "postgres_sink"
+type = "postgres"
+allow_override = ["endpoint", "database", "table", "username", "batch", "columns"]
 
 [connectors.params]
-endpoint = "localhost:5432"
-username = "${SEC_USERNAME}"
+endpoint = "127.0.0.1:5432"
+database = "wp_data"
+username = "root"
 password = "${SEC_PASSWORD}"
-database = "wparse"
-table = "nginx_logs"
-columns = ["sip", "timestamp", "http/request", "status", "size", "referer", "http/agent", "wp_event_id"]
-batch_size = 1024
+table = "wp_events"
+columns = ["wp_event_id", "payload"]
 ```
-
-## 可用参数
-
-| 参数 | 类型 | 说明 |
-|------|------|------|
-| `endpoint` | string | PostgreSQL 地址（`host:port`，必填） |
-| `username` | string | 用户名（可选，默认 `postgres`） |
-| `password` | string | 密码（可选） |
-| `database` | string | 目标数据库（必填） |
-| `table` | string | 目标表名（必填） |
-| `columns` | array | 列名列表，决定写入字段顺序（必填） |
-| `batch_size` | int | 批量写入条数（可选） |
-
-## 配置示例
-
-### 基础用法
 
 ```toml
 version = "2.0"
 
 [sink_group]
-name = "all"
-oml = ["/*"]
-batch_timeout_ms=5000   # 当数据在设置的这个时间范围内不满足批量插入数量时自动插入
-parallel = 8
+name = "/sink/postgres"
+oml = ["nginx_access"]
 
 [[sink_group.sinks]]
 name = "main"
-connect = "postgresql_sink"
-
-[sink_group.sinks.params]
-endpoint = "localhost:5432"
-username = "${SEC_USERNAME}"
-password = "${SEC_PASSWORD}"
-database = "wparse"
-table = "nginx_logs"
-columns = ["sip", "timestamp", "http/request", "status", "size", "referer", "http/agent", "wp_event_id"]
-batch_size = 1024
+connect = "postgres_sink"
 ```
 
-## 注意事项
+`endpoint` 是 `host:port`，`database` 是数据库名，`table` 是目标表；`columns` 必须是字符串数组。记录缺少某列时，该列写入 `NULL`。连接 URL 可由进程环境变量 `POSTGRES_URL` 覆盖。
 
-- `columns` 中的字段名需与 OML 输出字段一致；缺失的表字段会以 `NULL` 写入。
-- 可通过环境变量 `POSTGRESQL_URL` 覆盖连接串（格式：`postgresql://user:pass@host:port/db`）。
-- PostgreSQL 的配置项与 MySQL 完全一致，仅连接器 `type`、端口与连接信息不同。
+参数缺失时回落 `PostgresConf` 默认值：`password = "dayu"`，`database = "wparse"`。工厂模板已经写了 `database = "wp_data"`，因此实际库名以模板为准，不会落到 `wparse`。
+
+当前工厂定义同时出现 `batch` 和 `batch_size`，但 Sink 实现直接写入上游交付的 Record 批次，没有使用这两个值控制批量。因此这里不把它们作为可用的批量调节参数介绍。
+
+当前实现生成 `INSERT INTO ... VALUES ...`，没有 `ON CONFLICT` 处理；若重试可能遇到唯一键冲突，需要在数据库侧或上游流程中处理。字段值会转成字符串并转义单引号，不提供数据库类型映射。
+
+依据：`wp-connectors v0.27.0` 的 `src/postgres/factory.rs`、`src/postgres/config.rs` 与 `src/postgres/sink.rs`。

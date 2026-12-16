@@ -32,6 +32,6 @@ wproj rescue stat --work-root . --json
 
 ## Related Docs
 
-- CLI usage guide: [index.md](index.md)
-- Project tool usage: [project.md](project.md)
-- Runtime usage: [runtime.md](runtime.md)
+- [CLI index](index.md)
+- [`wproj` project tool](project.md)
+- [`wparse` runtime](runtime.md)

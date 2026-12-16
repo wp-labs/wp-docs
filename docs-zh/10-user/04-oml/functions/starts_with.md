@@ -70,10 +70,10 @@ warning_message = pipe take(log_message) | starts_with('WARN');
 ```oml
 name : classify_secure_requests
 ---
-# 如果是 HTTPS，标记为安全
+// 如果是 HTTPS，标记为安全
 is_secure = pipe take(url) | starts_with('https://') | map_to(true);
 
-# 如果是 HTTPS，设置安全级别
+// 如果是 HTTPS，设置安全级别
 security_level = pipe take(url) | starts_with('https://') | map_to(3);
 ```
 
@@ -92,7 +92,7 @@ security_level = pipe take(url) | starts_with('https://') | map_to(3);
 ```oml
 name : extract_specific_prefix
 ---
-# 提取特定前缀的字段
+// 提取特定前缀的字段
 https_url = pipe take(url) | starts_with('https://');
 ftp_url = pipe take(url) | starts_with('ftp://');
 websocket_url = pipe take(url) | starts_with('wss://');
@@ -105,10 +105,10 @@ websocket_url = pipe take(url) | starts_with('wss://');
 ```oml
 name : normalize_paths
 ---
-# 只接受绝对路径
+// 只接受绝对路径
 absolute_path = pipe take(file_path) | starts_with('/');
 
-# 只接受相对路径
+// 只接受相对路径
 relative_path = pipe take(file_path) | starts_with('./');
 ```
 
@@ -154,7 +154,7 @@ info = pipe take(message) | starts_with('[INFO]');
 ```oml
 name : file_type_check
 ---
-# 注意：这个示例假设 filename 已经被规范化
+// 注意：这个示例假设 filename 已经被规范化
 json_file = pipe take(filename) | starts_with('data_') | map_to('json');
 ```
 

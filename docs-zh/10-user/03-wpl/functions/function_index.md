@@ -27,7 +27,7 @@
 | 函数 | 语法 | 说明 | 文档 |
 |------|------|------|------|
 | `digit_has` | `digit_has(value)` | 检查数值字段是否等于指定值 | - |
-| `digit_in` | `digit_in([value1, value2, ...])` | 检查数值字段是否在值列表中 | - |
+| `digit_in` | `digit_in([value1,value2,...])` | 检查数值字段是否在值列表中。数组逗号后不要加空格 | - |
 | `digit_range` | `digit_range(begin, end)` | 检查数值是否在指定范围内（闭区间） | [📖 详细文档](./digit_range.md) |
 | `f_digit_has` | `f_digit_has(target, value)` | 检查指定字段是否等于指定数值 | - |
 | `f_digit_in` | `f_digit_in(target, [values])` | 检查指定字段是否在数值列表中 | - |
@@ -111,100 +111,79 @@
 
 ```wpl
 rule example_pipeline {
-    # 1. 选择字段
-    | take(message)
-
-    # 2. 检查条件
-    | chars_has(error)
-
-    # 3. 转换处理
-    | chars_replace(error, ERROR)
+    // 1. 已有字符串字段  2. 条件检查  3. 再做替换
+    (chars:message
+      | chars_has(error)
+      | chars_replace(error, ERROR))
 }
 ```
 
 ### 复杂条件组合
 
 ```wpl
-rule complex_filter {
-    # 检查状态码范围
-    | take(status)
-    | digit_range(200, 299)  # 2xx 成功状态码
+rule status_ok {
+    // 状态码落在 2xx
+    (digit:status | digit_range(200, 299))
+}
 
-    # 检查消息内容
-    | take(message)
-    | regex_match('(?i)(success|ok|complete)')
+rule message_ok {
+    // 消息含成功类关键词
+    (chars:message | regex_match('(?i)(success|ok|complete)'))
 }
 ```
 
 ### 分支逻辑
 
 ```wpl
-rule branching_logic {
-    # 分支 1：错误日志
-    (
-        | take(level)
-        | chars_in([ERROR, FATAL])
-    )
-    |
-    # 分支 2：警告日志
-    (
-        | take(level)
-        | chars_in([WARN, WARNING])
-    )
+rule error_log {
+    // 分支：错误级别
+    (chars:level | chars_in([ERROR, FATAL]))
+}
+
+rule warn_log {
+    // 分支：警告级别
+    (chars:level | chars_in([WARN, WARNING]))
 }
 ```
 
 ## 性能参考
 
-| 函数类型 | 典型性能 | 说明 |
-|----------|----------|------|
-| 字段选择 | < 100ns | 极快，基于索引查找 |
-| 字符串匹配 | < 1μs | 简单字符串比较 |
-| 数值匹配 | < 100ns | 简单数值比较 |
-| 范围检查 | < 500ns | 线性扫描多个范围 |
-| 正则匹配 | 1-100μs | 取决于模式复杂度 |
-| Base64 解码 | 1-10μs | 取决于字符串长度 |
-| 字符串替换 | 1-10μs | 取决于字符串长度 |
+选型优先看语义是否匹配：固定词用 `chars_has` / `chars_in`，前缀用 `starts_with`，连续整数范围用 `digit_range`，复杂模式再用 `regex_match`。
 
 ## 最佳实践
 
 ### 1. 合理使用函数类型
 
 ```wpl
-# ✅ 推荐：简单匹配使用 chars_has
-| chars_has(error)
+// ✅ 推荐：固定词用 chars_has
+(chars:message | chars_has(error))
 
-# ⚠️ 过度使用：简单匹配不需要正则
-| regex_match('^error$')  # 性能较差
+// ⚠️ 不推荐：固定词硬上正则（更慢、更绕）
+(chars:message | regex_match('^error$'))
 ```
 
 ### 2. 优先使用专用函数
 
 ```wpl
-# ✅ 推荐：数值范围使用 digit_range
-| digit_range(200, 299)
+// ✅ 推荐：连续整数用 digit_range（参数须无符号）
+(digit:status | digit_range(200, 299))
 
-# ⚠️ 不推荐：用正则匹配数字
-| regex_match('^2\d{2}$')  # 性能较差
+// ⚠️ 不推荐：用正则去凑数字区间
+(chars:status | regex_match('^2\d\d$'))
 ```
 
 ### 3. 先选择字段再处理
 
 ```wpl
-# ✅ 正确
-| take(message)
-| chars_replace(old, new)
-
-# ❌ 错误：没有活动字段
-| chars_replace(old, new)  # 会失败
+// take 挂在已解析字段后，再做转换
+(json | take(message) | chars_replace(old, new))
 ```
 
 ### 4. 组合使用条件函数
 
 ```wpl
-# ✅ 推荐：先用简单条件过滤，再用复杂条件
-| chars_has(error)          # 快速过滤
-| regex_match('error:\d+')  # 精确匹配
+// 先精确命中，再用模式收紧
+(chars:message | chars_has(error) | regex_match('error:\\d+'))
 ```
 
 ## 函数对比
@@ -219,11 +198,8 @@ rule branching_logic {
 | 适用场景 | 已知固定值 | 复杂模式 |
 
 ```wpl
-# 简单匹配：使用 chars_has
-| chars_has(ERROR)
-
-# 复杂匹配：使用 regex_match
-| regex_match('(?i)error:\s*\d+')
+(chars:level | chars_has(ERROR))                      // 固定值
+(chars:message | regex_match('(?i)error:\s*\d+'))     // 复杂模式（正则用单引号）
 ```
 
 ### digit_in vs digit_range
@@ -231,15 +207,12 @@ rule branching_logic {
 | 特性 | digit_in | digit_range |
 |------|----------|-------------|
 | 用途 | 离散值检查 | 范围检查 |
-| 参数 | 值列表 | 范围列表 |
+| 参数 | 值列表 | `begin, end` 两个无符号整数 |
 | 适用场景 | 特定值（如状态码） | 连续范围 |
 
 ```wpl
-# 离散值：使用 digit_in
-| digit_in([200, 404, 500])
-
-# 连续范围：使用 digit_range
-| digit_range(200, 299)
+(digit:status | digit_in([200,404,500]))   // 离散集合
+(digit:status | digit_range(200, 299))     // 连续区间
 ```
 
 ### 目标字段函数 vs 活动字段函数
@@ -252,17 +225,12 @@ rule branching_logic {
 | 便利性 | 需要额外步骤 | 一步到位 |
 
 ```wpl
-# 活动字段函数
-| take(status)
-| digit_has(200)
-
-# 目标字段函数（更简洁）
-| f_digit_has(status, 200)
+(digit:status | digit_has(200))        // 当前活跃字段
+(json | f_digit_has(status, 200))      // 按名字选字段
 ```
-
 ## 相关文档
 
-- **开发指南**: [WPL Field Function 开发指南](../../guide/wpl_field_func_development_guide.md)
+- **实现入口**：`wp-lang/src/eval/builtins/registry.rs`（以 `warp-parse` 锁定的 `wp-lang 0.10.0` 源码为准）
 - **字段引用**: [Field Reference](./field_reference.md)
 - **分隔符**: [Separator Guide](./separator.md)
 

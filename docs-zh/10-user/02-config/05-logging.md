@@ -13,10 +13,12 @@
 ```toml
 [log_conf]
 output = "File"   # Console|File|Both
-level  = "warn,ctrl=info，dfx=info"
+level  = "warn,ctrl=info,dfx=info"
 [log_conf.file]
 path = "./data/logs"   # 目录会自动创建；文件名按可执行名自动命名，如 wparse.log
 ```
+
+`level` 里多个 target 只用 **ASCII 逗号** `,` 分隔（例如 `warn,ctrl=info`）。不要用中文逗号 `，`，否则整段会被当成一个非法 level。
 
 本地联调（同时输出到控制台）：
 ```toml

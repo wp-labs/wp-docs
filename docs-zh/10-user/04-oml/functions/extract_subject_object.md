@@ -40,13 +40,13 @@
 - **实体词**：n（名词）、nr（人名）、ns（地名）、nt（机构名）等
 - **状态词**：失败、成功、超时、异常、错误等
 
-### 3. Debug 模式
+### 3. 管道写法
 
-可选的 debug 模式输出详细分析信息：
-- 分词结果
-- 词性标注
-- 匹配规则
-- 置信度评分
+`extract_subject_object` 是零参管道，OML 里不能传参，也不能打开内部 debug 字段。
+
+```oml
+structure = read(log_message) | extract_subject_object ;
+```
 
 ## 使用示例
 
@@ -57,17 +57,17 @@ name: basic_extract
 ---
 log_message : chars = take() ;
 
-# 提取主客体结构
+// 提取主客体结构
 structure = pipe read(log_message) | extract_subject_object ;
 
-# 输入: "database connection failed"
-# 输出:
-#   structure = {
-#     "subject": "database",
-#     "action": "",
-#     "object": "",
-#     "status": "failed"
-#   }
+// 输入: "database connection failed"
+// 输出:
+//   structure = {
+//     "subject": "database",
+//     "action": "",
+//     "object": "",
+//     "status": "failed"
+//   }
 ```
 
 ### 示例 2：提取各个字段
@@ -77,21 +77,21 @@ name: extract_fields
 ---
 log : chars = take() ;
 
-# 提取结构
+// 提取结构
 structure = pipe read(log) | extract_subject_object ;
 
-# 分别提取各字段
+// 分别提取各字段
 subject = structure.subject ;
 action = structure.action ;
 object = structure.object ;
 status = structure.status ;
 
-# 输入: "Server failed to connect database"
-# 输出:
-#   subject: "Server"
-#   action: "connect"
-#   object: "database"
-#   status: "failed"
+// 输入: "Server failed to connect database"
+// 输出:
+//   subject: "Server"
+//   action: "connect"
+//   object: "database"
+//   status: "failed"
 ```
 
 ### 示例 3：与条件判断结合
@@ -102,7 +102,7 @@ name: conditional_analysis
 log_message : chars = take() ;
 structure = pipe read(log_message) | extract_subject_object ;
 
-# 判断是否为失败状态
+// 判断是否为失败状态
 is_failed = match structure.status {
     "failed" => true,
     "失败" => true,
@@ -111,7 +111,7 @@ is_failed = match structure.status {
     _ => false
 };
 
-# 判断是否为连接相关操作
+// 判断是否为连接相关操作
 is_connection = match structure.action {
     "connect" => true,
     "连接" => true,
@@ -124,30 +124,30 @@ is_connection = match structure.action {
 ```oml
 name: english_log
 ---
-# 测试用例 1: 主体 + 状态
+// 测试用例 1: 主体 + 状态
 log1 : chars = chars(database connection failed) ;
 result1 = pipe read(log1) | extract_subject_object ;
-# subject="database", status="failed"
+// subject="database", status="failed"
 
-# 测试用例 2: 主体 + 动作 + 状态
+// 测试用例 2: 主体 + 动作 + 状态
 log2 : chars = chars(User authentication failed) ;
 result2 = pipe read(log2) | extract_subject_object ;
-# subject="User", action="authentication", status="failed"
+// subject="User", action="authentication", status="failed"
 
-# 测试用例 3: 状态 + 动作 + 对象
+// 测试用例 3: 状态 + 动作 + 对象
 log3 : chars = chars(Failed to connect database) ;
 result3 = pipe read(log3) | extract_subject_object ;
-# subject="database", action="connect", status="Failed"
+// subject="database", action="connect", status="Failed"
 
-# 测试用例 4: 完整结构
+// 测试用例 4: 完整结构
 log4 : chars = chars(Server failed to connect database) ;
 result4 = pipe read(log4) | extract_subject_object ;
-# subject="Server", action="connect", object="database", status="failed"
+// subject="Server", action="connect", object="database", status="failed"
 
-# 测试用例 5: 主体 + 动作 + 状态
+// 测试用例 5: 主体 + 动作 + 状态
 log5 : chars = chars(Request processing timeout) ;
 result5 = pipe read(log5) | extract_subject_object ;
-# subject="Request", action="processing", status="timeout"
+// subject="Request", action="processing", status="timeout"
 ```
 
 ### 示例 5：中文日志
@@ -155,20 +155,20 @@ result5 = pipe read(log5) | extract_subject_object ;
 ```oml
 name: chinese_log
 ---
-# 测试用例 1: 主体 + 动作 + 状态
+// 测试用例 1: 主体 + 动作 + 状态
 log1 : chars = chars(数据库连接失败) ;
 result1 = pipe read(log1) | extract_subject_object ;
-# subject="数据库", action="连接", status="失败"
+// subject="数据库", action="连接", status="失败"
 
-# 测试用例 2: 主体 + 动作 + 状态
+// 测试用例 2: 主体 + 动作 + 状态
 log2 : chars = chars(用户登录失败) ;
 result2 = pipe read(log2) | extract_subject_object ;
-# subject="用户", action="登录", status="失败"
+// subject="用户", action="登录", status="失败"
 
-# 测试用例 3: 完整结构
+// 测试用例 3: 完整结构
 log3 : chars = chars(服务器连接数据库超时) ;
 result3 = pipe read(log3) | extract_subject_object ;
-# subject="服务器", action="连接", object="数据库", status="超时"
+// subject="服务器", action="连接", object="数据库", status="超时"
 ```
 
 ### 示例 6：混合语言日志
@@ -179,11 +179,11 @@ name: mixed_language
 log : chars = chars(HTTP请求超时) ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 输出:
-#   subject: "HTTP"
-#   action: "请求"
-#   object: ""
-#   status: "超时"
+// 输出:
+//   subject: "HTTP"
+//   action: "请求"
+//   object: ""
+//   status: "超时"
 ```
 
 ### 示例 7：复杂日志场景
@@ -194,11 +194,11 @@ name: complex_scenario
 log : chars = chars(The server is running) ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 输出:
-#   subject: "server"
-#   action: "running"  # -ing 后缀识别为动作
-#   object: ""
-#   status: ""
+// 输出:
+//   subject: "server"
+//   action: "running"  （-ing 后缀识别为动作）
+//   object: ""
+//   status: ""
 ```
 
 ## 工作原理
@@ -291,60 +291,6 @@ for word in tokens:
             elif action_seen and object.is_empty():
                 object = word   // action 后的第一个实体 → 对象
 ```
-
-## Debug 模式
-
-### 启用方式
-
-Debug 模式在代码中通过 `ExtractSubjectObject` 结构体的 `debug` 字段控制：
-
-```rust
-// 在 Rust 代码中
-pub struct ExtractSubjectObject {
-    pub debug: bool,  // 设置为 true 启用 debug
-}
-```
-
-### Debug 输出结构
-
-启用 debug 后，输出对象会包含 `debug` 字段，内容为 JSON 格式：
-
-```json
-{
-  "tokenization": ["Server", "failed", "to", "connect", "database"],
-  "pos_tags": [
-    ["Server", "eng"],
-    ["failed", "eng"],
-    ["to", "eng"],
-    ["connect", "eng"],
-    ["database", "eng"]
-  ],
-  "rules_matched": {
-    "subject": "rule2: core_pos(eng) + non_stopword",
-    "action": "rule1: action_verb_match",
-    "object": "rule1: domain_entity_match (after_action)",
-    "status": "rule1: status_word_match"
-  },
-  "confidence": {
-    "subject": 0.8,
-    "action": 1.0,
-    "object": 1.0,
-    "status": 1.0
-  }
-}
-```
-
-### Debug 字段说明
-
-- **tokenization**: 分词结果（所有词）
-- **pos_tags**: 词性标注（词 + 词性）
-- **rules_matched**: 每个字段匹配的规则
-  - `rule1`: 优先级高（词典匹配）
-  - `rule2`: 优先级中（词缀规则、词性规则）
-  - `rule3`: 优先级低（回退规则）
-- **confidence**: 置信度（0.0-1.0）
-  - 1.0：词典直接匹配
-  - 0.7-0.8：规则推断
 
 ## 准确率测试
 
@@ -569,13 +515,13 @@ name: combined_nlp
 ---
 log : chars = take() ;
 
-# 提取主要词（快速）
+// 提取主要词（快速）
 keyword = pipe read(log) | extract_main_word ;
 
-# 提取完整结构（详细）
+// 提取完整结构（详细）
 structure = pipe read(log) | extract_subject_object ;
 
-# 使用两者结果
+// 使用两者结果
 is_error_by_keyword = match keyword {
     "error" => true,
     _ => false
@@ -596,10 +542,10 @@ name: json_output
 log : chars = take() ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 转换为 JSON 字符串用于存储/传输
+// 转换为 JSON 字符串用于存储/传输
 json_output = pipe read(structure) | to_json ;
 
-# 输出: {"subject":"Server","action":"connect","object":"database","status":"failed"}
+// 输出: {"subject":"Server","action":"connect","object":"database","status":"failed"}
 ```
 
 ### 与条件判断组合
@@ -610,7 +556,7 @@ name: conditional_routing
 log : chars = take() ;
 structure = pipe read(log) | extract_subject_object ;
 
-# 根据状态路由
+// 根据状态路由
 severity = match structure.status {
     "failed" => digit(3),
     "timeout" => digit(3),
@@ -627,19 +573,19 @@ severity = match structure.status {
 2. **领域适配**：词典针对日志场景优化，其他领域可能需要调整
 3. **性能考虑**：首次调用会初始化 jieba 词典（~50ms），后续调用快速
 4. **编码要求**：输入必须是有效的 UTF-8 字符串
-5. **调试模式**：debug 模式会输出额外字段，生产环境建议关闭
+5. **无参数**：管道只接受 `extract_subject_object`，没有 debug 开关
 
 ## 相关资源
 
 - [extract_main_word 使用指南](./extract_main_word.md) - 关键词提取
-- [OML 管道函数参考](./pipe_functions.md) - 所有 PipeFun 文档
-- [OML PipeFun 开发指南](../../guide/oml_pipefun_development_guide.md) - 开发新函数
+- [OML 函数参考](../04-functions-reference.md) - 所有 PipeFun 文档
+- `wp-motor` 源码中的 OML PipeFun 实现 - 开发新函数
 - [jieba-rs GitHub](https://github.com/messense/jieba-rs)
 - [jieba-rs 文档](https://docs.rs/jieba-rs)
 
 ## 源代码位置
 
-- **定义**: `crates/wp-oml/src/language/syntax/functions/pipe/extract_word.rs`
+- **定义**: `crates/wp-oml/src/language/syntax/functions/pipe/other.rs`
 - **实现**: `crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs`
 - **测试**: `crates/wp-oml/src/core/evaluator/transform/pipe/extract_word.rs:649-1374`
 

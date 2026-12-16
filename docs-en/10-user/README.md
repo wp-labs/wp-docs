@@ -1,27 +1,36 @@
 # User Guide
 
-Welcome to the Warp Parse documentation.
+This directory is the Warp Parse user documentation hub. Read in the layers below (same as the sidebar).
 
-> This is the English version. 中文版请点击 [中文](/zh/).
+## 1. Getting started
 
-## Quick Start
+1. [Product Overview](01-cli/overview/product.md)
+2. [Getting Started](01-getting-started.md)
+3. [WarpParse Core Concepts](00-core-concepts.md)
+4. [WarpParse vs Vector](06-warp-parse-vs-vector.md)
 
-1. [Getting Started](01-getting-started.md) - Quick start guide
-2. [WarpParse Core Concepts Quick Reference](00-core-concepts.md) - key concepts and terminology
-3. [CLI Usage Guide](01-cli/README.md) - full product, CLI, and operations manual
-4. [Configuration](02-config/README.md) - Basic configuration
-5. [WPL Language](03-wpl/README.md) - WPL rule language
-6. [Connectors](05-connectors/README.md) - Sources and Sinks management
+## 2. Runtime & configuration
 
-## Documentation Navigation
+- [CLI Usage Guide](01-cli/index.md)
+- [Configuration Guide](02-config/index.md) — how to write project / route / `wparse.toml`
+- [Connectors](05-connectors/index.md) — parameters and examples for each Source/Sink **type**
 
-| Section | Description |
-|---------|-------------|
-| [Getting Started](01-getting-started.md) | First-run walkthrough |
-| [Core Concepts](00-core-concepts.md) | Warp Parse concepts and terminology |
-| [CLI Usage Guide](01-cli/README.md) | Synced upstream usage and operations docs |
-| [Configuration](02-config/README.md) | Configuration files and options |
-| [WPL Language](03-wpl/README.md) | Warp Parse Language guide |
-| [OML Language](04-oml/README.md) | Object Model Language guide |
-| [Connectors](05-connectors/README.md) | Sources and Sinks configuration |
-| [Troubleshooting](09-FQA/troubleshooting.md) | Common issues and solutions |
+Split of responsibility: declare `connect` and overridable params in configuration, then look up type-specific fields in the connector docs.
+
+## 3. Rule languages
+
+- [WPL Rule Language](03-wpl/index.md) — parse and extract
+- [OML Object Model Language](04-oml/index.md) — assemble, enrich, and output
+- [WarpFusion and WFL](12-wfusion/index.md) — rule fusion, syntax, and function reference
+
+## 4. Operations & troubleshooting
+
+- [Wp-Monitor](10-monitor/guide.md)
+- [FAQ / Troubleshooting](09-faq/troubleshooting.md)
+- [User suggestions Q&A](09-faq/user_suggestions_qa.md)
+- [wp-skills](11-skills/wp-skills.md)
+
+## 5. Advanced practice
+
+- [WPL learning objectives](07-wpl-learning-objectives.md)
+- [Hands-on tutorials (T1–T4)](08-hands-on-tutorials.md)

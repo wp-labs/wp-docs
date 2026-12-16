@@ -26,7 +26,7 @@ WPL (Warp Processing Language) 是一种**声明式规则语言**，用于描述
 ### 核心特点
 
 - **声明式**：描述"数据是什么"，而非"如何提取"
-- **类型安全**：自动验证和转换（IP、时间、JSON 等 37 种类型）
+- **类型安全**：自动验证和转换（IP、时间、JSON 等 **37** 种类型）
 - **强大灵活**：支持 JSON/KV 嵌套提取、Base64 解码、字段验证等
 - **易于学习**：5 分钟即可上手基础用法
 
@@ -44,7 +44,7 @@ WPL (Warp Processing Language) 是一种**声明式规则语言**，用于描述
 
 **WPL 支持 23 种主要数据类型**，涵盖基础类型、时间、网络、结构化数据、协议和编码等。
 
-👉 **查看完整示例：** [07-complete-types-example.md](./07-complete-types-example.md)
+👉 **查看完整示例：** [10-complete-types-example.md](./10-complete-types-example.md)
 
 该文档包含：
 - ✅ 所有 23 种类型的完整示例代码
@@ -55,7 +55,7 @@ WPL (Warp Processing Language) 是一种**声明式规则语言**，用于描述
 **快速预览主要类型：**
 - **基础**：`digit`、`float`、`chars`、`bool`
 - **时间**：`time/clf`、`time_3339`、`time_2822`、`time_timestamp`
-- **网络**：`ip`、`ip_net`、`port`、`domain`、`url`
+- **网络**：`ip`、`ip_net`、`port`
 - **结构化**：`json`、`kvarr`、`array`
 - **协议**：`http/request`、`http/status`、`http/method`、`http/agent`
 - **编码**：`hex`、`base64`
@@ -215,46 +215,48 @@ package 包名 {
 ### 字段命名
 
 ```wpl
-type:name              # 命名字段
-digit:status           # status = 数字
-ip:client_ip           # client_ip = IP地址
+type:name              // 命名字段
+digit:status           // status = 数字
+ip:client_ip           // client_ip = IP地址
 ```
 
 ### 忽略字段
 
 ```wpl
-_                      # 忽略 1 个字段
-2*_                    # 忽略 2 个字段
-5*_                    # 忽略 5 个字段
+_                      // 忽略 1 个字段
+2*_                    // 忽略 2 个字段
+5*_                    // 忽略 5 个字段
 ```
 
-### 格式控制
+### 格式控制与分隔符
+
+`<[,]>` 是方括号包裹，不是逗号分隔。空格分隔符写成 `\s`。`_` 是忽略类型，重复次数写在类型前面（`2*_`）。
 
 ```wpl
-<[,]>                  # 方括号包裹：[content]
-<{,}>                  # 花括号包裹：{content}
-"                      # 引号包裹："content"
-^N                     # 固定 N 个字符
+<[,]>                  // 方括号包裹：[content]
+<{,}>                  // 花括号包裹：{content}
+"                      // 引号包裹："content"
+\s                     // 空格分隔符
 ```
 
 ### 重复模式
 
 ```wpl
-kvarr                  # 自动解析所有KV
-3*ip                   # 重复 3 次
-12*digit               # 重复 12 次
+kvarr                  // 自动解析所有KV
+3*ip                   // 重复 3 次
+12*digit               // 重复 12 次
 ```
 
 ### 子字段提取
 
 ```wpl
-# JSON 子字段
+// JSON 子字段
 json(chars@name, digit@age)
 
-# KV 子字段
+// KV 子字段
 kvarr(chars@host, digit@port)
 
-# 嵌套字段
+// 嵌套字段
 json(chars@user/name, digit@user/age)
 ```
 
@@ -265,27 +267,27 @@ json(chars@user/name, digit@user/age)
 ### 解析带引号的字段
 
 ```wpl
-chars":url             # "http://example.com"
-http/agent":ua         # "Mozilla/5.0..."
+chars":url             // "http://example.com"
+http/agent":ua         // "Mozilla/5.0..."
 ```
 
 ### 解析带特殊分隔符的数据
 
 ```wpl
-# 逗号分隔
+// 逗号分隔
 (digit, ip, chars)\,
 
-# 分号分隔
+// 分号分隔
 (digit, ip, chars)\;
 
-# 字段级分隔符（优先级更高）
+// 字段级分隔符（优先级更高）
 digit\,, ip\;, chars\s
 ```
 
 ### 可选分组
 
 ```wpl
-opt(chars:tag)         # 单字段可选分组
+opt(chars:tag)         // 单字段可选分组
 (digit, time), opt(chars:tag)
 ```
 
@@ -303,25 +305,25 @@ opt(chars:tag)         # 单字段可选分组
 ### 1. 从简单开始
 
 ```wpl
-# 第 1 步：最简单
+// 第 1 步：最简单
 (digit)
 
-# 第 2 步：添加字段
+// 第 2 步：添加字段
 (digit, ip)
 
-# 第 3 步：添加命名
+// 第 3 步：添加命名
 (digit:status, ip:client)
 
-# 第 4 步：添加复杂类型
+// 第 4 步：添加复杂类型
 (digit:status, ip:client, json(chars@name))
 ```
 
 ### 2. 使用 opt() 定位问题
 
 ```wpl
-# 如果某个部分导致失败，把它拆成独立分组再用 opt 包裹
+// 如果某个部分导致失败，把它拆成独立分组再用 opt 包裹
 (digit), opt(ip), (time, chars)
-# 如果 ip 解析失败，其他分组仍然可以继续定位问题
+// 如果 ip 解析失败，其他分组仍然可以继续定位问题
 ```
 
 ### 3. 检查分隔符
@@ -333,12 +335,16 @@ opt(chars:tag)         # 单字段可选分组
 规则：(digit, ip, chars)\,
 ```
 
+### 4. 本机离线跑样例
+
+用 **`wpadm rule parse`**（与当前 wparse 同版本）验证规则：将 `parse.wpl` 与 `sample.dat` 放到 `models/wpl/<名>/` 后执行。步骤见 [12-checker-guide.md](./12-checker-guide.md#给规则作者的-cli)。不要用过期的独立命令 `wpl-check` 当验收标准。
+
 ---
 
 ## 下一步
 
 ### 理解概念
-→ [02-core-concepts.md](./02-core-concepts.md) - 理解 WPL 的设计理念
+→ [03-core-concepts.md](./03-core-concepts.md) - 理解 WPL 的设计理念
 
 **你将学到：**
 - 为什么 WPL 这样设计？
@@ -350,7 +356,7 @@ opt(chars:tag)         # 单字段可选分组
 ---
 
 ### 解决实际问题
-→ [03-practical-guide.md](./03-practical-guide.md) - 按任务查找解决方案
+→ [05-practical-guide.md](./05-practical-guide.md) - 按任务查找解决方案
 
 **你将学到：**
 - 解析 Web 服务器日志（Nginx/Apache）
@@ -363,8 +369,8 @@ opt(chars:tag)         # 单字段可选分组
 ---
 
 ### 查阅参考
-→ [04-language-reference.md](./04-language-reference.md) - 完整类型和语法参考
-→ [05-functions-reference.md](./05-functions-reference.md) - 所有函数参考
+→ [07-language-reference.md](./07-language-reference.md) - 完整类型和语法参考
+→ [08-functions-reference.md](./08-functions-reference.md) - 所有函数参考
 
 ---
 
@@ -464,8 +470,8 @@ package practice {
 
 ## 相关资源
 
-- 核心概念：[02-core-concepts.md](./02-core-concepts.md)
-- 实战指南：[03-practical-guide.md](./03-practical-guide.md)
-- 语言参考：[04-language-reference.md](./04-language-reference.md)
-- 函数参考：[05-functions-reference.md](./05-functions-reference.md)
-- 语法规范：[06-grammar-reference.md](./06-grammar-reference.md)
+- 核心概念：[03-core-concepts.md](./03-core-concepts.md)
+- 实战指南：[05-practical-guide.md](./05-practical-guide.md)
+- 语言参考：[07-language-reference.md](./07-language-reference.md)
+- 函数参考：[08-functions-reference.md](./08-functions-reference.md)
+- 语法规范：[09-grammar-reference.md](./09-grammar-reference.md)

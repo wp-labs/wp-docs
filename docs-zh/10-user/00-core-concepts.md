@@ -159,7 +159,7 @@ ETL 是 Extract（提取）、Transform（转换）、Load（加载）的缩写�
 | `wproj data stat` | 统计数据 | `wproj data stat` |
 | `wpgen sample` | 生成测试数据 | `wpgen sample -n 3000` |
 | `wparse batch` | 批处理模式 | `wparse batch --stat 3 -p` |
-| `wparse daemon` | 守护进程模式 | `wparse daemon --stat-print` |
+| `wparse daemon` | 守护进程模式 | `wparse daemon --stat 3 -p` |
 | `wprescue batch` | 恢复失败数据 | `wprescue batch` |
 
 ---
@@ -169,15 +169,15 @@ ETL 是 Extract（提取）、Transform（转换）、Load（加载）的缩写�
 阅读完本文档后，建议按以下顺序学习：
 
 1. **[快速开始](01-getting-started.md)**：10 分钟跑通第一个示例
-2. **[CLI 使用手册](01-cli/README.md)**：阅读 `warp-parse/docs/use` 同步过来的完整产品、CLI 与运维文档
+2. **[CLI 使用手册](01-cli/index.md)**：阅读 `warp-parse/docs/use` 同步过来的完整产品、CLI 与运维文档
 3. **[WPL 语言基础](03-wpl/01-quickstart.md)**：学习数据提取规则
-4. **[OML 语言基础](04-oml/README.md)**：学习数据组装规则
+4. **[OML 语言基础](04-oml/index.md)**：学习数据组装规则
 
 ---
 
 ## 相关文档
 
 - [快速开始](01-getting-started.md)
-- [CLI 使用手册](01-cli/README.md)
-- [WPL 语言](03-wpl/README.md)
-- [OML 语言](04-oml/README.md)
+- [CLI 使用手册](01-cli/index.md)
+- [WPL 语言](03-wpl/index.md)
+- [OML 语言](04-oml/index.md)

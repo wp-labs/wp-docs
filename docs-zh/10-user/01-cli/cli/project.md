@@ -276,6 +276,6 @@ wproj self update --yes
 
 ## 相关文档
 
-- 功能与 CLI 使用指南: [index.md](index.md)
-- 运行时管理面使用说明: [../operations/admin.md](../operations/admin.md)
-- 远程工程拉取与规则热更新 SOP: [../operations/project-sync.md](../operations/project-sync.md)
+- [功能与 CLI](index.md)
+- [运行时管理](../operations/admin.md)
+- [工程热更新 SOP](../operations/project-sync.md)

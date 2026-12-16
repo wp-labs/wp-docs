@@ -1,21 +1,24 @@
 # CLI Usage Guide
 
-This directory contains operator-facing and integration-facing documentation.
+Operator- and integration-facing CLI documentation.
+
+Suggested reading order:
+
+1. Read [Product Overview](overview/product.md) under **User Guide** in the sidebar first
+2. Open [CLI index](cli/index.md), then the tool pages you need
+3. Use runtime / generator / project / rescue pages as needed
+4. For live instances, see runtime admin
+5. For remote sync and hot reload, see the project-sync SOP
 
 ## Documents
 
-- `overview/`
-- Product overview: [overview/product.md](overview/product.md)
-- `cli/`
-- CLI usage guide: [cli/index.md](cli/index.md)
-- `wparse` runtime usage: [cli/runtime.md](cli/runtime.md)
-- `wpgen` generator usage: [cli/generator.md](cli/generator.md)
-- `wproj` project tool usage: [cli/project.md](cli/project.md)
-- `wprescue` and rescue-data usage: [cli/rescue.md](cli/rescue.md)
-- `operations/`
-- Runtime admin usage: [operations/admin.md](operations/admin.md)
-- Remote project sync and rule reload SOP: [operations/project-sync.md](operations/project-sync.md)
-
-## Chinese Counterpart
-
-- [../zh/README.md](../../../docs-zh/10-user/01-cli/README.md)
+| Doc | Description |
+|-----|-------------|
+| [Product Overview](overview/product.md) | Positioning and components (also under User Guide) |
+| [CLI index](cli/index.md) | CLI overview |
+| [`wparse` runtime](cli/runtime.md) | Runtime and batch |
+| [`wpgen` generator](cli/generator.md) | Generators |
+| [`wproj` project tool](cli/project.md) | Project init and checks |
+| [`wprescue`](cli/rescue.md) | Rescue data |
+| [Runtime admin](operations/admin.md) | Admin surface |
+| [Project sync SOP](operations/project-sync.md) | Remote sync and hot reload |

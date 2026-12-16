@@ -18,7 +18,7 @@
 
 ## 启用运行时管理面
 
-规则热更新依赖运行时管理面。按 [admin.md](admin.md) 配置 `conf/wparse.toml`。
+规则热更新依赖运行时管理面。按 [运行时管理](admin.md) 配置 `conf/wparse.toml`。
 
 ## 首次部署
 
@@ -118,5 +118,4 @@ wproj engine status \
 
 ## 相关文档
 
-- 运行时管理面使用说明: [admin.md](admin.md)
-- 对应英文版: [../../en/operations/project-sync.md](../../../../docs-en/10-user/01-cli/operations/project-sync.md)
+- [运行时管理](admin.md)

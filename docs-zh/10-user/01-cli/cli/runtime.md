@@ -7,8 +7,8 @@
 如果你要做的是：
 
 - 在线状态查询和 reload：看 [../operations/admin.md](../operations/admin.md)
-- 工程初始化、检查和模型查看：看 [project.md](project.md)
-- 测试数据生成：看 [generator.md](generator.md)
+- 工程初始化、检查和模型查看：看 [`wproj` 项目工具](project.md)
+- 测试数据生成：看 [`wpgen` 生成器](generator.md)
 
 ## 命令定位
 
@@ -84,6 +84,6 @@ wparse batch --work-root .
 
 ## 相关文档
 
-- 功能与 CLI 使用指南: [index.md](index.md)
-- 运行时管理面使用说明: [../operations/admin.md](../operations/admin.md)
-- 项目工具使用指南: [project.md](project.md)
+- [功能与 CLI](index.md)
+- [运行时管理](../operations/admin.md)
+- [`wproj` 项目工具](project.md)

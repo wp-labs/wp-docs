@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-72b7c040.js"></script>
+        <script src="../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -204,9 +204,10 @@
 <tr><td><a href="#什么是-oml">什么是 OML</a></td><td>OML 简介</td></tr>
 <tr><td><a href="#最小示例">最小示例</a></td><td>5 行代码上手</td></tr>
 <tr><td><a href="#基本语法">基本语法</a></td><td>配置结构、WPL 关联、语法规则</td></tr>
+<tr><td><a href="#3-多输出一个订阅多个转换">多输出</a></td><td>一个订阅产出多个 <code>[[item]]</code></td></tr>
 <tr><td><a href="#三个最常用操作">三个最常用操作</a></td><td>读取字段、类型转换、数据聚合</td></tr>
 <tr><td><a href="#常见数值计算">常见数值计算</a></td><td><code>calc(...)</code> 算术表达式</td></tr>
-<tr><td><a href="#常用数据类型">常用数据类型</a></td><td>8 种数据类型速查</td></tr>
+<tr><td><a href="#常用数据类型">常用数据类型</a></td><td>常用类型子集（完整集合含 <code>bool</code>）</td></tr>
 <tr><td><a href="#常用内置函数">常用内置函数</a></td><td>时间函数</td></tr>
 <tr><td><a href="#read-vs-take两种读取模式">read vs take</a></td><td>两种读取模式对比</td></tr>
 <tr><td><a href="#完整示例日志处理">完整示例</a></td><td>日志处理完整示例</td></tr>
@@ -240,15 +241,16 @@ rule : &lt;WPL 规则匹配模式&gt;
 &lt;目标字段&gt;[:&lt;类型&gt;] = &lt;表达式&gt; ;
 </code></pre>
 <h3 id="2-wpl-与-oml-的关联"><a class="header" href="#2-wpl-与-oml-的关联">2. WPL 与 OML 的关联</a></h3>
-<p><strong>关键概念</strong>：一个 WPL 规则可以对应一个或多个 OML 配置。</p>
+<p><strong>关键概念</strong>：一个 WPL 规则对应一个 OML set；set 内可以声明一个或多个 <code>[[item]]</code>，每个 item 产出一份输出。</p>
 <pre><code>WPL 解析 → 数据携带 rule 标识 → 匹配 OML 的 rule 字段 → 执行转换
 </code></pre>
 <p><strong>示例</strong>：</p>
-<pre><code class="language-oml"># OML 配置
+<pre><code class="language-oml">// OML 配置
 name : nginx_access
-rule : /nginx/access_log    # 匹配 WPL 的 package/rule 值
+// 匹配 WPL 的 package/rule 值
+rule : /nginx/access_log
 ---
-# 转换逻辑...
+// 转换逻辑...
 </code></pre>
 <p>当 WPL 解析后的数据携带 <code>rule = /nginx/access_log</code> 时，这个 OML 配置会被自动应用。</p>
 <p><strong>支持通配符</strong>：</p>
@@ -257,7 +259,28 @@ rule : /nginx/access_log    # 匹配 WPL 的 package/rule 值
 <li><code>rule : */access_log</code> - 匹配所有以 /access_log 结尾的规则</li>
 <li><code>rule : *</code> - 匹配所有规则</li>
 </ul>
-<h3 id="3-必须记住的规则"><a class="header" href="#3-必须记住的规则">3. 必须记住的规则</a></h3>
+<h3 id="3-多输出一个订阅多个转换"><a class="header" href="#3-多输出一个订阅多个转换">3. 多输出（一个订阅，多个转换）</a></h3>
+<p>一个 OML 文件可以声明多个 <code>[[item]]</code>，同一条 WPL rule 的数据会同时产出多份输出：</p>
+<pre><code class="language-oml">name : web_outputs
+rule : /nginx/access_log
+---
+
+[[basic]]
+uri = read(request_uri) ;
+
+[[detail]]
+uri = read(request_uri) ;
+status : digit = read(status) ;
+</code></pre>
+<ul>
+<li><code>name</code> 是 set 名，<code>[[basic]]</code> / <code>[[detail]]</code> 是 item 名；</li>
+<li>输出使用限定名 <code>web_outputs.basic</code> / <code>web_outputs.detail</code>；</li>
+<li>set 名和 <code>[[key]]</code> 都不能含 <code>.</code>（<code>.</code> 只用于 <code>集合名.输出名</code>）。item key 可以含 <code>-</code> 和 <code>/</code>；</li>
+<li>item 之间不要再写 <code>---</code>；</li>
+<li><code>---</code> 之后、<code>[[item]]</code> 之前的 <code>static { ... }</code> 由该订阅下所有输出共享；</li>
+<li>没有 <code>[[...]]</code> 的旧文件仍然是一个隐式 item，行为不变。</li>
+</ul>
+<h3 id="4-必须记住的规则"><a class="header" href="#4-必须记住的规则">4. 必须记住的规则</a></h3>
 <ul>
 <li>每个配置条目必须以分号 <code>;</code> 结束</li>
 <li>使用 <code>---</code> 分隔配置的不同部分</li>
@@ -269,13 +292,13 @@ rule : /nginx/access_log    # 匹配 WPL 的 package/rule 值
 <p><strong>场景</strong>：从输入数据中提取字段</p>
 <pre><code class="language-oml">name : read_example
 ---
-# 读取单个字段
+// 读取单个字段
 user_id = read(user_id) ;
 
-# 读取并指定类型
+// 读取并指定类型
 port : digit = read(port) ;
 
-# 读取时提供默认值
+// 读取时提供默认值
 country = read(country) { _ : chars(CN) } ;
 </code></pre>
 <p><strong>输入示例</strong>：</p>
@@ -291,16 +314,16 @@ country = "CN"  # 使用默认值
 <p><strong>场景</strong>：转换字段类型</p>
 <pre><code class="language-oml">name : type_conversion
 ---
-# 字符串转 IP
+// 字符串转 IP
 src_ip : ip = read(src_ip) ;
 
-# 字符串转整数
+// 字符串转整数
 port : digit = read(port) ;
 
-# 字符串转浮点数
+// 字符串转浮点数
 cpu_usage : float = read(cpu) ;
 
-# 字符串转时间
+// 字符串转时间
 event_time : time = read(time) ;
 </code></pre>
 <p><strong>输入示例</strong>：</p>
@@ -340,10 +363,16 @@ mem_usage = "60.2"
     }
 }
 </code></pre>
+<p>对象里可以用 <code>* = read(字段)</code> 把源对象的键值展开进来。源字段缺失或不是对象时不写键，后面的具名成员覆盖同名键：</p>
+<pre><code class="language-oml">metric : obj = object {
+    * = read(metric) ;
+    tenant_id = read(option:[tenant_id]) ;
+} ;
+</code></pre>
 <h4 id="创建数组"><a class="header" href="#创建数组">创建数组</a></h4>
 <pre><code class="language-oml">name : create_array
 ---
-# 收集多个字段到数组
+// 收集多个字段到数组
 ports : array = collect read(keys:[sport, dport]) ;
 </code></pre>
 <p><strong>输入</strong>：</p>
@@ -371,6 +400,7 @@ bucket : digit = calc(read(uid) % 16) ;
 <li>除零、字段缺失、非数值输入、整数溢出、<code>NaN/inf</code> 都会返回 <code>ignore</code></li>
 </ul>
 <h2 id="常用数据类型"><a class="header" href="#常用数据类型">常用数据类型</a></h2>
+<p>下面是日常声明里最常见的子集。<code>bool</code> 属于同一套类型系统。时间子类型、<code>url</code>、<code>domain</code>、<code>ip_net</code> 等完整集合见 <a href="./06-grammar-reference.html">06-grammar-reference.md</a> 的 <code>data_type</code>。</p>
 <div class="table-wrapper">
 <table>
 <thead>
@@ -381,6 +411,7 @@ bucket : digit = calc(read(uid) % 16) ;
 <tr><td><code>chars</code></td><td>字符串</td><td><code>name : chars = read() ;</code></td></tr>
 <tr><td><code>digit</code></td><td>整数</td><td><code>count : digit = read() ;</code></td></tr>
 <tr><td><code>float</code></td><td>浮点数</td><td><code>ratio : float = read() ;</code></td></tr>
+<tr><td><code>bool</code></td><td>布尔值</td><td><code>flag : bool = bool(true) ;</code></td></tr>
 <tr><td><code>ip</code></td><td>IP 地址</td><td><code>addr : ip = read() ;</code></td></tr>
 <tr><td><code>time</code></td><td>时间</td><td><code>timestamp : time = Now::time() ;</code></td></tr>
 <tr><td><code>obj</code></td><td>对象</td><td><code>info : obj = object { ... } ;</code></td></tr>
@@ -391,13 +422,13 @@ bucket : digit = calc(read(uid) % 16) ;
 <h2 id="常用内置函数"><a class="header" href="#常用内置函数">常用内置函数</a></h2>
 <pre><code class="language-oml">name : builtin_functions
 ---
-# 获取当前时间
+// 获取当前时间
 now : time = Now::time() ;
 
-# 获取当前日期（YYYYMMDD 格式）
+// 获取当前日期（YYYYMMDD 格式）
 today : digit = Now::date() ;
 
-# 获取当前小时（YYYYMMDDHH 格式）
+// 获取当前小时（YYYYMMDDHH 格式）
 current_hour : digit = Now::hour() ;
 </code></pre>
 <p>除了 <code>Now::*</code>，也可以使用 <code>calc(...)</code> 执行显式算术表达式；详见 <a href="./04-functions-reference.html#calc">04-functions-reference.md</a>。</p>
@@ -410,7 +441,8 @@ current_hour : digit = Now::hour() ;
 <pre><code class="language-oml">name : read_mode
 ---
 field1 = read(data) ;
-field2 = read(data) ;  # 仍可读取到 data
+// 仍可读取到 data
+field2 = read(data) ;
 </code></pre>
 <h3 id="take破坏性"><a class="header" href="#take破坏性">take（破坏性）</a></h3>
 <ul>
@@ -420,7 +452,8 @@ field2 = read(data) ;  # 仍可读取到 data
 <pre><code class="language-oml">name : take_mode
 ---
 field1 = take(data) ;
-field2 = take(data) ;  # 读取失败，data 已被移除
+// 读取失败，data 已被移除
+field2 = take(data) ;
 </code></pre>
 <p><strong>使用建议</strong>：</p>
 <ul>
@@ -439,16 +472,16 @@ timestamp = "2024-01-15 14:30:00"
 <pre><code class="language-oml">name : access_log_processor
 rule : /nginx/access_log
 ---
-# 基础字段提取
+// 基础字段提取
 user_id = read(user_id) ;
 request_uri = read(uri) ;
 status_code : digit = read(status) ;
 
-# 时间处理
+// 时间处理
 event_time : time = read(timestamp) ;
 event_date : digit = Now::date() ;
 
-# 条件转换（状态码分类）
+// 条件转换（状态码分类）
 status_level = match read(status_code) {
     in (digit(200), digit(299)) =&gt; chars(success) ;
     in (digit(400), digit(499)) =&gt; chars(client_error) ;
@@ -456,7 +489,7 @@ status_level = match read(status_code) {
     _ =&gt; chars(other) ;
 } ;
 
-# 数据聚合
+// 数据聚合
 log_entry : obj = object {
     user : chars = read(user_id) ;
     uri : chars = read(request_uri) ;
@@ -485,7 +518,7 @@ log_entry : obj = object {
 </ul>
 <hr>
 <h2 id="-完整类型系统与功能"><a class="header" href="#-完整类型系统与功能">📚 完整类型系统与功能</a></h2>
-<p><strong>OML 支持 8 种数据类型和丰富的函数库</strong>，涵盖数据提取、转换、聚合、条件处理等。</p>
+<p><strong>字段类型复用 WPL 的 datatype，并另有 OML 的 <code>obj</code>。</strong> 上表是常用子集（含 <code>bool</code>）；完整列表见语法参考。函数库涵盖数据提取、转换、聚合、条件处理和隐私管道。</p>
 <p>👉 <strong>查看完整示例：</strong> <a href="./07-complete-example.html">07-complete-example.md</a></p>
 <p>该文档包含：</p>
 <ul>
@@ -544,8 +577,8 @@ log_entry : obj = object {
 <h2 id="相关资源"><a class="header" href="#相关资源">相关资源</a></h2>
 <ul>
 <li>完整功能示例：<a href="./07-complete-example.html">07-complete-example.md</a></li>
-<li>WPL 规则语言：<a href="../03-wpl/README.html">../03-wpl/README.md</a></li>
-<li>配置指南：<a href="../02-config/README.html">../02-config/README.md</a></li>
+<li>WPL 规则语言：<a href="../03-wpl/index.html">../03-wpl/README.md</a></li>
+<li>配置指南：<a href="../02-config/index.html">../02-config/README.md</a></li>
 </ul>
 
                     </main>

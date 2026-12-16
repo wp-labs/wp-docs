@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-72b7c040.js"></script>
+        <script src="../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -189,55 +189,39 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="配置指南"><a class="header" href="#配置指南">配置指南</a></h1>
-<!-- 角色：使用配置者 | 最近验证：2025-12-21 -->
-<p>本文聚焦 wparse 运行所依赖的配置。建议从“运行主配置（wparse.toml）”开始，随后按需阅读源/汇与连接器章节。</p>
-<p>推荐阅读顺序</p>
+<p>本文说明 <strong>工程与运行配置怎么写</strong>：<code>wparse.toml</code>、sources/sinks route、<code>wpgen</code>、日志、语义词典、KnowDB、安全变量。</p>
+<p>与 <a href="../05-connectors/index.html">连接器文档</a> 的分工：</p>
 <ul>
-<li>Wparse 运行配置（主配置）：wparse.toml（本目录）
-<ul>
-<li><a href="01-wparse.html">Wparse 运行配置规范（wparse.toml）</a></li>
+<li><strong>本目录</strong>：项目里如何声明 <code>connect</code>、可覆盖参数、route / sink_group、变量引用</li>
+<li><strong>连接器目录</strong>：某个 <code>type</code>（如 <code>mysql</code>、<code>kafka</code>）有哪些参数、默认值与示例</li>
 </ul>
-</li>
-<li>配置变量与安全字典
-<ul>
-<li><a href="08-variables_and_sec_key.html">配置变量与安全字典（<code>${VAR}</code> / <code>sec_key.toml</code>）</a></li>
-</ul>
-</li>
-<li>源（Sources）与连接器
-<ul>
-<li><a href="02-sources.html">源配置总览（sources）</a></li>
-<li>连接器（source.d）见“源配置总览”内的查找规则与示例</li>
-</ul>
-</li>
-<li>汇（Sinks）与连接器
-<ul>
-<li><a href="03-sinks.html">Sink 配置</a></li>
-<li>连接器（sink.d）与 route 细节见“设计与配置”</li>
-</ul>
-</li>
-<li>Wpgen 生成配置
-<ul>
+<h2 id="推荐阅读顺序"><a class="header" href="#推荐阅读顺序">推荐阅读顺序</a></h2>
+<p>与侧栏一致：</p>
+<ol>
+<li><a href="01-wparse.html">Wparse 运行配置（wparse.toml）</a></li>
+<li><a href="02-sources.html">Sources 配置</a> · <a href="03-sinks.html">Sink 配置</a></li>
 <li><a href="04-wpgen.html">Wpgen 配置</a></li>
-</ul>
-</li>
-</ul>
-<p>相关参考</p>
+<li><a href="05-logging.html">日志配置</a></li>
+<li>按需：<a href="06-semantic_dict.html">语义词典</a> · <a href="07-knowdb_config.html">KnowDB</a></li>
+<li><a href="08-variables_and_sec_key.html">安全变量与环境变量</a></li>
+</ol>
+<h2 id="相关参考"><a class="header" href="#相关参考">相关参考</a></h2>
 <ul>
-<li>参考参数与规格：docs/80-reference 下各 Source/Sink/Spec 文档</li>
-<li>CLI：docs/cli/wparse.md（快速查看常用选项）</li>
+<li>Source/Sink 各 type 参数：<a href="../05-connectors/index.html">连接器管理</a></li>
+<li>CLI：<a href="../01-cli/cli/runtime.html">wparse 运行时</a></li>
 </ul>
-<p>提示</p>
+<h2 id="提示"><a class="header" href="#提示">提示</a></h2>
 <ul>
-<li>使用 <code>wproj conf init --work-root .</code> 可初始化标准目录与模板（conf/、connectors/ 与部分 models 目录）。若需要知识库（KnowDB）模板，请另行执行 <code>wproj knowdb init</code>。</li>
-<li>修改场景流程后，建议运行 <code>usecase/core/getting_started/case_verify.sh</code> 验证端到端产出。</li>
-<li>涉及账号、密码、Token、DSN 等敏感值时，建议统一通过外部变量或安全字典注入，不要把明文直接写入 route / connector 配置。</li>
+<li>使用 <code>wproj init --work-root . --mode full</code> 初始化；KnowDB 骨架用 <code>wproj model knowdb init</code></li>
+<li>改配置后可 <code>wproj check</code>；改处理链路后用 <code>wparse batch</code> 对照输出</li>
+<li>密码、Token 等放 <code>sec_key.toml</code> 或外部变量，不要明文写进 route / connector</li>
 </ul>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../10-user/01-cli/overview/product.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../10-user/01-cli/operations/project-sync.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -251,7 +235,7 @@
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../10-user/01-cli/overview/product.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../10-user/01-cli/operations/project-sync.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

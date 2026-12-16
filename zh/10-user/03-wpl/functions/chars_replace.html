@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -200,10 +200,10 @@
 <li><strong>replacement</strong>: 替换后的新字符串</li>
 </ul>
 <h3 id="简单示例"><a class="header" href="#简单示例">简单示例</a></h3>
-<pre><code class="language-wpl"># 将 "error" 替换为 "warning"
+<pre><code class="language-wpl">// 将 "error" 替换为 "warning"
 chars_replace(error, warning)
 
-# 将 "ERROR" 替换为 "WARN"
+// 将 "ERROR" 替换为 "WARN"
 chars_replace(ERROR, WARN)
 </code></pre>
 <h2 id="参数格式"><a class="header" href="#参数格式">参数格式</a></h2>
@@ -225,10 +225,10 @@ chars_replace(错误, 警告)
 </ul>
 <h3 id="2-带引号特殊字符"><a class="header" href="#2-带引号特殊字符">2. 带引号（特殊字符）</a></h3>
 <p>适用于包含特殊字符的字符串：</p>
-<pre><code class="language-wpl">chars_replace("test,old", "test,new")         # 包含逗号
-chars_replace("hello world", "goodbye world") # 包含空格
-chars_replace("status=error", "status=ok")    # 包含等号
-chars_replace("[ERROR]", "[WARN]")            # 包含方括号
+<pre><code class="language-wpl">chars_replace("test,old", "test,new")         // 包含逗号
+chars_replace("hello world", "goodbye world") // 包含空格
+chars_replace("status=error", "status=ok")    // 包含等号
+chars_replace("[ERROR]", "[WARN]")            // 包含方括号
 </code></pre>
 <p><strong>必须使用引号的场景</strong>：</p>
 <ul>
@@ -245,30 +245,30 @@ chars_replace(old_value, "new,value")
 </code></pre>
 <h3 id="4-空字符串删除文本"><a class="header" href="#4-空字符串删除文本">4. 空字符串（删除文本）</a></h3>
 <p>使用空引号删除目标字符串：</p>
-<pre><code class="language-wpl"># 删除 "DEBUG: " 前缀
+<pre><code class="language-wpl">// 删除 "DEBUG: " 前缀
 chars_replace("DEBUG: ", "")
 
-# 删除逗号
+// 删除逗号
 chars_replace(",", "")
 </code></pre>
 <h2 id="实际应用场景"><a class="header" href="#实际应用场景">实际应用场景</a></h2>
 <h3 id="场景-1标准化日志级别"><a class="header" href="#场景-1标准化日志级别">场景 1：标准化日志级别</a></h3>
-<pre><code class="language-wpl"># 统一大小写
+<pre><code class="language-wpl">// 统一大小写
 chars_replace(error, ERROR)
 chars_replace(warning, WARNING)
 
-# 标准化格式
+// 标准化格式
 chars_replace("[ERROR]", "ERROR:")
 chars_replace("[WARN]", "WARNING:")
 </code></pre>
 <h3 id="场景-2清理日志内容"><a class="header" href="#场景-2清理日志内容">场景 2：清理日志内容</a></h3>
-<pre><code class="language-wpl"># 删除调试前缀
+<pre><code class="language-wpl">// 删除调试前缀
 chars_replace("DEBUG: ", "")
 
-# 删除多余的空格
+// 删除多余的空格
 chars_replace("  ", " ")
 
-# 删除换行符
+// 删除换行符
 chars_replace("\n", " ")
 </code></pre>
 <h3 id="场景-3url-参数替换"><a class="header" href="#场景-3url-参数替换">场景 3：URL 参数替换</a></h3>
@@ -276,30 +276,30 @@ chars_replace("\n", " ")
 chars_replace("code=500", "code=200")
 </code></pre>
 <h3 id="场景-4csv-字段处理"><a class="header" href="#场景-4csv-字段处理">场景 4：CSV 字段处理</a></h3>
-<pre><code class="language-wpl"># 替换带逗号的名字
+<pre><code class="language-wpl">// 替换带逗号的名字
 chars_replace("Smith, John", "John Smith")
 chars_replace("Doe, Jane", "Jane Doe")
 </code></pre>
 <h3 id="场景-5路径标准化"><a class="header" href="#场景-5路径标准化">场景 5：路径标准化</a></h3>
-<pre><code class="language-wpl"># Windows 路径转 Unix 路径
+<pre><code class="language-wpl">// Windows 路径转 Unix 路径
 chars_replace("\\", "/")
 
-# 简化路径
+// 简化路径
 chars_replace("/usr/local/", "/opt/")
 </code></pre>
 <h3 id="场景-6多语言支持"><a class="header" href="#场景-6多语言支持">场景 6：多语言支持</a></h3>
-<pre><code class="language-wpl"># 中文替换
+<pre><code class="language-wpl">// 中文替换
 chars_replace(错误, 警告)
 chars_replace("错误：", "警告：")
 
-# 日文替换
+// 日文替换
 chars_replace(エラー, 警告)
 </code></pre>
 <h3 id="场景-7敏感信息脱敏"><a class="header" href="#场景-7敏感信息脱敏">场景 7：敏感信息脱敏</a></h3>
-<pre><code class="language-wpl"># 替换密码
+<pre><code class="language-wpl">// 替换密码
 chars_replace("password=12345", "password=***")
 
-# 替换令牌
+// 替换令牌
 chars_replace("token=abc123xyz", "token=***")
 </code></pre>
 <h2 id="使用限制"><a class="header" href="#使用限制">使用限制</a></h2>
@@ -307,24 +307,24 @@ chars_replace("token=abc123xyz", "token=***")
 <ol>
 <li>
 <p><strong>转义字符</strong>：</p>
-<pre><code class="language-wpl"># ❌ 不支持（会解析错误）
+<pre><code class="language-wpl">// ❌ 不支持（会解析错误）
 chars_replace("say \"hello\"", "say 'hi'")
 </code></pre>
 </li>
 <li>
 <p><strong>正则表达式</strong>：</p>
-<pre><code class="language-wpl"># ❌ 不支持正则
-chars_replace("[0-9]+", "NUMBER")  # 会按字面匹配
+<pre><code class="language-wpl">// ❌ 不支持正则
+chars_replace("[0-9]+", "NUMBER")  // 会按字面匹配
 </code></pre>
 </li>
 <li>
 <p><strong>通配符</strong>：</p>
-<pre><code class="language-wpl"># ❌ 不支持通配符
-chars_replace("error*", "warning")  # 会按字面匹配
+<pre><code class="language-wpl">// ❌ 不支持通配符
+chars_replace("error*", "warning")  // 会按字面匹配
 </code></pre>
 </li>
 </ol>
-<h3 id="类型限制"><a class="header" href="#类型限制">类型限制</a></h3>
+<h2 id="类型限制"><a class="header" href="#类型限制">类型限制</a></h2>
 <p><code>chars_replace</code> 只能处理<strong>字符串类型</strong>的字段：</p>
 <pre><code class="language-wpl"># ✅ 正确 - 字段是字符串
 message: "error occurred" -&gt; chars_replace(error, warning)
@@ -339,72 +339,68 @@ ip_address: 192.168.1.1 -&gt; chars_replace(192, 10)  # 会失败
 <ul>
 <li>
 <p><strong>全局替换</strong>：替换字段中<strong>所有</strong>匹配的子字符串</p>
-<pre><code class="language-wpl"># 输入: "hello hello hello"
+<pre><code class="language-wpl">// 输入: "hello hello hello"
 chars_replace(hello, hi)
-# 输出: "hi hi hi"
+// 输出: "hi hi hi"
 </code></pre>
 </li>
 <li>
 <p><strong>大小写敏感</strong>：区分大小写</p>
-<pre><code class="language-wpl"># 输入: "Error error ERROR"
+<pre><code class="language-wpl">// 输入: "Error error ERROR"
 chars_replace(error, warning)
-# 输出: "Error warning ERROR"  # 只替换小写的 error
+// 输出: "Error warning ERROR"  // 只替换小写的 error
 </code></pre>
 </li>
 </ul>
 <h2 id="完整示例"><a class="header" href="#完整示例">完整示例</a></h2>
+<p>替换挂在已解析的字符串字段上。同一条管道里多次 <code>chars_replace</code> 按顺序作用在当前活跃字段上。</p>
 <h3 id="示例-1日志级别标准化流水线"><a class="header" href="#示例-1日志级别标准化流水线">示例 1：日志级别标准化流水线</a></h3>
 <pre><code class="language-wpl">rule log_normalization {
-    # 标准化不同格式的 ERROR
-    | chars_replace("[ERROR]", "ERROR:")
-    | chars_replace("ERR:", "ERROR:")
-    | chars_replace("Err:", "ERROR:")
+    (
+        chars:message
+        // 标准化不同格式的 ERROR
+        | chars_replace("[ERROR]", "ERROR:")
+        | chars_replace("ERR:", "ERROR:")
+        | chars_replace("Err:", "ERROR:")
 
-    # 标准化 WARNING
-    | chars_replace("[WARN]", "WARNING:")
-    | chars_replace("Warn:", "WARNING:")
+        // 标准化 WARNING
+        | chars_replace("[WARN]", "WARNING:")
+        | chars_replace("Warn:", "WARNING:")
 
-    # 删除调试信息
-    | chars_replace("DEBUG: ", "")
+        // 删除调试信息
+        | chars_replace("DEBUG: ", "")
+    )
 }
 </code></pre>
 <h3 id="示例-2csv-数据清理"><a class="header" href="#示例-2csv-数据清理">示例 2：CSV 数据清理</a></h3>
 <pre><code class="language-wpl">rule csv_cleanup {
-    # 标准化姓名格式（从 "Last, First" 到 "First Last"）
-    | chars_replace("Smith, John", "John Smith")
-    | chars_replace("Doe, Jane", "Jane Doe")
+    (
+        chars:cell
+        // 标准化姓名格式（从 "Last, First" 到 "First Last"）
+        | chars_replace("Smith, John", "John Smith")
+        | chars_replace("Doe, Jane", "Jane Doe")
 
-    # 删除多余的引号
-    | chars_replace("\"", "")
+        // 删除多余的引号
+        | chars_replace("\"", "")
 
-    # 标准化分隔符
-    | chars_replace(";", ",")
+        // 标准化分隔符
+        | chars_replace(";", ",")
+    )
 }
 </code></pre>
 <h3 id="示例-3多步骤替换"><a class="header" href="#示例-3多步骤替换">示例 3：多步骤替换</a></h3>
+<p>管道按书写顺序执行；后一步看到的是前一步改过的字符串。</p>
 <pre><code class="language-wpl">rule multi_step_replace {
-    # 第一步：替换日志级别
-    | chars_replace(error, ERROR)
-
-    # 第二步：添加时间戳前缀（通过替换空字符串）
-    | chars_replace("", "[2024-01-29] ")
-
-    # 第三步：替换服务名
-    | chars_replace(old-service, new-service)
+    (
+        chars:message
+        | chars_replace(error, ERROR)
+        | chars_replace(old-service, new-service)
+    )
 }
 </code></pre>
+<p>注意：<code>chars_replace("", "x")</code> 会在<strong>每个字符边界</strong>插入 <code>x</code>，不能当成“加前缀”。</p>
 <h2 id="性能说明"><a class="header" href="#性能说明">性能说明</a></h2>
-<ul>
-<li><strong>时间复杂度</strong>：O(n) - n 为字段长度</li>
-<li><strong>空间复杂度</strong>：O(n) - 需要创建新字符串</li>
-<li><strong>性能建议</strong>：
-<ul>
-<li>短字符串（&lt; 1KB）：性能优秀，延迟 &lt; 1μs</li>
-<li>长字符串（1-10KB）：仍然快速，延迟 &lt; 10μs</li>
-<li>超长字符串（&gt; 10KB）：考虑性能影响</li>
-</ul>
-</li>
-</ul>
+<p>实现对字符串执行全量 <code>replace</code>，所有匹配项都会被替换。</p>
 <h2 id="错误处理"><a class="header" href="#错误处理">错误处理</a></h2>
 <h3 id="常见错误"><a class="header" href="#常见错误">常见错误</a></h3>
 <ol>
@@ -432,120 +428,106 @@ chars_replace(error, warning)
 </ol>
 <h2 id="与其他函数配合使用"><a class="header" href="#与其他函数配合使用">与其他函数配合使用</a></h2>
 <h3 id="与字段选择器配合"><a class="header" href="#与字段选择器配合">与字段选择器配合</a></h3>
-<pre><code class="language-wpl"># 先选择字段，再替换
-| take(message)
-| chars_replace(error, warning)
+<pre><code class="language-wpl">// 先选择字段，再替换
+(json | take(message) | chars_replace(error, warning))
 </code></pre>
 <h3 id="与条件检查配合"><a class="header" href="#与条件检查配合">与条件检查配合</a></h3>
-<pre><code class="language-wpl"># 只在特定条件下替换
-| chars_has(error)
-| chars_replace(error, warning)
+<pre><code class="language-wpl">// 只在特定条件下替换
+(chars:message | chars_has(error) | chars_replace(error, warning))
 </code></pre>
 <h3 id="与转换函数配合"><a class="header" href="#与转换函数配合">与转换函数配合</a></h3>
-<pre><code class="language-wpl"># 先解码 Base64，再替换
-| base64_decode()
-| chars_replace(old_value, new_value)
+<pre><code class="language-wpl">// 先解码 Base64，再替换
+(chars:payload | base64_decode() | chars_replace(old_value, new_value))
 </code></pre>
 <h2 id="最佳实践"><a class="header" href="#最佳实践">最佳实践</a></h2>
 <h3 id="1-优先使用不带引号的格式"><a class="header" href="#1-优先使用不带引号的格式">1. 优先使用不带引号的格式</a></h3>
-<pre><code class="language-wpl"># ✅ 推荐（简洁）
+<pre><code class="language-wpl">// ✅ 推荐（简洁）
 chars_replace(error, warning)
 
-# ⚠️ 可以但不必要
+// ⚠️ 可以但不必要
 chars_replace("error", "warning")
 </code></pre>
 <h3 id="2-复杂字符串使用引号"><a class="header" href="#2-复杂字符串使用引号">2. 复杂字符串使用引号</a></h3>
-<pre><code class="language-wpl"># ✅ 正确
+<pre><code class="language-wpl">// ✅ 正确
 chars_replace("status=error", "status=ok")
 
-# ❌ 错误（语法错误）
+// ❌ 错误（语法错误）
 chars_replace(status=error, status=ok)
 </code></pre>
 <h3 id="3-空字符串删除文本"><a class="header" href="#3-空字符串删除文本">3. 空字符串删除文本</a></h3>
-<pre><code class="language-wpl"># ✅ 推荐（明确意图）
+<pre><code class="language-wpl">// ✅ 推荐（明确意图）
 chars_replace("DEBUG: ", "")
 
-# ⚠️ 不清晰
-chars_replace("DEBUG: ", nothing)  # 不存在 nothing 关键字
+// ⚠️ 不清晰
+chars_replace("DEBUG: ", nothing)  // 不存在 nothing 关键字
 </code></pre>
 <h3 id="4-按顺序执行多次替换"><a class="header" href="#4-按顺序执行多次替换">4. 按顺序执行多次替换</a></h3>
-<pre><code class="language-wpl"># ✅ 正确（逐步替换）
-| chars_replace(error, ERROR)
-| chars_replace(ERROR, WARNING)
-# 结果: error -&gt; ERROR -&gt; WARNING
+<pre><code class="language-wpl">// 先 error→ERROR，再 ERROR→WARNING，最终 warning
+(
+    chars:message
+    | chars_replace(error, ERROR)
+    | chars_replace(ERROR, WARNING)
+)
 
-# ⚠️ 注意顺序
-| chars_replace(ERROR, WARNING)
-| chars_replace(error, ERROR)
-# 结果: error -&gt; ERROR（第二步不会再变成 WARNING）
+// 顺序反过来：小写 error 只会变成 ERROR，不会再到 WARNING
+(
+    chars:message
+    | chars_replace(ERROR, WARNING)
+    | chars_replace(error, ERROR)
+)
 </code></pre>
 <h3 id="5-测试边界情况"><a class="header" href="#5-测试边界情况">5. 测试边界情况</a></h3>
-<pre><code class="language-wpl"># 测试空字符串
-chars_replace("", "prefix")  # 在每个字符间插入
-
-# 测试单字符
-chars_replace(",", ";")      # 简单替换
-
-# 测试长字符串
+<pre><code class="language-wpl">chars_replace("", "x")       // 空 from：在每个字符边界插入，不是加前缀
+chars_replace(",", ";")      // 单字符
 chars_replace("very long string to find", "replacement")
 </code></pre>
 <h2 id="调试技巧"><a class="header" href="#调试技巧">调试技巧</a></h2>
 <h3 id="1-逐步测试"><a class="header" href="#1-逐步测试">1. 逐步测试</a></h3>
-<pre><code class="language-wpl"># 第一步：只做替换
-| chars_replace(error, warning)
+<pre><code class="language-wpl">// 第一步：只做替换
+(chars:message | chars_replace(error, warning))
 
-# 第二步：添加更多替换
-| chars_replace(error, warning)
-| chars_replace(warning, info)
+// 第二步：添加更多替换
+(
+    chars:message
+    | chars_replace(error, warning)
+    | chars_replace(warning, info)
+)
 </code></pre>
-<h3 id="2-检查字段类型"><a class="header" href="#2-检查字段类型">2. 检查字段类型</a></h3>
-<pre><code class="language-wpl"># 使用 has() 确认字段存在
-| has()
-
-# 使用 chars_has() 确认是字符串类型
-| chars_has(some_value)
+<h3 id="2-检查字段内容"><a class="header" href="#2-检查字段内容">2. 检查字段内容</a></h3>
+<pre><code class="language-wpl">// has()：当前是否有活跃字段；chars_has()：字符串里是否含某子串
+(chars:message | has() | chars_has(error))
 </code></pre>
 <h3 id="3-查看替换结果"><a class="header" href="#3-查看替换结果">3. 查看替换结果</a></h3>
-<p>在测试环境中打印替换前后的值：</p>
-<pre><code class="language-bash"># 使用 WP-Motor 的调试模式
-wp-motor --debug rule.wpl &lt; test.log
-</code></pre>
+<p>用 <code>wpadm rule parse</code> 跑样本，对比替换前后的字段值。</p>
 <h2 id="常见问题-faq"><a class="header" href="#常见问题-faq">常见问题 (FAQ)</a></h2>
 <h3 id="q1-如何替换换行符"><a class="header" href="#q1-如何替换换行符">Q1: 如何替换换行符？</a></h3>
-<pre><code class="language-wpl"># 方法 1：使用实际的换行符（如果解析器支持）
+<pre><code class="language-wpl">// 双引号里 \n 表示换行
 chars_replace("\n", " ")
-
-# 方法 2：根据实际编码处理
-chars_replace("
-", " ")  # 实际换行
 </code></pre>
+<p>单引号不会解释 <code>\n</code>（会按字面两个字符 <code>\</code> + <code>n</code> 匹配）。</p>
 <h3 id="q2-如何同时替换多个不同的字符串"><a class="header" href="#q2-如何同时替换多个不同的字符串">Q2: 如何同时替换多个不同的字符串？</a></h3>
-<pre><code class="language-wpl"># 使用多个 chars_replace 调用
-| chars_replace(error, ERROR)
-| chars_replace(warning, WARNING)
-| chars_replace(info, INFO)
+<pre><code class="language-wpl">(
+    chars:message
+    | chars_replace(error, ERROR)
+    | chars_replace(warning, WARNING)
+    | chars_replace(info, INFO)
+)
 </code></pre>
 <h3 id="q3-如何实现大小写不敏感的替换"><a class="header" href="#q3-如何实现大小写不敏感的替换">Q3: 如何实现大小写不敏感的替换？</a></h3>
-<p>chars_replace 是大小写敏感的，需要多次调用：</p>
-<pre><code class="language-wpl">| chars_replace(error, ERROR)
-| chars_replace(Error, ERROR)
-| chars_replace(ERROR, ERROR)
+<p><code>chars_replace</code> 区分大小写，常见写法是每种大小写各写一条：</p>
+<pre><code class="language-wpl">(
+    chars:message
+    | chars_replace(error, ERROR)
+    | chars_replace(Error, ERROR)
+    | chars_replace(ERROR, ERROR)
+)
 </code></pre>
 <h3 id="q4-替换会修改原始字段吗"><a class="header" href="#q4-替换会修改原始字段吗">Q4: 替换会修改原始字段吗？</a></h3>
 <p>是的，chars_replace 会直接修改活动字段的值。</p>
 <h3 id="q5-性能够用吗"><a class="header" href="#q5-性能够用吗">Q5: 性能够用吗？</a></h3>
-<p>对于大多数日志处理场景，性能完全足够：</p>
-<ul>
-<li>单条日志 &lt; 10KB：几乎无感知</li>
-<li>高吞吐量场景：可处理 100K+ 日志/秒</li>
-</ul>
+<p>没有 100K 行/秒这类基准数字。它就是一次字符串全量替换。</p>
 <h2 id="更多资源"><a class="header" href="#更多资源">更多资源</a></h2>
-<ul>
-<li><strong>开发指南</strong>: <code>docs/guide/wpl_field_func_development_guide.md</code></li>
-<li><strong>解析器实现</strong>: <code>docs/guide/chars_replace_parser_tests.md</code></li>
-<li><strong>性能分析</strong>: <code>docs/guide/take_quoted_string_performance.md</code></li>
-<li><strong>源代码</strong>: <code>src/ast/processor/function.rs</code></li>
-</ul>
+<p><code>chars_replace</code> 的语法和行为见<a href="../08-functions-reference.html">函数参考</a>。</p>
 <h2 id="版本历史"><a class="header" href="#版本历史">版本历史</a></h2>
 <ul>
 <li><strong>1.11.0</strong> (2026-01-29)
@@ -558,13 +540,13 @@ chars_replace("
 </li>
 </ul>
 <hr>
-<p><strong>提示</strong>: 如果您在使用过程中遇到问题，请参考错误处理章节或查看开发指南。</p>
+<p>相关问题见本页错误处理与 <a href="../08-functions-reference.html">函数参考</a>。</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/03-wpl/functions/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/03-wpl/functions/function_index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -578,7 +560,7 @@ chars_replace("
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/03-wpl/functions/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/03-wpl/functions/function_index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

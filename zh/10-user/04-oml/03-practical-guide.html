@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-72b7c040.js"></script>
+        <script src="../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -198,7 +198,7 @@
 <tr><th>任务类型</th><th>跳转</th></tr>
 </thead>
 <tbody>
-<tr><td><a href="#wpl-与-oml-关联">WPL 与 OML 关联</a></td><td>理解关联机制、一对一/一对多关联</td></tr>
+<tr><td><a href="#wpl-与-oml-关联">WPL 与 OML 关联</a></td><td>理解关联机制、set/item 多输出</td></tr>
 <tr><td><a href="#数据提取">数据提取</a></td><td>字段提取的各种方式</td></tr>
 <tr><td><a href="#数据转换">数据转换</a></td><td>类型转换、时间、URL、Base64 等</td></tr>
 <tr><td><a href="#数值计算">数值计算</a></td><td>比例、差值、取整、分桶</td></tr>
@@ -206,7 +206,7 @@
 <tr><td><a href="#静态字典查表">静态字典查表</a></td><td><code>lookup_nocase(...)</code></td></tr>
 <tr><td><a href="#数据聚合">数据聚合</a></td><td>创建对象、数组</td></tr>
 <tr><td><a href="#条件处理">条件处理</a></td><td>状态码分类、端口识别、IP 范围等</td></tr>
-<tr><td><a href="#数据富化-sql-查询">数据富化</a></td><td>SQL 查询、多表关联</td></tr>
+<tr><td><a href="#数据富化sql-查询">数据富化</a></td><td>SQL 查询、多表关联</td></tr>
 <tr><td><a href="#复杂场景">复杂场景</a></td><td>Web 日志、系统监控完整处理</td></tr>
 </tbody>
 </table>
@@ -225,7 +225,8 @@
 <p><strong>完整路径</strong>：<code>/nginx/access_log</code>（格式：<code>/package/rule</code>）</p>
 <p><strong>OML 配置</strong>：</p>
 <pre><code class="language-oml">name : nginx_processor
-rule : /nginx/access_log    # 匹配 WPL 的 package/rule
+rule : /nginx/access_log
+// 匹配 WPL 的 package/rule
 ---
 client : ip = read(client_ip) ;
 time : time = read(timestamp) ;
@@ -243,20 +244,34 @@ rule : access_log
 </code></pre>
 <p><strong>OML 配置 1</strong>（基础处理）：</p>
 <pre><code class="language-oml">name : nginx_basic
-rule : /nginx/*    # 匹配所有 nginx 相关规则
+rule : /nginx/*
+// 匹配所有 nginx 相关规则
 ---
 timestamp : time = Now::time() ;
 source = chars(nginx) ;
 </code></pre>
 <p><strong>OML 配置 2</strong>（访问日志专用）：</p>
 <pre><code class="language-oml">name : nginx_access_detail
-rule : /nginx/access_log    # 精确匹配访问日志
+rule : /nginx/access_log
+// 精确匹配访问日志
 ---
 user_id = read(user_id) ;
 uri = read(request_uri) ;
 status : digit = read(status) ;
 </code></pre>
-<p><strong>说明</strong>：同一条数据可以被多个 OML 配置处理（如果在不同的 Sink Group 中）。</p>
+<p><strong>说明</strong>：一条 WPL rule 只能被一个 Sink Group 订阅。若同一条数据需要产出多份结果，请在同一个 OML 文件内声明多个 <code>[[item]]</code>：</p>
+<pre><code class="language-oml">name : nginx_outputs
+rule : /nginx/access_log
+---
+
+[[basic]]
+uri = read(request_uri) ;
+
+[[detail]]
+uri = read(request_uri) ;
+status : digit = read(status) ;
+</code></pre>
+<p>输出限定名为 <code>nginx_outputs.basic</code> / <code>nginx_outputs.detail</code>。两个 item 各自读取同一份输入，互不影响。set 名和 <code>[[key]]</code> 都不能含 <code>.</code>；item key 可以含 <code>-</code>、<code>/</code>。item 之间不要写 <code>---</code>。头部 <code>static { ... }</code> 由这些输出共享。</p>
 <hr>
 <h3 id="任务通配符模式匹配"><a class="header" href="#任务通配符模式匹配">任务：通配符模式匹配</a></h3>
 <p><strong>场景</strong>：使用通配符处理多种类型的数据</p>
@@ -276,7 +291,8 @@ status : digit = read(status) ;
 </div>
 <p><strong>示例</strong>：处理所有访问日志</p>
 <pre><code class="language-oml">name : all_access_logs
-rule : */access_log    # 匹配所有 access_log
+rule : */access_log
+// 匹配所有 access_log
 ---
 timestamp : time = Now::time() ;
 uri = read(request_uri) ;
@@ -297,15 +313,16 @@ rule : access_log
 </code></pre>
 <p><strong>共享的 OML 配置</strong>：</p>
 <pre><code class="language-oml">name : web_access_handler
-rule : */access_log    # 匹配所有 access_log
+rule : */access_log
+// 匹配所有 access_log
 ---
-# 统一的字段映射
+// 统一的字段映射
 timestamp : time = read(time) ;
 client_ip : ip = read(option:[remote_addr, client_ip]) ;
 uri = read(option:[request_uri, request]) ;
 status : digit = read(option:[status, status_code]) ;
 
-# 统一的输出格式
+// 统一的输出格式
 access : obj = object {
     time : time = read(timestamp) ;
     ip : ip = read(client_ip) ;
@@ -320,19 +337,19 @@ access : obj = object {
 <pre><code class="language-oml">name : data_extraction
 rule : /app/data
 ---
-# 1. 简单提取
+// 1. 简单提取
 user_id = read(user_id) ;
 
-# 2. 提供默认值
+// 2. 提供默认值
 country = read(country) { _ : chars(CN) } ;
 
-# 3. 按优先级尝试多个字段
+// 3. 按优先级尝试多个字段
 user_id = read(option:[id, user_id, uid]) ;
 
-# 4. 提取嵌套数据
+// 4. 提取嵌套数据
 username = read(/user/info/name) ;
 
-# 5. 批量提取匹配模式
+// 5. 批量提取匹配模式
 cpu_metrics = collect read(keys:[cpu_*]) ;
 </code></pre>
 <hr>
@@ -341,27 +358,50 @@ cpu_metrics = collect read(keys:[cpu_*]) ;
 <pre><code class="language-oml">name : type_conversion
 rule : /app/data
 ---
-# 字符串转各种类型
-port : digit = read(port) ;                    # 转整数
-ip : ip = read(ip_addr) ;                      # 转 IP
-cpu : float = read(cpu_usage) ;                # 转浮点数
-active : bool = read(is_active) ;              # 转布尔值
+// 字符串转各种类型
+port : digit = read(port) ;
+// 转整数
+ip : ip = read(ip_addr) ;
+// 转 IP
+cpu : float = read(cpu_usage) ;
+// 转浮点数
+active : bool = read(is_active) ;
+// 转布尔值
 
-# 时间转时间戳
-ts_sec = read(event_time) | Time::to_ts_zone(0, s) ;    # 秒
-ts_ms = read(event_time) | Time::to_ts_zone(8, ms) ;    # 毫秒（UTC+8）
+// 时间转时间戳（zone 可选，默认东8区；正东负西，0 = UTC）
+ts_sec = read(event_time) | Time::to_ts(0) ;
+// 秒（UTC）
+ts_ms = read(event_time) | Time::to_ts_ms(8) ;
+// 毫秒（UTC+8）
+ts_us = read(event_time) | Time::to_ts_us ;
+// 微秒（默认东8区）
 
-# URL 解析
+// 时间戳转时间（与 to_ts* 互为逆操作，需使用相同 zone）
+event_ts = read(ts_ms) | Time::from_ts_ms(8) ;
+// 毫秒时间戳 → 时间（UTC+8）
+
+// URL 解析
 domain = read(url) | url(domain) ;
 path = read(url) | url(path) ;
 params = read(url) | url(params) ;
 
-# Base64 编解码
+// Base64 编解码
 decoded = read(encoded) | base64_decode(Utf8) ;
 encoded = read(message) | base64_encode ;
 
-# IP 转整数
+// IP 转整数
 ip_int = read(src_ip) | ip4_to_int ;
+
+// 内网判断：内网 LAN，公网 WAN（IPv4/IPv6，网段来自 knowdb.toml 的 [intranet_nets]）
+// 空字符串、非法 IP、Null、Ignore → Ignore，可用 on_fail 换成兜底字符串
+side = read(src_ip) | intranet_ip | on_fail('unknown') ;
+
+// 内网 IP 替换：缺省 IPv4 → 192.0.2.1，IPv6 → 2001:db8::1
+// 也可写 intranet_replace('192.0.2.1')。公网原样；非 IP 原样；替换值与输入跨族 → Ignore
+mask_ip = read(src_ip) | intranet_replace ;
+
+// 访问方向（L2L/L2W/W2L/W2W，缺失兜底 unknown）
+direction = access_direct(read(sip), read(dip)) | on_fail('unknown') ;
 </code></pre>
 <h2 id="数值计算"><a class="header" href="#数值计算">数值计算</a></h2>
 <h3 id="任务计算风险分数"><a class="header" href="#任务计算风险分数">任务：计算风险分数</a></h3>
@@ -469,15 +509,43 @@ deployment : obj = object {
 <pre><code class="language-oml">name : create_array
 rule : /network/ports
 ---
-# 收集多个端口
+// 收集多个端口
 ports : array = collect read(keys:[sport, dport]) ;
 
-# 转换为 JSON 字符串
+// 转换为 JSON 字符串
 ports_json = read(ports) | to_json ;
 
-# 获取数组元素
+// 获取数组元素
 first_port = read(ports) | nth(0) ;
 </code></pre>
+<hr>
+<h3 id="任务创建对象数组"><a class="header" href="#任务创建对象数组">任务：创建对象数组</a></h3>
+<p>用 <code>array { ... }</code> 直接构造对象字面量数组（与 <code>collect</code> 的按字段收集不同，这里是显式构造）：</p>
+<pre><code class="language-oml">name : create_object_array
+rule : /app/process
+---
+signatures = array {
+    object {
+        signer = read(process_sign) ;
+    } ;
+    object {
+        signer = read(process_parent_sign) ;
+    } ;
+} ;
+</code></pre>
+<p>输出 JSON：</p>
+<pre><code class="language-json">{
+  "signatures": [
+    { "signer": "Microsoft Windows" },
+    { "signer": "Microsoft Windows Publisher" }
+  ]
+}
+</code></pre>
+<ul>
+<li>数组元素支持 <code>object { ... }</code>、嵌套 <code>array { ... }</code>、<code>read/take</code>、值、函数等表达式</li>
+<li>元素 <code>read</code> 不到或为 null 时自动跳过，全部缺失则不输出该字段</li>
+<li><code>array { ... }</code> 与 <code>collect</code> 的区别：前者显式构造对象列表，后者按 <code>keys</code> 收集已有字段</li>
+</ul>
 <hr>
 <h2 id="条件处理"><a class="header" href="#条件处理">条件处理</a></h2>
 <h3 id="任务状态码分类"><a class="header" href="#任务状态码分类">任务：状态码分类</a></h3>
@@ -534,7 +602,7 @@ traffic_type = match (read(protocol), read(port)) {
 <pre><code class="language-oml">name : or_match
 rule : /network/traffic
 ---
-# 单源 OR：城市归类
+// 单源 OR：城市归类
 tier = match read(city) {
     chars(bj) | chars(sh) | chars(gz) =&gt; chars(tier1) ;
     chars(cd) | chars(wh) =&gt; chars(tier2) ;
@@ -547,7 +615,7 @@ tier = match read(city) {
 <pre><code class="language-oml">name : multi_or_match
 rule : /network/traffic
 ---
-# 多源 + OR
+// 多源 + OR
 priority = match (read(city), read(level)) {
     (chars(bj) | chars(sh), chars(high)) =&gt; chars(priority) ;
     (chars(gz), chars(low) | chars(mid)) =&gt; chars(normal) ;
@@ -560,7 +628,7 @@ priority = match (read(city), read(level)) {
 <pre><code class="language-oml">name : triple_match
 rule : /firewall/rule
 ---
-# 三源 match
+// 三源 match
 action = match (read(protocol), read(port), read(zone)) {
     (chars(tcp), digit(22), chars(internal)) =&gt; chars(allow) ;
     (chars(tcp), digit(443), chars(external)) =&gt; chars(inspect) ;
@@ -600,15 +668,16 @@ user_dept = "研发部"
 </code></pre>
 <hr>
 <h3 id="任务ip-地理位置查询"><a class="header" href="#任务ip-地理位置查询">任务：IP 地理位置查询</a></h3>
-<p><strong>场景</strong>：查询 IP 地址的地理位置信息</p>
+<p><strong>场景</strong>：查询 IP 地址的地理位置信息（IPv4/IPv6 共用同一条范围查询）</p>
 <p><strong>输入</strong>：</p>
-<pre><code>src_ip = "203.0.113.1"
+<pre><code>src_ip = "203.0.113.1"    # 或 IPv6，如 "2001:db8::1"
 </code></pre>
-<p><strong>数据库表 (ip_geo)</strong>：</p>
+<p><strong>数据库表 (ip_geo_city)</strong>：<code>start_ip_num</code> / <code>end_ip_num</code> 为 <code>numeric</code>（任意精度十进制），
+IPv4 网段映射到 <code>0 .. 4294967295</code>，IPv6 网段映射到 <code>2^128 .. 2^129 - 1</code>，两族互不重叠：</p>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>ip_start_int</th><th>ip_end_int</th><th>country</th><th>city</th></tr>
+<tr><th>start_ip_num</th><th>end_ip_num</th><th>country</th><th>city</th></tr>
 </thead>
 <tbody>
 <tr><td>3405803776</td><td>3405804031</td><td>US</td><td>Los Angeles</td></tr>
@@ -618,18 +687,35 @@ user_dept = "研发部"
 <p><strong>OML</strong>：</p>
 <pre><code class="language-oml">name : ip_geolocation
 ---
-# 先将 IP 转为整数
-ip_int = pipe read(src_ip) | ip4_to_int ;
+// 统一编码：IPv4/IPv6 → 任意精度整数键（BigUint，无精度损失）
+ip_num = pipe read(src_ip) | ip_to_biguint ;
 
-# 查询地理位置
+// 查询地理位置（IPv4/IPv6 共用同一条范围查询，参数绑定为 numeric）
 country, city =
     select country, city
-    from ip_geo
-    where ip_start_int &lt;= read(ip_int)
-      and ip_end_int &gt;= read(ip_int) ;
+    from ip_geo_city
+    where start_ip_num &lt;= read(ip_num)
+      and end_ip_num &gt;= read(ip_num) ;
 </code></pre>
+<p><code>where</code> 后面可以写 <code>order by</code> 和 <code>limit</code>，且 <code>limit</code> 在最后：</p>
+<pre><code class="language-oml">city =
+    select city
+    from ip_geo_city
+    where start_ip_num &lt;= read(ip_num)
+      and end_ip_num &gt;= read(ip_num)
+    order by city asc
+    limit 1 ;
+</code></pre>
+<p><code>order by</code> 每一列按标识符校验：非空，字符只能是 ASCII 字母、数字、<code>_</code> 或 <code>.</code>，可选 <code>asc</code> / <code>desc</code>，多列用逗号分隔。因此 <code>order by 1</code> 和 <code>order by city asc</code> 都可以通过，<code>order by a b</code> 不行。<code>limit</code> 必须写在 <code>where</code> 之后、语句最后，值是非负整数；没有 <code>where</code> 的 <code>limit</code> 解析失败。网段互不重叠时，范围条件本身至多命中一行。</p>
+<p><strong>说明</strong>：</p>
+<ul>
+<li><code>ip_to_biguint</code> 的输入须为 IP（<code>Value::IpAddr</code>）。空值、空白字符串、<code>Null</code>、<code>Ignore</code> 得到空结果且不报错；其它非 IP 类型会报错并跳过查询。</li>
+<li>旧 pipe <code>ip4_to_int</code>（仅 IPv4、返回 64 位整数）保留用于兼容，新脚本请使用 <code>ip_to_biguint</code>。</li>
+<li><code>1 = ip4_between(read(x), a, b)</code>（或左边是函数、右边是字面量的等价写法）会改写成 <code>a &lt;= ip4_int(x) and b &gt;= ip4_int(x)</code>，不依赖 <code>ip4_between</code> 这个 UDF。</li>
+<li>环境变量 <code>OML_SQL_STRICT</code> 默认开启（未设置即严格）。设为 <code>0</code> 时，<code>select</code> 与 <code>where</code> 之间的正文校验失败会退回原文；其它取值保持严格。严格模式下正文须能整理成 <code>&lt;列&gt; from &lt;来源&gt;</code>：列可以是标识符、<code>*</code>，或单层函数（含 <code>fn(distinct 列)</code> 与 <code>string_agg</code>）；来源是 <code>[A-Za-z0-9_.]</code> 标识符，或带可选别名的括号子查询。</li>
+</ul>
 <p><strong>输出</strong>：</p>
-<pre><code>ip_int = 3405803777
+<pre><code>ip_num = 3405803777
 country = "US"
 city = "Los Angeles"
 </code></pre>
@@ -642,19 +728,19 @@ city = "Los Angeles"
 <p><strong>OML</strong>：</p>
 <pre><code class="language-oml">name : multi_table_lookup
 ---
-# 第一步：查询订单信息
+// 第一步：查询订单信息
 user_id, amount =
     select user_id, amount
     from orders
     where id = read(order_id) ;
 
-# 第二步：查询用户信息
+// 第二步：查询用户信息
 user_name, level =
     select name, level
     from users
     where id = read(user_id) ;
 
-# 第三步：查询折扣信息
+// 第三步：查询折扣信息
 discount =
     select discount
     from user_levels
@@ -682,20 +768,23 @@ size = "1234"
 <p><strong>OML</strong>：</p>
 <pre><code class="language-oml">name : web_log_processing
 ---
-# 时间处理
-event_ts = pipe read(timestamp) | Time::to_ts_zone(0, s) ;
+// 时间处理
+event_ts = pipe read(timestamp) | Time::to_ts(0) ;
+// 秒（UTC）
+event_ts_ms = pipe read(timestamp) | Time::to_ts_ms ;
+// 毫秒（默认东8区）
 
-# 字段提取
+// 字段提取
 source_ip : ip = read(src_ip) ;
 http_method = read(method) ;
 status_code : digit = read(status) ;
 response_size : digit = read(size) ;
 
-# URL 解析
+// URL 解析
 request_path = pipe read(url) | url(path) ;
 query_params = pipe read(url) | url(params) ;
 
-# 状态码分类
+// 状态码分类
 status_category = match read(status_code) {
     in (digit(200), digit(299)) =&gt; chars(Success) ;
     in (digit(400), digit(499)) =&gt; chars(Client_Error) ;
@@ -703,7 +792,7 @@ status_category = match read(status_code) {
     _ =&gt; chars(Unknown) ;
 } ;
 
-# 数据聚合
+// 数据聚合
 access_log : obj = object {
     timestamp : digit = read(event_ts) ;
     client : obj = object {
@@ -754,10 +843,10 @@ mem_total = "8192"
 <p><strong>OML</strong>：</p>
 <pre><code class="language-oml">name : system_monitoring
 ---
-# 时间戳
+// 时间戳
 event_time = Now::time() ;
 
-# 告警判断
+// 告警判断
 cpu_alert = match read(cpu_user) {
     in (digit(0), digit(60)) =&gt; chars(Normal) ;
     in (digit(60), digit(80)) =&gt; chars(Warning) ;
@@ -770,7 +859,7 @@ mem_alert = match read(mem_used) {
     _ =&gt; chars(Critical) ;
 } ;
 
-# 数据聚合
+// 数据聚合
 metrics : obj = object {
     host : obj = object {
         name : chars = read(hostname) ;

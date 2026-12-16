@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -190,31 +190,29 @@
                     <main>
                         <h1 id="prometheus-sink"><a class="header" href="#prometheus-sink">Prometheus Sink</a></h1>
 <blockquote>
-<p><strong>⚠️ 注意</strong>：Prometheus Sink 当前<strong>暂未实现</strong>。本文档为计划功能的设计文档，实际使用时请以代码实现为准。</p>
+<p>Prometheus Sink 已在 <code>wp-connectors v0.27.0</code> 实现，并由 <code>warp-parse 0.42.0</code> 注册。</p>
 </blockquote>
-<p>本文档与代码实现对齐。当前 Prometheus Sink 为“自暴露“型 Exporter，会在本地启动一个 HTTP 服务（默认仅支持 Counter 类计数），对外暴露 <code>/metrics</code>。</p>
+<p>Prometheus Sink 会在配置的地址启动 HTTP Exporter，对外暴露 <code>/metrics</code>。它从 wparse 内部统计 Record 更新 Counter；进程 CPU 与内存 Gauge 在收到统计 Record 时随 <code>sink_record</code> 刷新（不是定时采样）。不接收任意业务指标，也不接受 raw 输入。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
-<p>使用仓库模板（<code>connectors/sink.d/40-prometheus.toml</code>）：</p>
+<p>连接器仅提供 <code>endpoint</code> 参数：</p>
 <pre><code class="language-toml">[[connectors]]
 id = "prometheus_sink"
 type = "prometheus"
-allow_override = ["endpoint", "source_key_format", "sink_key_format"]
+allow_override = ["endpoint"]
 [connectors.params]
-endpoint = "127.0.0.1:35666"   # 监听地址（对外暴露 /metrics）
-source_key_format = "(?P&lt;source_type&gt;.)_(?P&lt;access_source&gt;.)"
-sink_key_format   = "(?P&lt;rule&gt;.)_(?P&lt;sink_type&gt;.)_sink"
+endpoint = "0.0.0.0:9898"   # 监听地址（对外暴露 /metrics）
 </code></pre>
-<p>说明：不支持 Pushgateway/自定义 <code>metric_name</code>/<code>metric_type</code>/<code>labels</code>。内置指标名固定：</p>
+<p>内置指标包括：</p>
 <ul>
 <li><code>wparse_receive_data</code>（从数据源接收条数，带源标签）</li>
-<li><code>wparse_parse_success</code>、<code>wparse_parse_all</code>（解析成功/总量）</li>
+<li><code>wparse_parse_all</code>（解析总量）</li>
 <li><code>wparse_send_to_sink</code>（发送到 sink 的条数，带 sink 标签）</li>
+<li><code>wparse_cpu_usage</code>、<code>wparse_memory_usage</code>（资源使用情况）</li>
 </ul>
+<p>Counter 由内部 <code>stage</code> 统计记录驱动。Gauge 只有进程 CPU 使用率（<code>sysinfo</code> 百分比）和进程内存 RSS（MiB），不支持用户自定义 Gauge。</p>
 <h2 id="可用参数路由-params"><a class="header" href="#可用参数路由-params">可用参数（路由 <code>params</code>）</a></h2>
 <ul>
-<li><code>endpoint</code>：Exporter 监听的 <code>host:port</code>（如 <code>127.0.0.1:35666</code>）。</li>
-<li><code>source_key_format</code>：可选，用于从 key 中提取 <code>source_type/access_source</code> 的正则（具名分组）。</li>
-<li><code>sink_key_format</code>：可选，用于从 key 中提取 <code>rule/sink_type</code> 的正则（具名分组）。</li>
+<li><code>endpoint</code>：Exporter 监听的 <code>host:port</code>。工厂默认是 <code>0.0.0.0:9898</code>。</li>
 </ul>
 <h2 id="配置示例"><a class="header" href="#配置示例">配置示例</a></h2>
 <p>启动 Exporter 并暴露指标：</p>
@@ -226,19 +224,19 @@ oml  = ["metrics"]
 [[sink_group.sinks]]
 name = "prom"
 connect = "prometheus_sink"
-params = { endpoint = "0.0.0.0:35666" }
+params = { endpoint = "0.0.0.0:9898" }
 </code></pre>
-<p>验证：<code>curl http://127.0.0.1:35666/metrics</code></p>
+<p>验证：<code>curl http://127.0.0.1:9898/metrics</code>（进程监听 <code>0.0.0.0:9898</code>）。</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/13-syslog_sink.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/24-dmdb_sink.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/15-tcp_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/25-victoriametrics_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -248,11 +246,11 @@ params = { endpoint = "0.0.0.0:35666" }
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/13-syslog_sink.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/24-dmdb_sink.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/15-tcp_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/25-victoriametrics_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

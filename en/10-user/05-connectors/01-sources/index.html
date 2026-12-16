@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Sources Configuration Guide - Warp Parse Documentation</title>
+        <title>Sources Guide - Warp Parse Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-a1ae6b27.js";
+            window.path_to_searchindex_js = "../../../searchindex-f2845a9c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-041b2dad.js"></script>
+        <script src="../../../toc-77a75659.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -189,40 +189,48 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="sources-configuration-guide"><a class="header" href="#sources-configuration-guide">Sources Configuration Guide</a></h1>
-<p>This guide describes how to configure and use the various data sources in the Warp Parse system.</p>
-<h2 id="content-overview"><a class="header" href="#content-overview">Content Overview</a></h2>
+<p>How to configure and use Warp Parse data sources.</p>
+<h2 id="contents"><a class="header" href="#contents">Contents</a></h2>
 <ul>
-<li><a href="./01-sources_basics.html">Source Configuration Basics</a></li>
-<li><a href="./02-file_source.html">File Source Configuration</a></li>
-<li><a href="./03-kafka_source.html">Kafka Source Configuration</a></li>
-<li><a href="./04-syslog_source.html">Syslog Source Configuration</a></li>
-<li><a href="./08-tcp_source.html">TCP Source Configuration</a></li>
-<li><a href="./09-metadata.html">DataRecord Mechanism Data Fields</a></li>
+<li><a href="./01-sources_basics.html">Source basics</a></li>
+<li><a href="./02-file_source.html">File source</a></li>
+<li><a href="./03-kafka_source.html">Kafka source</a></li>
+<li><a href="./04-syslog_source.html">Syslog source</a></li>
+<li><a href="./05-http_source.html">HTTP source</a></li>
+<li><a href="./06-mysql_source.html">MySQL source</a></li>
+<li><a href="./07-postgres_source.html">PostgreSQL source</a></li>
+<li><a href="./08-tcp_source.html">TCP source</a></li>
+<li><a href="./09-metadata.html">DataRecord metadata fields</a></li>
+<li><a href="./10-count_source.html">Count test source</a></li>
 </ul>
-<h2 id="quick-start"><a class="header" href="#quick-start">Quick Start</a></h2>
+<h2 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h2>
 <ol>
-<li>Learn the <a href="./01-sources_basics.html">Source Configuration Basics</a></li>
-<li>Select the appropriate configuration guide based on your data source type</li>
-<li>Refer to connector management documentation for connector definitions</li>
+<li>Read <a href="./01-sources_basics.html">Source basics</a></li>
+<li>Open the guide for your source type</li>
+<li>See connector management for connector definitions</li>
 </ol>
-<h2 id="supported-data-source-types"><a class="header" href="#supported-data-source-types">Supported Data Source Types</a></h2>
+<h2 id="supported-source-types"><a class="header" href="#supported-source-types">Supported source types</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>Type</th><th>Description</th><th>Documentation</th></tr>
+<tr><th>Type</th><th>Description</th><th>Doc</th></tr>
 </thead>
 <tbody>
-<tr><td><code>file</code></td><td>Read data from local files</td><td><a href="./02-file_source.html">File Source Configuration</a></td></tr>
-<tr><td><code>kafka</code></td><td>Consume messages from Kafka</td><td><a href="./03-kafka_source.html">Kafka Source Configuration</a></td></tr>
-<tr><td><code>syslog</code></td><td>Receive Syslog protocol data (UDP/TCP)</td><td><a href="./04-syslog_source.html">Syslog Source Configuration</a></td></tr>
-<tr><td><code>tcp</code></td><td>Receive data via TCP</td><td><a href="./08-tcp_source.html">TCP Source Configuration</a></td></tr>
+<tr><td><code>file</code></td><td>Read local files</td><td><a href="./02-file_source.html">File source</a></td></tr>
+<tr><td><code>kafka</code></td><td>Consume Kafka</td><td><a href="./03-kafka_source.html">Kafka source</a></td></tr>
+<tr><td><code>syslog</code></td><td>Syslog UDP/TCP</td><td><a href="./04-syslog_source.html">Syslog source</a></td></tr>
+<tr><td><code>tcp</code></td><td>TCP ingest</td><td><a href="./08-tcp_source.html">TCP source</a></td></tr>
+<tr><td><code>http</code></td><td>HTTP JSON/NDJSON</td><td><a href="./05-http_source.html">HTTP source</a></td></tr>
+<tr><td><code>mysql</code></td><td>Read MySQL table as JSON events</td><td><a href="./06-mysql_source.html">MySQL source</a></td></tr>
+<tr><td><code>postgres</code></td><td>Cursor-read PostgreSQL table</td><td><a href="./07-postgres_source.html">PostgreSQL source</a></td></tr>
+<tr><td><code>count</code></td><td>Generate test events</td><td><a href="./10-count_source.html">Count source</a></td></tr>
 </tbody>
 </table>
 </div>
-<h2 id="related-documentation"><a class="header" href="#related-documentation">Related Documentation</a></h2>
+<h2 id="related"><a class="header" href="#related">Related</a></h2>
 <ul>
-<li><a href="../README.html">Connector Management</a></li>
-<li><a href="../02-sinks/README.html">Sinks Configuration Guide</a></li>
+<li><a href="../index.html">Connectors</a></li>
+<li><a href="../02-sinks/index.html">Sinks guide</a></li>
 </ul>
 
                     </main>

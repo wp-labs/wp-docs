@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-a1ae6b27.js";
+            window.path_to_searchindex_js = "../../searchindex-f2845a9c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-041b2dad.js"></script>
+        <script src="../../toc-77a75659.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -201,13 +201,13 @@
 <tr><th>Scenario</th><th>Recommended Document</th></tr>
 </thead>
 <tbody>
-<tr><td>Start quickly</td><td><a href="./01-quickstart.html">01-quickstart.md</a></td></tr>
-<tr><td>Understand read/take semantics, types, and batch mode</td><td><a href="./02-core-concepts.html">02-core-concepts.md</a></td></tr>
-<tr><td>Find task-oriented examples</td><td><a href="./03-practical-guide.html">03-practical-guide.md</a></td></tr>
-<tr><td>Check functions supported by the current implementation</td><td><a href="./04-functions-reference.html">04-functions-reference.md</a></td></tr>
-<tr><td>Check grammar boundaries</td><td><a href="./06-grammar-reference.html">06-grammar-reference.md</a></td></tr>
-<tr><td>Browse topic pages</td><td><a href="./functions/function_index.html">functions/function_index.md</a></td></tr>
-<tr><td>Learn integration details</td><td><a href="./05-integration.html">05-integration.md</a></td></tr>
+<tr><td>Start quickly</td><td><a href="./01-quickstart.html">Quick start</a></td></tr>
+<tr><td>Understand read/take semantics, types, and batch mode</td><td><a href="./02-core-concepts.html">Core concepts</a></td></tr>
+<tr><td>Find task-oriented examples</td><td><a href="./03-practical-guide.html">Practical guide</a></td></tr>
+<tr><td>Check functions supported by the current implementation</td><td><a href="./04-functions-reference.html">Functions reference</a></td></tr>
+<tr><td>Check grammar boundaries</td><td><a href="./06-grammar-reference.html">Grammar reference</a></td></tr>
+<tr><td>Browse topic pages</td><td><a href="./functions/function_index.html">Function topic index</a></td></tr>
+<tr><td>Learn integration details</td><td><a href="./05-integration.html">Integration</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -243,7 +243,7 @@ event_time : time = Now::time() ;
 <ul>
 <li>do not treat privacy sections as official OML syntax</li>
 <li>do not use <code>query ...</code> as the SQL entry point; the current parser starts SQL with <code>select</code></li>
-<li>do not rely on functions that are not listed in <a href="./04-functions-reference.html">04-functions-reference.md</a></li>
+<li>do not rely on functions that are not listed in <a href="./04-functions-reference.html">Functions reference</a></li>
 <li>do not assume <code>static</code> can execute <code>read/take/match/pipe/sql</code></li>
 </ul>
 <hr>
@@ -254,11 +254,12 @@ event_time : time = Now::time() ;
 <tr><th>Goal</th><th>Document</th></tr>
 </thead>
 <tbody>
-<tr><td>Learn <code>read</code>, <code>take</code>, <code>option</code>, and <code>keys</code></td><td><a href="./02-core-concepts.html">02-core-concepts.md</a></td></tr>
-<tr><td>Check <code>calc(...)</code>, <code>lookup_nocase(...)</code>, and <code>Now::*</code></td><td><a href="./04-functions-reference.html">04-functions-reference.md</a></td></tr>
-<tr><td>Check <code>match</code> condition functions</td><td><a href="./functions/match_functions.html">functions/match_functions.md</a></td></tr>
-<tr><td>Check <code>static</code> limitations</td><td><a href="./functions/static_blocks.html">functions/static_blocks.md</a></td></tr>
-<tr><td>Check EBNF-style grammar summary</td><td><a href="./06-grammar-reference.html">06-grammar-reference.md</a></td></tr>
+<tr><td>Learn <code>read</code>, <code>take</code>, <code>option</code>, and <code>keys</code></td><td><a href="./02-core-concepts.html">Core concepts</a></td></tr>
+<tr><td>Check <code>calc(...)</code>, <code>lookup_nocase(...)</code>, and <code>Now::*</code></td><td><a href="./04-functions-reference.html">Functions reference</a></td></tr>
+<tr><td>Check <code>match</code> condition functions</td><td><a href="./functions/match_functions.html"><code>match</code> conditions</a></td></tr>
+<tr><td>Check privacy pipes</td><td><a href="./functions/privacy_pipes.html">Privacy pipes</a></td></tr>
+<tr><td>Check <code>static</code> limitations</td><td><a href="./functions/static_blocks.html"><code>static</code> blocks</a></td></tr>
+<tr><td>Check EBNF-style grammar summary</td><td><a href="./06-grammar-reference.html">Grammar reference</a></td></tr>
 </tbody>
 </table>
 </div>
@@ -267,7 +268,7 @@ event_time : time = Now::time() ;
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../10-user/03-wpl/functions/separator.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../10-user/03-wpl/12-checker-guide.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -281,7 +282,7 @@ event_time : time = Now::time() ;
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../10-user/03-wpl/functions/separator.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../10-user/03-wpl/12-checker-guide.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

@@ -1,0 +1,486 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>WFL Syntax Reference - Warp Parse Documentation</title>
+
+
+        <!-- Custom HTML head -->
+        <script>
+        (() => {
+            try {
+                const savedWidth = localStorage.getItem('wp-docs-sidebar-width');
+                if (savedWidth && /^\d+px$/.test(savedWidth)) {
+                    document.documentElement.style.setProperty('--sidebar-target-width', savedWidth);
+                }
+            } catch (_) {}
+        })();
+        </script>
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../../css/general-2459343d.css">
+        <link rel="stylesheet" href="../../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/site-b2c4fb56.v20260507-1.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex-f2845a9c.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc-77a75659.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Warp Parse Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/wp-labs/warp-parse" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="wfl-syntax-reference"><a class="header" href="#wfl-syntax-reference">WFL Syntax Reference</a></h1>
+<p>Aligned with current warp-fusion <strong>0.20.1-alpha</strong> / engine <strong>wp-reactor v2.17.1</strong> (<code>wf-lang</code>).<br>Covers the rule skeleton, main clauses, and expressions; built-ins are in <a href="./05-wfl-functions.html">05-wfl-functions.md</a>.<br><code>severity</code> / <code>resolve</code> / <code>emit</code> semantics: <a href="./02-severity-lifecycle.html">02-severity-lifecycle.md</a>.</p>
+<p>Sink-side <code>.cond</code> <code>filter</code> / <code>chars(...)</code> is <strong>not</strong> WFL — see <a href="./01-sink-filter.html">01-sink-filter.md</a>.</p>
+<h2 id="rule-skeleton"><a class="header" href="#rule-skeleton">Rule skeleton</a></h2>
+<pre><code class="language-wfl">rule &lt;name&gt; {
+    [meta { key = "value" ... }]
+    [let name = expr ...]
+    events { alias : window_name [&amp;&amp; bool_expr] ... }   // required, non-empty; entries separated by whitespace
+    [let name = expr ...]
+    &lt;body&gt;                                               // ordinary rules: one of three; or a pattern call
+    entity(&lt;type&gt;, &lt;id-expr&gt;)                            // required
+    yield &lt;window&gt; [@vN] [: preset...] ( field = expr, ... )  // required
+    [conv { ... }]
+    [limits { key = value; ... }]
+}
+</code></pre>
+<p><code>&lt;body&gt;</code> must be exactly one of:</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th>score</th><th><code>let</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>match&lt;…&gt; { … } -&gt; score(&lt;expr&gt;)</code></td><td>required at final stage</td><td>allowed</td></tr>
+<tr><td><code>on each &lt;alias&gt; [where &lt;bool&gt;] -&gt; score(&lt;expr&gt;)</code></td><td>required at final stage</td><td>allowed</td></tr>
+<tr><td><code>stats&lt;dur[:fixed|session]&gt; … { measures }</code></td><td>implicit 0, no <code>-&gt; score</code></td><td><strong>forbidden</strong></td></tr>
+<tr><td><code>pattern_name(args)</code></td><td>expands to <code>match … -&gt; score(...)</code></td><td>determined by expanded match</td></tr>
+</tbody>
+</table>
+</div>
+<p>Rule stages may chain with <code>|&gt;</code> across <code>match</code> / <code>on each</code>; stages may have <code>join</code>. <code>stats</code> supports neither join nor pipelines. Non-final stages must not write <code>score</code>; the final stage must. Ordinary stages may take a trailing <code>where &lt;bool&gt;</code> after join; in a pipeline only the final stage may use that trailing filter. The alias <code>where</code> on <code>on each</code> remains available on every stage. Pattern calls cannot append trailing <code>where</code> or <code>|&gt;</code>.</p>
+<p>File-level also allows: leading <code>use "path.wfl"</code> (import another file’s top-level lists; relative paths are relative to the current <code>.wfl</code> file’s directory), <code>pattern</code>, top-level named lists (<code>NAME = (value, ...)</code>, for <code>expr in NAME</code> / <code>expr not in NAME</code>), <code>yield preset</code>, and after rules <code>test &lt;name&gt; for &lt;rule_name&gt; { input { ... } expect { ... } [options { ... }] }</code>. Schema files load separately via <code>--schemas</code> / runtime config. Patterns substitute <code>${param}</code> as text; the body must be <code>match&lt;…&gt; { … } -&gt; score(...)</code>; a call expands to that match.<br><code>_global.wfl</code> holds only <code>yield preset</code> and is not compiled as ordinary rules.</p>
+<h3 id="events"><a class="header" href="#events"><code>events</code></a></h3>
+<pre><code class="language-wfl">events {
+    s : auth_events
+    e : conn_events &amp;&amp; e.proto == "tcp"
+}
+</code></pre>
+<p>Bind conditions use <code>&amp;&amp;</code>; there is no WFL keyword <code>filter</code>.</p>
+<h3 id="let"><a class="header" href="#let"><code>let</code></a></h3>
+<p>Read-only derived fields inside a rule, evaluated in declaration order, referenced later by bare name.<br>Usable in <code>on each</code> / match / deferred join / <code>close</code>; <strong>not</strong> in <code>stats</code>.<br>Per-event fields: <code>s.tenant_id</code>. Writing instance functions such as <code>first</code> / <code>last</code> / <code>collect_*</code> in guard / <code>on each</code> / <code>events &amp;&amp;</code> is a <strong>compile error</strong>, not silent null.</p>
+<h3 id="entity--yield--where"><a class="header" href="#entity--yield--where"><code>entity</code> / <code>yield</code> / <code>where</code></a></h3>
+<ul>
+<li><code>entity(type, id)</code>: type is an identifier or string literal.</li>
+<li><code>yield window [: presets] ( … )</code>: target window required; empty <code>()</code> allowed. Multiple presets merge in citation order; explicit rule fields override last. Parameterized presets (<code>yield preset name &lt;p, q = 1&gt; (… $p …)</code>) are parseable and checked since v2.15.1.</li>
+<li>Trailing <code>where &lt;bool&gt;</code> after join: false or null drops the output. <code>on each</code> may also take its own <code>where</code> after the alias.</li>
+<li><strong><code>@score</code> / <code>@emit_time</code> / <code>@__wfu_*</code> and other <code>@</code> variables may appear only in <code>yield</code></strong>; using them in score / entity / <code>let</code> / <code>where</code> fails compilation.</li>
+</ul>
+<h2 id="match"><a class="header" href="#match"><code>match</code></a></h2>
+<pre><code class="language-wfl">match&lt; keys : window &gt; {
+    [key { logical = alias.field; ... }]
+    on event[&lt;accu&gt;] { steps }          // or on event seq / on event any
+    [on close { steps } | and close { steps }]
+    [resolve after &lt;dur&gt; ...]
+    [severity &lt;name&gt; when &lt;label&gt; &lt;cmp&gt; &lt;number&gt; ...]
+    [emit once | emit every]
+} -&gt; score(&lt;expr&gt;)
+</code></pre>
+<h3 id="window"><a class="header" href="#window">Window</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th>Mode</th></tr>
+</thead>
+<tbody>
+<tr><td><code>k1, k2 : 5m</code></td><td>sliding (default)</td></tr>
+<tr><td><code>k : 5m : fixed</code></td><td>fixed</td></tr>
+<tr><td><code>k : session(30s)</code></td><td>session gap</td></tr>
+<tr><td><code>k : hop(size, slide)</code></td><td>hop (size must be a positive multiple of slide)</td></tr>
+</tbody>
+</table>
+</div>
+<p>Duration units: <code>ms</code> <code>s</code> <code>m</code> <code>h</code> <code>d</code>. The numeric part is an integer (no decimals); positive durations need a unit; only <code>0</code> may omit the unit (whether a site accepts 0 is checker-validated). Empty key: <code>match&lt;:5m&gt;</code>.</p>
+<h3 id="three-on-event-forms"><a class="header" href="#three-on-event-forms">Three <code>on event</code> forms</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th>Notes</th></tr>
+</thead>
+<tbody>
+<tr><td><code>on event { … }</code></td><td>Ordered steps; may take <code>on close</code> / <code>and close</code>, plus <code>resolve</code> / <code>severity</code> / <code>emit</code></td></tr>
+<tr><td><code>on event&lt;accu&gt; { … }</code></td><td>Accumulation marker; <strong>mutually exclusive with <code>resolve</code></strong></td></tr>
+<tr><td><code>on event seq …</code> / <code>on event any …</code></td><td>Ordered chain / unordered co-occurrence; cannot take close/resolve/severity/emit</td></tr>
+</tbody>
+</table>
+</div>
+<p><code>on close</code> = event path and close path independent; <code>and close</code> = both must succeed.</p>
+<h3 id="steps-and-pipes"><a class="header" href="#steps-and-pipes">Steps and pipes</a></h3>
+<pre><code class="language-wfl">[label :] source[.field] [&amp;&amp; guard] | [distinct |] measure cmp threshold ;
+has &lt;alias&gt; [&amp;&amp; guard] ;     // equivalent to count &gt;= 1
+</code></pre>
+<p>Within one step, a comparison chain must be all <code>||</code> or all <code>&amp;&amp;</code> (mixing is a parse error).</p>
+<p>Match/close pipes (not expression functions):</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Segment</th><th>Words</th></tr>
+</thead>
+<tbody>
+<tr><td>Transform</td><td><code>distinct</code> (requires a field)</td></tr>
+<tr><td>Measure</td><td><code>count</code> <code>sum</code> <code>avg</code> <code>min</code> <code>max</code></td></tr>
+<tr><td>Compare</td><td><code>==</code> <code>!=</code> <code>&lt;</code> <code>&lt;=</code> <code>&gt;</code> <code>&gt;=</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>Thresholds may be compile-time constants, or runtime thresholds via rule-level <code>let</code> in the current version. Dynamic thresholds must follow <code>external(...)</code>, conversion, and arithmetic limits; under wp-reactor v2.17.1, <code>external</code> service names must be string literals, arguments must be literals or foldable numeric constants, and arithmetic also supports <code>%</code> (not yet listed in WarpFusion usage docs). <code>hysteresis</code> may use runtime thresholds. Detail: warp-fusion repo <code>docs/useage/rules.md</code> (“runtime thresholds”). Fielded <code>count</code> needs <code>distinct \| count</code>.</p>
+<h3 id="on-event-seq--any"><a class="header" href="#on-event-seq--any"><code>on event seq</code> / <code>any</code></a></h3>
+<pre><code class="language-wfl">on event seq [consec] [skip = past_last|to_next] {
+    has scan;
+    has login within 10m;
+    not has failed within 5m;
+}
+
+on event any {
+    scan | count &gt;= 1;
+    login | count &gt;= 1;
+}
+</code></pre>
+<ul>
+<li><code>within</code>: this step’s completion − previous ≤ dur (first step relative to window start)</li>
+<li><code>not</code> only with <code>has &lt;alias&gt;</code> (leading <code>not</code> warns: anchored at window start)</li>
+<li><code>consec</code>: strictly adjacent (default allows intervening unrelated events)</li>
+<li><code>skip</code> defaults to <code>past_last</code>; <code>skip = to_next</code> parses with a warning but <strong>still runs as <code>past_last</code></strong> (no overlapping match)</li>
+<li><code>any</code> does not support <code>within</code> / <code>not</code> / <code>consec</code> / <code>skip</code></li>
+</ul>
+<p><code>seq</code> / <code>any</code> cannot appear as stages in a <code>|&gt;</code> pipeline cascade.</p>
+<h3 id="resolve--severity--emit"><a class="header" href="#resolve--severity--emit"><code>resolve</code> / <code>severity</code> / <code>emit</code></a></h3>
+<p>Only ordinary <code>on event { ... }</code> (not <code>seq</code> / <code>any</code>); needs <code>:fixed</code>, single stage; cannot combine with <code>&lt;accu&gt;</code> or <code>|&gt;</code>. <code>resolve</code> may coexist with a close path; <code>severity</code> may not.</p>
+<pre><code class="language-wfl">resolve after 5m hysteresis 10%          // default clock event; wall also allowed
+resolve after 5m { cpu: m.cpu | avg &lt; 70; }
+severity warning  when cpu &gt;= 80
+severity critical when cpu &gt;= 90
+emit once                                 // or emit every; default once
+</code></pre>
+<ul>
+<li><code>hysteresis</code> and <code>{ steps }</code> are mutually exclusive; explicit recovery steps must mirror on-event source/field/guard/transform/measure and only change comparison and threshold</li>
+<li>No <code>emit</code> without <code>resolve</code></li>
+<li><code>severity</code> requires <code>resolve</code>; combining with close is a <strong>hard error</strong>; tier names <code>info</code> / <code>warning</code> / <code>critical</code></li>
+<li><code>emit once</code> (default) emits one regular <code>firing</code> per episode; escalate still adds <code>escalate</code>. Rules with both close and <code>resolve</code> warn: close path does not use the <code>emit</code> policy</li>
+<li><code>wall</code> clock is legal but warns (not replayable); shutdown/EOS <strong>does not</strong> synthesize <code>resolved</code></li>
+</ul>
+<h3 id="join-and-multi-stage-rules"><a class="header" href="#join-and-multi-stage-rules">Join and multi-stage rules</a></h3>
+<pre><code class="language-wfl">events { a : auction_events }
+match&lt;id:5m&gt; {
+    on event { a | count &gt;= 1; }
+} -&gt; score(50.0)
+join bid_events reduce maxrow(price) tie(dateTime asc)
+    within [a.dateTime, a.expires]
+    on a.id == bid_events.auction as winner
+    emit at a.expires
+</code></pre>
+<p>The following are in-rule fragments. Join sits after a stage’s match / score and before the next <code>|&gt;</code> or rule <code>entity</code>; multiple joins are allowed. Shape:</p>
+<pre><code class="language-wfl">join &lt;window&gt; [snapshot | anti | asof [within &lt;dur&gt;]]
+    [within &lt;dur&gt; | within [&lt;bound&gt;, &lt;bound&gt;]]
+    [reduce maxrow(&lt;field&gt;) [tie(&lt;field&gt;[, asc|desc])]
+           | minrow(&lt;field&gt;) [tie(&lt;field&gt;[, asc|desc])]
+           | last(&lt;field&gt;) | top(&lt;N&gt;, &lt;field&gt;) [as &lt;label&gt;]]
+    on &lt;left-field&gt; == &lt;window&gt;.&lt;right-field&gt; [&amp;&amp; ...]
+    [as &lt;label&gt;] [emit at &lt;expr&gt;]
+</code></pre>
+<ul>
+<li>Default mode is <code>inner</code>; <code>snapshot</code>, <code>anti</code>, <code>asof</code> are explicit. <code>asof within &lt;dur&gt;</code> cannot also use interval <code>within [...]</code>.</li>
+<li><code>within &lt;dur&gt;</code> is the interval before the left event; <code>within [lo, hi]</code> bounds may be durations or left-side absolute time expressions; prefix <code>&lt;</code> is open, <code>&lt;=</code> or omitted is closed.</li>
+<li><code>within</code> and <code>reduce</code> may appear in either order, at most once each.</li>
+<li><code>reduce</code> is optional; <code>as &lt;label&gt;</code> only with reduce, after reduce or after the <code>on</code> condition. <code>top(N, field)</code> requires N &gt; 0; <code>maxrow</code> / <code>minrow</code> may take <code>tie(field[, asc|desc])</code>.</li>
+<li>Right side of <code>on</code> must be a field qualified by the target window; join keys must be scalar base types (<code>digit</code>, <code>chars</code>, <code>bool</code>, <code>time</code>, <code>ip</code>, <code>hex</code>) — no <code>float</code> or nested paths.</li>
+<li><code>emit at &lt;expr&gt;</code> is deferred join: requires a <code>within</code> interval whose upper bound is a left-side absolute time expression; the trigger expression must also satisfy checker constraints.</li>
+<li>Static/provider windows only support default <code>inner</code>, <code>snapshot</code>, <code>anti</code>; no <code>asof</code>, time intervals, <code>reduce</code>, or <code>emit at</code>.</li>
+</ul>
+<p>Pipelines use <code>|&gt;</code> between stages: intermediate stages omit <code>-&gt; score(...)</code>; the final stage must include it. Intermediate output alias is <code>_in</code> for later stages. <code>stats</code> rules support neither join nor <code>|&gt;</code>; pattern calls cannot take <code>where</code> or <code>|&gt;</code>.</p>
+<h3 id="conv-output-transform"><a class="header" href="#conv-output-transform"><code>conv</code> output transform</a></h3>
+<p><code>conv</code> sits after <code>yield</code> and before <code>limits</code>; the block must be non-empty; each chain ends with a semicolon:</p>
+<pre><code class="language-wfl">conv {
+    sort(-score, event_time) | top(10);
+    dedup(entity_id) | where(score &gt;= 50);
+}
+</code></pre>
+<p>Supports <code>sort(expr, -expr, ...)</code>, <code>top(N)</code>, <code>top_ties(N)</code>, <code>dedup(expr)</code>, <code>where(expr)</code>; steps in a chain run left-to-right with <code>|</code>. <code>top_ties(N)</code> requires a preceding <code>sort</code>. Current checker requires window mode <code>fixed</code> or <code>hop</code>, and match keys must not be derived fields or nested paths.</p>
+<h3 id="limits-resource-caps"><a class="header" href="#limits-resource-caps"><code>limits</code> resource caps</a></h3>
+<pre><code class="language-wfl">limits {
+    max_memory = "512MB"
+    max_instances = 10000
+    max_throttle = "1000/min"
+    on_exceed = throttle
+    disk_provider = redb
+    max_disk = "20GB"
+}
+</code></pre>
+<p>At least one entry; semicolons optional. Supported today: <code>max_memory</code> (positive + <code>KB</code>/<code>MB</code>/<code>GB</code>), <code>max_instances</code> (positive integer), <code>max_throttle</code> (<code>count/unit</code> with <code>s</code>/<code>sec</code>/<code>m</code>/<code>min</code>/<code>h</code>/<code>hr</code>/<code>hour</code>/<code>d</code>/<code>day</code>), <code>on_exceed = throttle | drop_oldest | fail_rule</code>; <code>disk_provider = redb</code> and <code>max_disk</code> only for keyed <code>stats</code> rules, and <code>max_disk</code> requires <code>disk_provider</code>. Legacy <code>spill</code> / <code>max_spill_bytes</code> still accepted when valid (with warning) and migrate to <code>disk_provider</code> / <code>max_disk</code>. Omitting <code>limits</code> currently warns in the checker. Capacity guidance: warp-fusion repo <code>docs/useage/memory-limits.md</code>.</p>
+<h2 id="stats-summary"><a class="header" href="#stats-summary"><code>stats</code> (summary)</a></h2>
+<pre><code class="language-wfl">stats&lt;30m&gt; group by (e.host) {
+    e | count as cnt;
+    e | avg(cpu) as cpu_avg where e.cpu &gt; 0
+}
+</code></pre>
+<p>Window defaults to <code>fixed</code>; <code>:session</code> allowed. Measure words: <code>count</code>, <code>sum</code>/<code>sumsq</code>/<code>avg</code>/<code>min</code>/<code>max</code>/<code>distinct_count</code>/<code>last(field)</code>, <code>top(N, field)</code>.<br><code>group by</code> expressions may use <code>bucket(field, "day"|"hour"|"minute"|"second")</code>. Numeric tiers are not function calls — write <code>tier &lt;field&gt; [&lt;b1, &lt;b2, ...]</code> after <code>group by</code>, e.g. <code>tier e.cpu [&lt;80, &lt;90]</code>.</p>
+<h2 id="expressions"><a class="header" href="#expressions">Expressions</a></h2>
+<p>Precedence (low → high): <code>||</code> → <code>&amp;&amp;</code> → <code>not</code>/<code>!</code> → compare/<code>in</code> → <code>+ -</code> → <code>* / %</code> → unary <code>-</code> → primary.</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Form</th><th>Syntax</th></tr>
+</thead>
+<tbody>
+<tr><td>Compare</td><td><code>== != &lt; &lt;= &gt; &gt;=</code> (not chained)</td></tr>
+<tr><td><code>in</code></td><td><code>expr in (v, …)</code> / <code>expr in NAME</code> (top-level list) / matching <code>not in</code></td></tr>
+<tr><td><code>if</code></td><td><code>if cond then a else b</code> (both branches required)</td></tr>
+<tr><td><code>case</code></td><td><code>case subj { "a" | "b" =&gt; x, _ =&gt; y }</code> (<code>|</code> is multi-pattern, not <code>||</code>)</td></tr>
+<tr><td>Call</td><td><code>name(args)</code> / <code>stat.count(...)</code> / <code>window.has(...)</code></td></tr>
+<tr><td>Field</td><td><code>alias.field</code>, <code>alias["x"]</code>, nested indexing</td></tr>
+<tr><td>System <code>@</code></td><td><code>@score</code>, <code>@emit_time</code>, <code>@__wfu_*</code>, …</td></tr>
+<tr><td>Literal</td><td>numbers, <code>"string"</code>, <code>true</code>/<code>false</code></td></tr>
+<tr><td>Structure</td><td><code>object { k = expr; }</code> (optional <code>: type</code>), <code>array [ … ]</code></td></tr>
+</tbody>
+</table>
+</div>
+<p><code>case</code> <code>_</code> must be last; missing/null subject takes <code>_</code>, otherwise no default → null.<br>Do not use <code>match { … }</code> for value dispatch — <code>match</code> is reserved for window matching.</p>
+<h3 id="common-__wfu_-yield-only"><a class="header" href="#common-__wfu_-yield-only">Common <code>@__wfu_*</code> (<strong>yield only</strong>)</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>Name</th><th>When present</th></tr>
+</thead>
+<tbody>
+<tr><td><code>@__wfu_id</code> / <code>@__wfu_rule_name</code> / <code>@__wfu_score</code> / <code>@__wfu_entity_type</code> / <code>@__wfu_entity_id</code></td><td>always</td></tr>
+<tr><td><code>@__wfu_status</code> / <code>@__wfu_episode_id</code> / <code>@__wfu_episode_start_time</code></td><td>with <code>resolve</code>, and episode not rejected by <code>max_instances</code></td></tr>
+<tr><td><code>@__wfu_episode_end_time</code></td><td><code>resolved</code> records that have episode identity</td></tr>
+<tr><td><code>@__wfu_severity</code> / <code>@__wfu_severity_level</code> / <code>@__wfu_alert_event</code> / <code>@__wfu_alert_value</code></td><td>with <code>severity</code>, and this hit has a tier or the episode previously reached one (later records keep the highest)</td></tr>
+<tr><td><code>@__wfu_prev_severity</code></td><td><code>escalate</code> with a prior tier</td></tr>
+</tbody>
+</table>
+</div>
+<p>Full field table: <a href="./02-severity-lifecycle.html">02-severity-lifecycle.md</a>. Also <code>@score</code>, <code>@emit_time</code>, <code>@event_first_time</code>, etc. — yield only.</p>
+<h2 id="schema-types-not-functions"><a class="header" href="#schema-types-not-functions">Schema types (not functions)</a></h2>
+<p><code>.wfs</code> field types: <code>ip</code> <code>digit</code> <code>float</code> <code>chars</code> <code>bool</code> <code>time</code> <code>hex</code> <code>object</code> <code>array</code> <code>array/T</code>.<br><strong>Streaming windows</strong> may declare <code>object</code> / <code>array</code> / <code>array/T</code>; what is forbidden is object/array on <strong><code>window&lt;provider&gt;</code></strong> (not yet supported). Output windows may use structured types.<br>WFL has no <code>chars()</code> / <code>digit()</code> type constructors (those belong to sink filter / schema hints).</p>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../10-user/12-wfusion/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../../10-user/12-wfusion/05-wfl-functions.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../10-user/12-wfusion/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../../10-user/12-wfusion/05-wfl-functions.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../../mark-09e88c2c.min.js"></script>
+        <script src="../../searcher-c2a407aa.js"></script>
+
+        <script src="../../clipboard-1626706a.min.js"></script>
+        <script src="../../highlight-abc7f01d.js"></script>
+        <script src="../../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/site-d6afa85a.v20260507-1.js"></script>
+        <script src="../../mermaid-eefea253.min.js"></script>
+        <script src="../../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

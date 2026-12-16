@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-72b7c040.js"></script>
+        <script src="../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -189,7 +189,12 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="连接器管理"><a class="header" href="#连接器管理">连接器管理</a></h1>
-<p>本文档介绍 Warp Parse 系统中连接器（Connectors）的定义、结构和使用方法。</p>
+<p>本文档介绍 Warp Parse 中连接器（Connectors）的定义、结构和各 <strong>type</strong> 的参数示例。</p>
+<p>与 <a href="../02-config/index.html">配置指南</a> 的分工：</p>
+<ul>
+<li><strong>配置指南</strong>：工程 / route / <code>wparse.toml</code> 里如何引用 <code>connect</code>、覆盖参数</li>
+<li><strong>本文</strong>：<code>source.d</code> / <code>sink.d</code> 里各连接器 type 的字段含义与样例</li>
+</ul>
 <h2 id="连接器概念"><a class="header" href="#连接器概念">连接器概念</a></h2>
 <h3 id="什么是连接器"><a class="header" href="#什么是连接器">什么是连接器</a></h3>
 <p>连接器是数据源和数据输出的配置模板，定义了特定类型连接器的默认参数和行为。通过将连接器定义与实例配置分离，实现了配置的复用和统一管理。</p>
@@ -202,7 +207,7 @@
 </ol>
 <h2 id="连接器定义结构"><a class="header" href="#连接器定义结构">连接器定义结构</a></h2>
 <h3 id="基础结构"><a class="header" href="#基础结构">基础结构</a></h3>
-<pre><code class="language-toml"># connectors/source.d/{connector_name}.toml
+<pre><code class="language-toml"># connectors/source.d/{nn}-{id}.toml
 [[connectors]]
 id = "unique_connector_id"
 type = "connector_type"
@@ -223,8 +228,8 @@ param3 = "default_value3"
 <h4 id="type-必需"><a class="header" href="#type-必需">type (必需)</a></h4>
 <ul>
 <li>连接器类型，决定使用哪种数据源/输出实现</li>
-<li>Sources 支持的类型：<code>file</code>, <code>syslog</code>, <code>tcp</code>（<code>kafka</code> 暂未实现）</li>
-<li>Sinks 支持的类型：<code>file</code>, <code>syslog</code>, <code>tcp</code>, <code>arrow-ipc</code>, <code>blackhole</code>（其余类型以当前版本实现为准）</li>
+<li>Sources 支持的类型包括 <code>file</code>、<code>syslog</code>、<code>tcp</code>、<code>kafka</code>、<code>mysql</code>、<code>postgres</code>、<code>count</code>、<code>http</code>。</li>
+<li>Sinks 支持的类型包括 <code>file</code>、<code>syslog</code>、<code>tcp</code>、<code>udp</code>、<code>blackhole</code>、<code>kafka</code>、<code>mysql</code>、<code>postgres</code>、<code>count</code>、<code>http</code>、<code>clickhouse</code>、<code>elasticsearch</code>、<code>prometheus</code>、<code>doris</code>、<code>victorialogs</code>、<code>victoriametrics</code>。Arrow 输出使用 <code>file</code>/<code>tcp</code> 类型并设置 <code>protocol = "arrow"</code>；实际可用类型还取决于构建特性。</li>
 </ul>
 <h4 id="allow_override-可选"><a class="header" href="#allow_override-可选">allow_override (可选)</a></h4>
 <ul>
@@ -232,136 +237,153 @@ param3 = "default_value3"
 <li>为空时表示不允许覆盖任何参数</li>
 <li>提供配置灵活性，同时保证安全性</li>
 </ul>
-<h4 id="params-必需"><a class="header" href="#params-必需">params (必需)</a></h4>
+<h4 id="params-可选"><a class="header" href="#params-可选">params (可选)</a></h4>
 <ul>
-<li>连接器的默认参数配置</li>
+<li>连接器的默认参数配置；省略时不设置默认参数</li>
 <li>被 <code>allow_override</code> 包含的参数可以在实例配置中覆盖</li>
 </ul>
 <h2 id="目录结构"><a class="header" href="#目录结构">目录结构</a></h2>
+<p>项目初始化时，已注册的内置连接器会各写一份模板。<code>source.d</code> 与 <code>sink.d</code> 分别按连接器 id 排序，文件名为 <code>{nn}-{id}.toml</code>（<code>nn</code> 是该目录内的序号）。序号随注册集合变化，下文用连接器 id 标识，不把某一份序号当成固定路径。</p>
 <pre><code>connectors/
-├── source.d/                  # 源连接器目录
-│   ├── 00-file-default.toml   # 文件连接器
-│   ├── 10-syslog-udp.toml     # UDP Syslog 连接器
-│   ├── 11-syslog-tcp.toml     # TCP Syslog 连接器
-│   ├── 12-tcp.toml            # TCP 连接器
-│   └── 30-kafka.toml          # Kafka 连接器
-└── sink.d/                    # 输出连接器目录
-    ├── 00-blackhole-sink.toml # 黑洞连接器
-    ├── 02-file-json.toml      # JSON 文件输出
-    ├── 10-syslog-udp.toml     # UDP Syslog 输出
-    ├── 11-syslog-tcp.toml     # TCP Syslog 输出
-    ├── 12-tcp.toml            # TCP 输出
-    ├── 20-arrow-ipc.toml      # Arrow IPC/TCP 输出
-    ├── 30-kafka.toml          # Kafka 输出
-    └── 30-prometheus.toml     # Prometheus 输出
+├── source.d/    # 源连接器，例如 {nn}-file_src.toml、{nn}-kafka_src.toml
+└── sink.d/      # 输出连接器，例如 {nn}-file_json_sink.toml、{nn}-kafka_sink.toml
 </code></pre>
+<p><code>tcp_arrow_sink</code>、<code>file_arrow_sink</code> 同样来自内置定义，初始化时会生成对应的 <code>{nn}-{id}.toml</code>。</p>
+<p>内置 <code>syslog_src</code> / <code>syslog_sink</code> 同时支持 UDP 与 TCP：同一个连接器 id，用 <code>protocol = "udp"</code> 或 <code>protocol = "tcp"</code> 切换。需要两套默认协议时，可以另写预设文件，类型仍是 <code>syslog</code>。</p>
 <h2 id="连接器类型"><a class="header" href="#连接器类型">连接器类型</a></h2>
 <h3 id="source-连接器"><a class="header" href="#source-连接器">Source 连接器</a></h3>
 <h4 id="file-连接器"><a class="header" href="#file-连接器">File 连接器</a></h4>
-<pre><code class="language-toml"># connectors/source.d/00-file-default.toml
+<pre><code class="language-toml"># connectors/source.d/{nn}-file_src.toml
 [[connectors]]
 id = "file_src"
 type = "file"
-allow_override = ["base", "file", "encode"]
+allow_override = ["base", "file", "encode", "data_format"]
 
 [connectors.params]
-base = "data/in_dat"
+base = "./data/in_dat"
 file = "gen.dat"
 encode = "text"
 </code></pre>
-<h4 id="kafka-连接器暂未实现"><a class="header" href="#kafka-连接器暂未实现">Kafka 连接器（暂未实现）</a></h4>
-<pre><code class="language-toml"># connectors/source.d/30-kafka.toml
+<p>File Source 使用 <code>base</code>、<code>file</code> 和 <code>encode</code> 配置输入文件；<code>encode</code> 支持 <code>text</code>、<code>base64</code>、<code>hex</code>。内置 <code>file_src</code> 的白名单不含 <code>instances</code>，源实例不能直接改并行度，除非自建连接器把它加进 <code>allow_override</code>。</p>
+<h4 id="kafka-连接器"><a class="header" href="#kafka-连接器">Kafka 连接器</a></h4>
+<pre><code class="language-toml"># connectors/source.d/{nn}-kafka_src.toml
 [[connectors]]
 id = "kafka_src"
 type = "kafka"
-allow_override = ["topic", "group_id", "config"]
+allow_override = [
+  "brokers", "topic", "group_id", "config",
+  "data_format", "batch_size", "batch_timeout_ms", "batch_max_bytes"
+]
 
 [connectors.params]
 brokers = "localhost:9092"
-topic = ["access_log"]
-group_id = "wparse_default_group"
+topic = "wp_events"
+group_id = "wp_events_group"
+config = ["auto.offset.reset=latest", "enable.auto.commit=true"]
+data_format = "ndjson"
 </code></pre>
+<p><code>config</code> 使用 librdkafka 点号键。<code>topic</code> 可以是逗号分隔字符串或字符串数组。</p>
 <blockquote>
-<p>⚠️ Kafka 连接器当前暂未实现，请勿使用。</p>
+<p>Kafka Source 已由 <code>wp-connectors v0.27.0</code> 实现。启用相应构建特性后可使用。</p>
 </blockquote>
 <h4 id="syslog-连接器"><a class="header" href="#syslog-连接器">Syslog 连接器</a></h4>
-<pre><code class="language-toml"># connectors/source.d/11-syslog-tcp.toml
-[[connectors]]
-id = "syslog_tcp_src"
+<p>内置 id 是 <code>syslog_src</code>，UDP / TCP 都支持；用 <code>protocol</code> 切换。</p>
+<pre><code class="language-toml">[[connectors]]
+id = "syslog_src"
 type = "syslog"
-allow_override = ["addr", "port", "protocol", "tcp_recv_bytes", "header_mode", "prefer_newline"]
+allow_override = [
+  "addr", "port", "protocol",
+  "tcp_recv_bytes", "udp_recv_buffer",
+  "header_mode", "fast_strip", "instances"
+]
 
 [connectors.params]
-addr = "127.0.0.1"
-port = 1514
-protocol = "tcp"
-header_mode = "strip"
-tcp_recv_bytes = 256000
+addr = "0.0.0.0"
+port = 514
+protocol = "udp"
+header_mode = "skip"
+tcp_recv_bytes = 10485760
+udp_recv_buffer = 8388608
+fast_strip = false
+instances = 1
 </code></pre>
+<p><code>header_mode</code> 为 <code>raw</code>、<code>skip</code>、<code>tag</code>（别名 <code>keep</code>、<code>strip</code>、<code>parse</code>）。<code>instances</code> 只对 TCP 有效，范围 1–16。</p>
 <h4 id="tcp-连接器"><a class="header" href="#tcp-连接器">TCP 连接器</a></h4>
-<pre><code class="language-toml"># connectors/source.d/12-tcp.toml
+<pre><code class="language-toml"># connectors/source.d/{nn}-tcp_src.toml
 [[connectors]]
 id = "tcp_src"
 type = "tcp"
-allow_override = ["addr", "port", "framing", "tcp_recv_bytes", "instances"]
+allow_override = [
+  "addr", "port", "framing", "tcp_recv_bytes", "instances",
+  "data_format", "tls", "compression", "encryption"
+]
 
 [connectors.params]
 addr = "0.0.0.0"
 port = 9000
 framing = "auto"
 tcp_recv_bytes = 256000
+instances = 1
 </code></pre>
+<p><code>framing</code> 支持 <code>auto</code>、<code>line</code>、<code>len</code>（<code>length</code> 是 <code>len</code> 的别名）。<code>auto</code> 自动识别长度前缀或按行分帧。<code>instances</code> 范围为 1–16。</p>
 <h3 id="sink-连接器"><a class="header" href="#sink-连接器">Sink 连接器</a></h3>
 <h4 id="file-连接器-1"><a class="header" href="#file-连接器-1">File 连接器</a></h4>
-<pre><code class="language-toml"># connectors/sink.d/02-file-json.toml
+<pre><code class="language-toml"># connectors/sink.d/{nn}-file_json_sink.toml
 [[connectors]]
 id = "file_json_sink"
 type = "file"
-allow_override = ["base", "file"]
+allow_override = [
+  "base", "file", "sync", "max_size", "max_rolls", "roll_compress",
+  "protocol", "compression", "encryption"
+]
 
 [connectors.params]
 fmt = "json"
 base = "./data/out_dat"
 file = "default.json"
+sync = false
 </code></pre>
 <h4 id="syslog-连接器-1"><a class="header" href="#syslog-连接器-1">Syslog 连接器</a></h4>
-<pre><code class="language-toml"># connectors/sink.d/11-syslog-tcp.toml
-[[connectors]]
-id = "syslog_tcp_sink"
+<p>内置 id 是 <code>syslog_sink</code>，UDP / TCP 都支持。未写 <code>app_name</code> 时用 sink 的 <code>name</code>。</p>
+<pre><code class="language-toml">[[connectors]]
+id = "syslog_sink"
 type = "syslog"
 allow_override = ["addr", "port", "protocol", "app_name"]
 
 [connectors.params]
 addr = "127.0.0.1"
 port = 1514
-protocol = "tcp"
+protocol = "udp"   # 或 "tcp"
 </code></pre>
 <h4 id="tcp-连接器-1"><a class="header" href="#tcp-连接器-1">TCP 连接器</a></h4>
-<pre><code class="language-toml"># connectors/sink.d/12-tcp.toml
+<pre><code class="language-toml"># connectors/sink.d/{nn}-tcp_sink.toml
 [[connectors]]
 id = "tcp_sink"
 type = "tcp"
-allow_override = ["addr", "port", "framing"]
+allow_override = [
+  "addr", "port", "framing", "protocol",
+  "max_connection_age_secs", "tls", "compression", "encryption"
+]
 
 [connectors.params]
 addr = "127.0.0.1"
 port = 9000
 framing = "line"
 </code></pre>
-<h4 id="arrow-ipc-连接器"><a class="header" href="#arrow-ipc-连接器">Arrow IPC 连接器</a></h4>
-<pre><code class="language-toml"># connectors/sink.d/20-arrow-ipc.toml
-[[connectors]]
-id = "arrow_ipc_sink"
-type = "arrow-ipc"
-allow_override = ["target", "tag", "fields"]
+<h4 id="tcp-arrow-连接器"><a class="header" href="#tcp-arrow-连接器">TCP Arrow 连接器</a></h4>
+<pre><code class="language-toml">[[connectors]]
+id = "tcp_arrow_sink"
+type = "tcp"
+allow_override = [
+  "addr", "port", "protocol", "data_format", "tag",
+  "tls", "compression", "encryption"
+]
 
 [connectors.params]
-target = "tcp://127.0.0.1:9800"
-tag = "default"
-fields = [
-  { name = "sip", type = "ip" },
-  { name = "dport", type = "digit" }
-]
+addr = "127.0.0.1"
+port = 9000
+protocol = "arrow"
+data_format = "arrow_ipc"
 </code></pre>
 <h2 id="连接器最佳实践"><a class="header" href="#连接器最佳实践">连接器最佳实践</a></h2>
 <h3 id="1-参数覆盖设计"><a class="header" href="#1-参数覆盖设计">1. 参数覆盖设计</a></h3>
@@ -369,7 +391,7 @@ fields = [
 [[connectors]]
 id = "file_main"
 type = "file"
-allow_override = ["base", "file", "encode"]
+allow_override = ["base", "file", "sync"]
 
 # ❌ 避免：过度开放覆盖权限
 [[connectors]]
@@ -389,22 +411,30 @@ addr = "127.0.0.1"    # 安全的默认地址
 port = 1514           # 非特权端口
 protocol = "tcp"      # 可靠的协议
 </code></pre>
-<h2 id="相关文档"><a class="header" href="#相关文档">相关文档</a></h2>
+<h2 id="文档索引"><a class="header" href="#文档索引">文档索引</a></h2>
+<h3 id="sources"><a class="header" href="#sources">Sources</a></h3>
 <ul>
-<li><a href="./01-sources/01-sources_basics.html">源配置基础</a></li>
-<li><a href="./01-sources/02-file_source.html">文件源配置</a></li>
-<li><a href="./01-sources/03-kafka_source.html">Kafka 源配置</a> ⚠️ 暂未实现</li>
-<li><a href="./01-sources/04-syslog_source.html">Syslog 源配置</a></li>
-<li><a href="./01-sources/08-tcp_source.html">TCP 源配置</a></li>
-<li><a href="./02-sinks/00-sinks_basics.html">Sink 配置基础</a></li>
-<li><a href="./02-sinks/20-arrow_ipc_sink.html">Arrow IPC Sink 配置</a></li>
+<li><a href="./01-sources/index.html">Sources 配置指南</a>（各 type 参数与示例）</li>
+</ul>
+<h3 id="sinks按类别"><a class="header" href="#sinks按类别">Sinks（按类别）</a></h3>
+<p>完整分类表见 <a href="./02-sinks/index.html">Sinks 配置指南</a>：</p>
+<ul>
+<li><strong>基础与路由</strong>：Sink 基础 · defaults · 路由</li>
+<li><strong>消息与日志通道</strong>：file / syslog / tcp / udp / kafka / http / victorialogs</li>
+<li><strong>数据库与检索</strong>：mysql / postgres / doris / clickhouse / elasticsearch / dmdb</li>
+<li><strong>指标与可观测</strong>：prometheus / victoriametrics</li>
+<li><strong>文件 / Arrow / 测试</strong>：arrow ipc·file · count · blackhole</li>
+</ul>
+<h3 id="配置层"><a class="header" href="#配置层">配置层</a></h3>
+<ul>
+<li><a href="../02-config/index.html">配置指南</a> — 工程里如何声明 <code>connect</code> 与 route</li>
 </ul>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../10-user/04-oml/functions/static_blocks.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../10-user/02-config/08-variables_and_sec_key.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -418,7 +448,7 @@ protocol = "tcp"      # 可靠的协议
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../10-user/04-oml/functions/static_blocks.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../10-user/02-config/08-variables_and_sec_key.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -210,16 +210,18 @@ Content-Type 映射规则：
 <h4 id="压缩选择"><a class="header" href="#压缩选择">压缩选择</a></h4>
 <p>支持请求以gzip格式压缩或none(不压缩)，通过请求参数 <code>compression</code> 或者请求头<code>Content-Encoding</code>指定压缩方式。</p>
 <h2 id="连接器定义sourced"><a class="header" href="#连接器定义sourced">连接器定义（source.d）</a></h2>
-<pre><code class="language-toml"># connectors/source.d/15-http.toml
+<pre><code class="language-toml"># 生成文件名：connectors/source.d/{nn}-http_src.toml
 [[connectors]]
 id = "http_src"
 type = "http"
-allow_override = ["port", "path"]
+allow_override = ["port", "path", "data_format"]
 
 [connectors.params]
 port = 18080
 path = "/ingest"
+data_format = "ndjson"
 </code></pre>
+<p><code>data_format</code> 在白名单里，取值 <code>ndjson</code>、<code>arrow_ipc</code>、<code>arrow_framed</code>，未知值会校验失败。它<strong>不</strong>选择 HTTP 正文解析器。正文格式仍由请求参数 <code>fmt</code> 或 <code>Content-Type</code> 决定。</p>
 <h2 id="源配置wpsrctoml"><a class="header" href="#源配置wpsrctoml">源配置（wpsrc.toml）</a></h2>
 <h3 id="基础配置"><a class="header" href="#基础配置">基础配置</a></h3>
 <pre><code class="language-toml">[[sources]]
@@ -228,7 +230,7 @@ connect = "http_src"
 enable = true
 tags = ["source:http", "env:dev"]
 
-[[sources.params]]
+[sources.params]
 port = 18080
 path = "/ingest"
 </code></pre>
@@ -251,7 +253,7 @@ path = "/ingest"
 <pre><code class="language-json">[{"a":1},{"b":2}]
 </code></pre>
 <p>会生成两条事件 payload：</p>
-<pre><code class="language-json">{"a":1}
+<pre><code class="language-ndjson">{"a":1}
 {"b":2}
 </code></pre>
 <h3 id="ndjson"><a class="header" href="#ndjson"><code>ndjson</code></a></h3>
@@ -308,7 +310,7 @@ parse body failed: invalid ndjson line 2
 <h2 id="相关文档"><a class="header" href="#相关文档">相关文档</a></h2>
 <ul>
 <li><a href="./01-sources_basics.html">源配置基础</a></li>
-<li><a href="../02-sinks/06-http_sink.html">HTTP Sink 配置</a></li>
+<li><a href="../02-sinks/22-http.html">HTTP Sink 配置</a></li>
 </ul>
 
                     </main>
@@ -319,7 +321,7 @@ parse body failed: invalid ndjson line 2
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/01-sources/08-tcp_source.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/01-sources/06-mysql_source.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -333,7 +335,7 @@ parse body failed: invalid ndjson line 2
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/01-sources/08-tcp_source.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/01-sources/06-mysql_source.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

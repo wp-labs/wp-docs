@@ -1,0 +1,666 @@
+<!DOCTYPE HTML>
+<html lang="en" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>WPL Language Basics - Warp Parse Documentation</title>
+
+
+        <!-- Custom HTML head -->
+        <script>
+        (() => {
+            try {
+                const savedWidth = localStorage.getItem('wp-docs-sidebar-width');
+                if (savedWidth && /^\d+px$/.test(savedWidth)) {
+                    document.documentElement.style.setProperty('--sidebar-target-width', savedWidth);
+                }
+            } catch (_) {}
+        })();
+        </script>
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../../css/general-2459343d.css">
+        <link rel="stylesheet" href="../../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/site-b2c4fb56.v20260507-1.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex-f2845a9c.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc-77a75659.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Warp Parse Documentation</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/wp-labs/warp-parse" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="wpl-language-basics"><a class="header" href="#wpl-language-basics">WPL Language Basics</a></h1>
+<p>This document introduces the basic elements and common patterns of the WPL rule language in <code>wp-lang</code>, aligned with the current parsing implementation.</p>
+<p>WPL is used to define <strong>rules</strong>. Each rule consists of one or more <strong>groups</strong>, and each group contains several <strong>field</strong> extraction items.</p>
+<p>Tip: For the full formal grammar, see <a href="./09-grammar-reference.html">WPL Grammar (EBNF)</a>.</p>
+<h2 id="minimal-example"><a class="header" href="#minimal-example">Minimal Example</a></h2>
+<pre><code class="language-wpl">package net {
+  rule nginx_access {
+    (
+      digit:status,
+      time_3339:recv_time,
+      ip:client_ip,
+      http/request,
+      http/agent"
+    )
+  }
+}
+</code></pre>
+<h2 id="basic-structure"><a class="header" href="#basic-structure">Basic Structure</a></h2>
+<p><img src="../../images/wpl-struct.png" alt=""></p>
+<ul>
+<li><strong>package</strong>: The package name is the scope; one package contains multiple rules.</li>
+<li><strong>rule</strong>: The rule name may include path separators (<code>/a/b</code>).</li>
+<li><strong>expression (Express)</strong>: May include a preprocessing pipeline and one or more groups.</li>
+</ul>
+<pre><code class="language-text">IjE5Mi4xNjguMS4xMCAxMC4wLjAuMjAgMjAyNC0wNi0wMSAxMjowMDowMCAtIC0gLSAtIC0gW0dFVCAvYXBpL3YxL3VzZXJzIEhUVFAvMS4xXSBcIk1vemlsbGEvNS4wIChYMTE7IExpbnV4IHg4Nl82NClcIiI=
+</code></pre>
+<p>Text that enters the group after Base64 decode processing:</p>
+<pre><code class="language-text">192.168.1.10 10.0.0.20 2024-06-01 12:00:00 - - - - - [GET /api/v1/users HTTP/1.1] "Mozilla/5.0 (X11; Linux x86_64)"
+</code></pre>
+<pre><code class="language-wpl">package demo {
+  // Optional: tags / copy-raw annotations can appear on package or rule; they are merged at compile time
+  #[tag(sys:"ids"), copy_raw(name:"raw_payload")]
+  rule /service/http {
+    // Preprocessing (optional). Trailing // on a line is not stripped; put comments on their own line
+    |decode/base64|unquote/unescape|
+    (
+      // Basic fields
+      ip:src_ip,
+      ip:dst_ip,
+      time:occur_time,
+      // Consecutive placeholder fields (skip the next 5 consecutive data fields)
+      5*_,
+      // Range delimiters &lt;beg,end&gt;
+      http/request&lt;[,]&gt;,
+      http/agent"
+    )
+  }
+}
+</code></pre>
+<h2 id="groups"><a class="header" href="#groups">Groups</a></h2>
+<ul>
+<li>Form: <code>(&lt;fields&gt;)[N][SEP]</code></li>
+<li>Metadata (optional): <code>alt | opt | some_of | seq | not</code></li>
+<li>Group-level <code>[N]</code> is written to the <code>length</code> metadata of every field in the group. It is not the maximum length for <code>digit</code>/<code>chars</code>; for <code>json</code> / <code>proto_text</code>, when no depth is specified otherwise, it is used as the maximum nesting depth (default 128).</li>
+<li>Separator <code>SEP</code> is written as per-character backslash escapes: e.g. <code>\,</code> means <code>,</code>, <code>\!\|</code> means <code>!|</code>.</li>
+</ul>
+<p>Example (<code>seq</code> can be omitted; it is the same as bare <code>(...)</code>):</p>
+<pre><code class="language-wpl">seq(ip:sip,2*_,time:recv_time&lt;[,]&gt;,http/request:req",http/status:status,digit:bytes,chars:referer",http/agent:ua",chars:xff")
+</code></pre>
+<p>Matching log line:</p>
+<pre><code class="language-text">192.168.1.2 - - [06/Aug/2019:12:12:19 +0800] "GET /nginx-logo.png HTTP/1.1" 200 368 "http://example.com/" "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_14_5)" "10.0.0.1"
+</code></pre>
+<p><code>2*_</code> discards the two <code>-</code> in the middle; <code>time... &lt;[,]&gt;</code> consumes the time inside brackets; fields with <code>"</code> extract request / referer / ua / xff by quotes.</p>
+<p>Trailing comma rules (both are allowed):</p>
+<ul>
+<li>The group field list may have a trailing comma.</li>
+<li>Subfield lists may have a trailing comma.</li>
+</ul>
+<pre><code class="language-wpl">// OK: groups allow trailing commas
+rule ok_group { (ip, digit,) }
+</code></pre>
+<pre><code class="language-text">192.168.1.1 8080
+</code></pre>
+<pre><code class="language-wpl">// OK: subfields allow trailing commas
+rule ok_subfields { (kvarr(ip@src, digit@port,)) }
+</code></pre>
+<pre><code class="language-text">src=192.168.1.1,port=8080
+</code></pre>
+<h2 id="group-metadata-semantics-altoptsome_ofseqnot"><a class="header" href="#group-metadata-semantics-altoptsome_ofseqnot">Group Metadata Semantics (alt/opt/some_of/seq/not)</a></h2>
+<ul>
+<li><strong>seq</strong> (default): Match each field in declaration order; any field failure fails the whole group. Consecutive fields (e.g. <code>3*ip</code>) are attempted repeatedly at that position until the count is exhausted or matching fails. Bare <code>(...)</code> is equivalent to <code>seq(...)</code>.</li>
+<li><strong>alt</strong> (choose one): Try each field in the group in order; stop when one succeeds; if all fail, the group fails. Often used for tolerant “same position, different types” matching, e.g. <code>alt(ip,digit)</code>.</li>
+<li><strong>some_of</strong> (as many as possible): At the current position, repeatedly try to match “any one field”, consuming at most one field per loop iteration; stop when all fields fail in one iteration (then stop without error). Often used to scan scattered repeats of key-value pairs, fragments, etc.</li>
+<li><strong>opt</strong> (optional): Try only the first field in the group, one chance; failure does not error, parsing continues with later groups. Prefer a single field inside <code>opt(...)</code>; extra fields are ignored.</li>
+<li><strong>not</strong> (negative assertion): The group succeeds when the inner field does <em>not</em> match. For lookahead that does not consume input, prefer <code>not(peek_symbol(...))</code>. See <a href="./functions/groups.html">functions/groups.md</a>.</li>
+</ul>
+<p>Examples:</p>
+<pre><code class="language-wpl">// seq: all must match in order
+rule g_seq { (ip, time_3339) }
+
+// alt: choose one
+rule g_alt { alt(ip, digit) }
+
+// some_of: match as many as possible (at most one consumed per round)
+rule g_some_of { some_of(ip, digit) }
+
+// opt: optional (prefer a single field)
+rule g_opt { opt(ip) }
+
+// not: negative assertion (succeeds when inner does not match; use non-consuming peek_symbol for lookahead)
+rule g_not { not(peek_symbol(ERROR)), (chars:msg) }
+</code></pre>
+<p>Notes:</p>
+<ul>
+<li>Group-level <code>[N]</code> is copied to each field’s <code>length</code>. Meaning is the same as field-level <code>[N]</code>: stored as metadata; <code>json</code> / <code>proto_text</code> use it as maximum nesting depth. Group-level separator is recorded on the group as that group’s separator.</li>
+<li>Exact behavior of <code>some_of</code> and <code>alt</code> when nested inside composite types such as <code>kv</code>/<code>json</code> depends on the protocol parser implementation; common uses are matching “one of candidate values” or “as many candidates as possible” inside key-value pairs.</li>
+</ul>
+<h2 id="fields"><a class="header" href="#fields">Fields</a></h2>
+<p>General form (optional parts in order):</p>
+<pre><code class="language-text">[N*] DataType [ (symbol content) ] [ (subfield list) ] [:name] [ [len] ] [ format ] [ separator ] { | pipe }
+</code></pre>
+<ul>
+<li><strong>Repeat count</strong>: <code>*ip</code> or <code>3*ip</code> means consecutive matches of the same field (count before the type). <code>_</code> is the ignore type; <code>2*_</code> means ignore 2 consecutive fields.</li>
+<li><strong>Data types</strong>: Resolved via <code>wpl_meta_from_name</code> to <code>wp_model_core::model::DataType</code>. WPL keyword <code>digit</code> maps to <code>DataType::Int</code>; other names go through <code>DataType::from</code>. Examples: <code>digit</code> / <code>time_3339</code> / <code>ip</code> / <code>kv</code> / <code>json</code> / <code>http/request</code>.</li>
+<li><strong>symbol content</strong>: Only <code>symbol</code> / <code>peek_symbol</code> may include it, e.g. <code>symbol(boy)</code>.</li>
+<li><strong>Subfields</strong>: For composite types such as <code>kv</code> / <code>json</code> / <code>array</code> / <code>obj</code>, e.g. <code>(digit@message_type, time@access_time)</code>.</li>
+<li><strong>Naming</strong>: <code>:name</code> sets the target field name after extraction. Names allow letters, digits, <code>_</code>, <code>.</code>, <code>-</code>; <code>/</code> is not allowed (<code>chars:http/referer</code> is invalid; use <code>chars:http_referer</code>).</li>
+<li><strong><code>[N]</code></strong>: Written to field metadata <code>length</code>. Not used as max length when parsing <code>digit</code>/<code>chars</code>. <code>json</code> and <code>proto_text</code> use it as maximum nesting depth (default 128 if omitted). For sample generation, <code>chars</code> treats it as generated length.</li>
+<li><strong>Format</strong>:
+<ul>
+<li>Range delimiters: <code>&lt;beg,end&gt;</code>, e.g. <code>&lt;[,]&gt;</code> means bracket-delimited, not comma-separated.</li>
+<li>Quotes: <code>"</code> (equivalent to both ends being <code>"</code>).</li>
+</ul>
+</li>
+<li><strong>Separators</strong>: Backslash escapes. <code>\,</code> is comma, <code>\s</code> is one space, <code>\S</code> is whitespace (space or tab). <code>_</code> is not a separator.</li>
+<li><strong>Field-level pipes</strong>: <code>| f_has(name)</code>, <code>| has()</code>, or <code>| (time,ip)</code> (a nested group may be used as a pipe).</li>
+</ul>
+<p>Example:</p>
+<pre><code class="language-wpl">(
+  ip:sip,               // named field
+  2*_,                  // ignore 2 consecutive fields
+  time&lt;[,]&gt;,            // bracket-delimited
+  http/request",
+  digit\,               // ends at comma; [N] does not truncate integers
+  json(chars@key)[3] | f_has(src)  // [3] is max JSON nesting depth; f_has checks fields
+)
+</code></pre>
+<h3 id="subfields"><a class="header" href="#subfields">Subfields</a></h3>
+<ul>
+<li>Form: <code>( &lt;sub_field&gt; [, &lt;sub_field&gt;]* )</code></li>
+<li>Subfields follow the same rules as fields, plus <code>opt(DataType)</code> to mark optional subfields.</li>
+<li>Subfield keys: default key is <code>*</code> (wildcard); use <code>@ref/path</code> explicitly for the key.</li>
+</ul>
+<p>Example:</p>
+<pre><code class="language-wpl">kv(
+  time@access_time,
+  ip@sip,
+  opt(digit)@dns_type
+)
+</code></pre>
+<h2 id="preprocessing-pipeline-expression-level"><a class="header" href="#preprocessing-pipeline-expression-level">Preprocessing Pipeline (Expression Level)</a></h2>
+<p>Written at the start of the expression: <code>|decode/base64|unquote/unescape|</code>. Unlike field-level <code>| ...</code> pipes, preprocessing applies to the full raw input of the rule.</p>
+<h3 id="purpose-and-execution-timing"><a class="header" href="#purpose-and-execution-timing">Purpose and Execution Timing</a></h3>
+<ul>
+<li><strong>Scope</strong>: Before fields are parsed, apply one or more sequential transforms to the whole input line; the transformed text then enters group/field parsing.</li>
+<li><strong>Order</strong>: Left to right; each step’s output is the next step’s input.</li>
+<li><strong>Failures</strong>: Any step failure errors; unknown step names error at assembly with <code>UnSupport(&lt;name&gt;)</code>.</li>
+</ul>
+<h3 id="syntax-and-available-steps"><a class="header" href="#syntax-and-available-steps">Syntax and Available Steps</a></h3>
+<ul>
+<li><strong>Syntax</strong>: <code>'|' ws? preproc_step { ws? '|' ws? preproc_step } ws? '|'</code> (must end with <code>|</code>, whitespace allowed).</li>
+<li><strong>preproc_step</strong> supports two kinds:
+<ol>
+<li><strong>Built-in steps</strong>: Same as legacy syntax; token must satisfy <code>take_key</code> (letters, digits, <code>_</code>, <code>/</code>, <code>-</code>, <code>.</code>, etc.).</li>
+<li><strong>Custom extensions</strong>: Written as <code>plg_pipe/&lt;name&gt;</code>; the parser looks up the implementation in the preprocessing registry by name.</li>
+</ol>
+</li>
+<li><strong>Built-in steps</strong> (implemented in <code>eval/builtins</code>; you can also attach <code>plg_pipe/&lt;name&gt;</code>):
+<ul>
+<li><code>decode/base64</code>: Base64-decode the whole line; failure errors.</li>
+<li><code>decode/hex</code>: Decode hex text (e.g. <code>48656c6c6f</code> → <code>Hello</code>).</li>
+<li><code>unquote/unescape</code>: Remove all <code>"</code>, and keep the single byte after <code>\</code> as the escape result.</li>
+<li><code>strip/bom</code>: Strip BOM from the data (UTF-8/16/32, any position); returns unchanged if no BOM.</li>
+<li><code>json_like</code>: After leading whitespace and BOM removal, pass through if input starts with <code>{</code> and contains both <code>:</code> and <code>"</code>, or starts with <code>[</code> and contains <code>,</code>, <code>]</code>, or <code>{</code>; otherwise return NotMatch. Does not rewrite input.</li>
+</ul>
+</li>
+<li><strong>Custom <code>plg_pipe/&lt;name&gt;</code></strong>: Register via <code>wp_lang::register_wpl_pipe!("NAME", builder)</code>; <code>builder</code> returns a processor implementing <code>PipeProcessor</code>.</li>
+</ul>
+<h3 id="examples"><a class="header" href="#examples">Examples</a></h3>
+<pre><code class="language-wpl">// 1) Base64 first, then unquote (example step name zip is illustrative only, not built-in)
+rule r1 {
+  |decode/base64|unquote/unescape|
+  (json(chars@payload))
+}
+
+// 2) Hex decode only
+rule r2 {
+  |decode/hex|
+  (chars:raw)
+}
+
+// 3) strip/bom: parse after removing BOM (input may be UTF-8 BOM + 1.2.3.4)
+rule r3 {
+  |strip/bom|
+  (ip:v)
+}
+
+// 4) json_like: proceed only if input looks like JSON; otherwise NotMatch (no rewrite)
+rule r4 {
+  |json_like|
+  (json(digit@a))
+}
+// Input {"a":1} → a=1; input hello world → NotMatch
+</code></pre>
+<h3 id="faq-and-tips"><a class="header" href="#faq-and-tips">FAQ and Tips</a></h3>
+<ul>
+<li>Preprocessing step names must end with <code>|</code>; otherwise a syntax error is raised (strict check in the implementation).</li>
+<li>Only <code>plg_pipe/&lt;name&gt;</code> can mount external extensions; the registration macro is <code>wp_lang::register_wpl_pipe!</code> (<code>#[macro_export]</code>, invoked at compile time).</li>
+<li>Preprocessing affects the <strong>whole line</strong> only, not individual field substrings; use field-level <code>| fun(...)</code> pipes for per-field transforms.</li>
+</ul>
+<h2 id="field-level-functions-pipes"><a class="header" href="#field-level-functions-pipes">Field-Level Functions (Pipes)</a></h2>
+<ul>
+<li><strong>Current field</strong>: <code>has()</code>, <code>chars_has</code>, <code>chars_not_has</code>, <code>chars_in</code>, <code>digit_has</code>, <code>digit_in</code>, <code>digit_range(begin, end)</code>, <code>ip_in</code>, <code>regex_match</code>, <code>starts_with</code>, <code>chars_replace</code>, <code>json_unescape</code>, <code>base64_decode</code>, <code>take</code>, <code>last</code></li>
+<li><strong>Named field (<code>f_</code>)</strong>: <code>f_has(name)</code>, <code>f_chars_has</code>, <code>f_chars_not_has</code>, <code>f_chars_in</code>, <code>f_digit_has</code>, <code>f_digit_in</code>, <code>f_ip_in</code></li>
+<li><strong>Wrapper</strong>: <code>not(inner)</code></li>
+</ul>
+<p>Example:</p>
+<pre><code class="language-wpl">(json(chars@name, chars@code) | f_chars_not_has(code, missing))
+</code></pre>
+<h2 id="annotations"><a class="header" href="#annotations">Annotations</a></h2>
+<p>May be placed before <code>package</code> or <code>rule</code>; merged into the rule at compile time:</p>
+<pre><code class="language-wpl">#[tag(t1:"id",t2:"sn"), copy_raw(name:"raw")]
+package test {
+  #[tag(t3:"sub")]
+  rule x { (digit,time) }
+}
+</code></pre>
+<p>Annotation values support general quoted strings (may include spaces, CJK text, and escapes):</p>
+<pre><code class="language-wpl">#[tag(desc:"中文 标记", note:"say \"hi\"")]
+package demo { rule x { (digit) } }
+</code></pre>
+<p>Raw strings reduce escaping (backslash escapes are not processed):</p>
+<pre><code class="language-wpl">#[tag(path:r#"C:\\Program Files\\App"#, note:r#"a\b\c \"quote\""#)]
+package demo { rule x { (digit) } }
+</code></pre>
+<h2 id="plugins"><a class="header" href="#plugins">Plugins</a></h2>
+<p>Custom preprocessing goes in the rule-level pipeline; both forms parse to <code>plg_pipe/&lt;name&gt;</code>:</p>
+<pre><code class="language-wpl">rule test_plugin {
+  |plg_pipe/dayu|
+  (json(_@_origin,_@payload/packet_data))
+}
+
+rule test_plugin_paren {
+  |plg_pipe(dayu)|
+  (json(_@_origin,_@payload/packet_data))
+}
+</code></pre>
+<h2 id="common-data-types-selected"><a class="header" href="#common-data-types-selected">Common Data Types (Selected)</a></h2>
+<ul>
+<li><strong>Basic</strong>: <code>bool</code> <code>chars</code> <code>digit</code> <code>float</code> <code>_</code> <code>sn</code></li>
+<li><strong>Time</strong>: <code>time</code> <code>time_iso</code> <code>time_3339</code> <code>time_2822</code> <code>time_timestamp</code></li>
+<li><strong>Network</strong>: <code>ip</code> <code>ip_net</code> <code>port</code></li>
+<li><strong>Text / protocol</strong>: <code>hex</code> <code>base64</code> <code>kv</code> <code>kvarr</code> <code>kvarr_raw</code> <code>json</code> <code>exact_json</code> <code>xml</code> <code>http/request</code> <code>http/status</code> <code>http/agent</code> <code>http/method</code></li>
+<li><strong>Structure</strong>: <code>obj</code> <code>array[/subtype]</code> <code>symbol</code> <code>peek_symbol</code></li>
+</ul>
+<p><code>domain</code>, <code>email</code>, <code>url</code>, <code>id_card</code>, <code>mobile_phone</code>, and <code>bigint</code> are accepted by <code>DataType::from</code>, but <code>ParserFactory::create_simple</code> has no matching branch, so rule factory loading fails today. <code>port</code> uses the integer parser and does not validate 1–65535. <code>sn</code> matches <code>[A-Za-z0-9-]+</code> and does not auto-generate serial numbers at parse time. <code>time_timestamp</code> (aliases <code>time/timestamp</code>, <code>time/epoch</code>) tries 16-digit microseconds, then 13-digit milliseconds, then treats 1–10 digits as seconds; 11–12 digits fail.</p>
+<p>For more productions, see <a href="./09-grammar-reference.html">WPL Grammar (EBNF)</a>.</p>
+<h2 id="array-type"><a class="header" href="#array-type">Array Type</a></h2>
+<ul>
+<li>
+<p><strong>Syntax</strong>: <code>array[/subtype]</code> (e.g. <code>array/digit</code>, <code>array/chars</code>, <code>array/array/digit</code>); default subtype is <code>auto</code> if omitted.</p>
+</li>
+<li>
+<p><strong>Purpose</strong>: Parse bracket array text (e.g. <code>[1,2,3]</code>), expand elements into separate fields with paths <code>&lt;name&gt;/[index]</code>.</p>
+</li>
+<li>
+<p><strong>Element rules</strong>:</p>
+<ul>
+<li>Separator: comma <code>,</code>; trailing comma allowed (<code>[1,2,3,]</code> is valid).</li>
+<li>End: closing <code>]</code>; empty array <code>[]</code> supported.</li>
+<li>String elements are quoted; commas inside quotes are not split (quote-aware parsing).</li>
+</ul>
+</li>
+<li>
+<p><strong>Examples</strong>:</p>
+<pre><code class="language-wpl">rule arr { (array/digit:nums) }
+// "[1,2,3,]" -&gt; nums/[0]=1, nums/[1]=2, nums/[2]=3
+
+rule arr2 { (array/chars:items) }
+// "[\"hello\", \"_F]fe\", \"!@#$*&amp;^\\\"123\"]" -&gt; items/[0]="hello", items/[1]="_F]fe", items/[2]="!@#$*&amp;^\"123"
+</code></pre>
+</li>
+</ul>
+<h2 id="kv-types"><a class="header" href="#kv-types">KV Types</a></h2>
+<h3 id="kvarr-type-key-value-array"><a class="header" href="#kvarr-type-key-value-array">KvArr Type (Key-Value Array)</a></h3>
+<ul>
+<li>
+<p><strong>Syntax</strong>: <code>kvarr(subfield1, subfield2, ...)</code></p>
+</li>
+<li>
+<p><strong>Purpose</strong>: Parse <code>key=value</code> or <code>key:value</code> key-value arrays, with comma or space separation.</p>
+</li>
+<li>
+<p><strong>Supported formats</strong>:</p>
+<ul>
+<li>Comma-separated: <code>a="foo", b=bar, c=123</code></li>
+<li>Space-separated: <code>a="foo" b=bar c=123</code></li>
+<li>Mixed: <code>a="foo", b=bar c=123</code></li>
+<li>Key/value separators: <code>=</code> or <code>:</code> (e.g. <code>a=1</code> or <code>a:1</code>)</li>
+</ul>
+</li>
+<li>
+<p><strong>Value types</strong>:</p>
+<ul>
+<li>Strings: quoted or unquoted (<code>"value"</code> or <code>value</code>)</li>
+<li>Numbers: integers and floats (<code>123</code> or <code>1.25</code>)</li>
+<li>Booleans: <code>true</code> or <code>false</code> (case-insensitive)</li>
+<li>Auto inference from value shape</li>
+</ul>
+</li>
+<li>
+<p><strong>Duplicate keys</strong>:</p>
+<ul>
+<li>Repeated keys get array indices automatically.</li>
+<li>Example: <code>tag=alpha tag=beta tag=gamma</code> → <code>tag[0]="alpha"</code>, <code>tag[1]="beta"</code>, <code>tag[2]="gamma"</code></li>
+</ul>
+</li>
+<li>
+<p><strong>Subfield configuration</strong>:</p>
+<ul>
+<li>Types and name mappings in parentheses</li>
+<li>Meta fields (<code>_@name</code>) to ignore specific keys</li>
+<li>Nested parsers via subfield configuration</li>
+</ul>
+</li>
+<li>
+<p><strong>Examples</strong>:</p>
+<pre><code class="language-wpl">// Basic usage
+rule parse_kvarr { (kvarr(ip@sip, digit@cnt)) }
+// Input: "sip=192.168.1.1, cnt=42"
+// Output: sip=192.168.1.1 (ip), cnt=42 (digit)
+
+// Space-separated
+rule parse_whitespace { (kvarr(chars@a, chars@b, digit@c)) }
+// Input: "a=\"foo\" b=bar c=1"
+// Output: a="foo", b="bar", c=1
+
+// Duplicate keys with indices
+rule parse_repeated { (kvarr(chars@tag)) }
+// Input: "tag=alpha tag=beta tag=gamma"
+// Output: tag[0]="alpha", tag[1]="beta", tag[2]="gamma"
+
+// Type inference
+rule parse_types { (kvarr(bool@flag, float@ratio, chars@raw)) }
+// Input: "flag=true ratio=1.25 raw=value"
+// Output: flag=true (bool), ratio=1.25 (float), raw="value" (chars)
+
+// Ignore meta field
+rule parse_with_meta { (kvarr(_@note, digit@count)) }
+// Input: "note=something count=7"
+// Output: note (ignored), count=7
+</code></pre>
+</li>
+</ul>
+<h3 id="kvarr-raw-type-fast-key-value-array"><a class="header" href="#kvarr-raw-type-fast-key-value-array">KvArr Raw Type (Fast Key-Value Array)</a></h3>
+<ul>
+<li>
+<p><strong>Syntax</strong>: <code>kvarr_raw(subfield1, subfield2, ...)</code></p>
+</li>
+<li>
+<p><strong>Purpose</strong>: Parse <code>key=value</code> or <code>key:value</code> arrays; by default no auto type inference—all values not explicitly declared are emitted as <code>chars</code>.</p>
+</li>
+<li>
+<p><strong>Performance</strong>: Suited to logs with many KV fields (e.g. firewall logs). <code>kvarr_raw|</code> has a fast path for single-character literal separators.</p>
+</li>
+<li>
+<p><strong>vs <code>kvarr</code></strong>:</p>
+<ul>
+<li><code>kvarr</code> infers <code>123</code> as <code>digit</code>, <code>true</code> as <code>bool</code>, <code>1.25</code> as <code>float</code> by default.</li>
+<li><code>kvarr_raw</code> keeps everything as strings unless a subfield declares the key type.</li>
+<li><code>kvarr_raw</code> uses the first <code>=</code> or <code>:</code> as key/value separator; further <code>:</code> inside the value stay in the string.</li>
+</ul>
+</li>
+<li>
+<p><strong>Examples</strong>:</p>
+<pre><code class="language-wpl">rule raw_all_chars { (kvarr_raw\,) }
+// Input: x="a", b = 123, c = good
+// Output: x="a" (chars), b="123" (chars), c="good" (chars)
+
+rule raw_with_explicit_type { (kvarr_raw(digit@b)\,) }
+// Input: x="a", b = 123, c = good
+// Output: x="a" (chars), b=123 (digit), c="good" (chars)
+</code></pre>
+</li>
+</ul>
+<h1 id="separator-priority-and-merging-sep"><a class="header" href="#separator-priority-and-merging-sep">Separator Priority and Merging (sep)</a></h1>
+<ul>
+<li><strong>Sources and syntax</strong>:
+<ul>
+<li>Field-level: backslash escapes at the end of a field, e.g. <code>digit\,</code>, <code>chars\!\|</code> (priority 3, override).</li>
+<li>Group-level: after the group’s closing <code>)</code>, e.g. <code>(ip, digit)\,</code> (priority 2, default).</li>
+<li>Inherited upstream: from outer context (kv/json/array/pipes, etc.) or default space (priority 1, inherited).</li>
+</ul>
+</li>
+<li><strong>Merge rules (combo)</strong>:
+<ul>
+<li>Field (3) overrides group (2) overrides upstream (1); otherwise inherit upstream.</li>
+<li>Special values: <code>\s</code> is space; <code>\0</code> or <code>0</code> reads to end of line.</li>
+<li>Printing: sep markers print as backslash escapes by default; some “inferred sep” values are not re-printed in formatted output (implementation “inference”).</li>
+</ul>
+</li>
+<li><strong>Examples</strong>:</li>
+</ul>
+<pre><code class="language-wpl">// 1) Group separator applies inside the group:
+rule g1 { (chars:a, chars:b)\| }
+// Input: "foo|bar"  =&gt; a = foo, b = bar
+
+// 2) Field separator beats group separator:
+rule g2 { (chars:a, chars:b\|)\, }
+// Input: "x,y|z" =&gt; a = x (group sep ,), b = y (field sep |)
+
+// 3) Read to end of line (\0):
+rule g3 { (kv, chars\0) }
+// Second field captures to EOL; common for a trailing field absorbing remainder
+</code></pre>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../10-user/03-wpl/01-quickstart.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../../10-user/03-wpl/03-core-concepts.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../10-user/03-wpl/01-quickstart.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../../10-user/03-wpl/03-core-concepts.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../../mark-09e88c2c.min.js"></script>
+        <script src="../../searcher-c2a407aa.js"></script>
+
+        <script src="../../clipboard-1626706a.min.js"></script>
+        <script src="../../highlight-abc7f01d.js"></script>
+        <script src="../../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/site-d6afa85a.v20260507-1.js"></script>
+        <script src="../../mermaid-eefea253.min.js"></script>
+        <script src="../../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

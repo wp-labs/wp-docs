@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -191,20 +191,19 @@
                         <h1 id="mysql-sink"><a class="header" href="#mysql-sink">MySQL Sink</a></h1>
 <p>MySQL sink 用于将解析后的记录写入 MySQL 表。它会根据 <code>columns</code> 生成 <code>INSERT IGNORE</code> 语句，适合幂等重试场景；仅接受 Record 数据（不支持 raw 输入）。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
-<p>推荐使用仓库自带模板（位于 <code>connectors/sink.d/50-mysql.toml</code>）：</p>
+<p>内置连接器 id 是 <code>mysql_sink</code>。初始化时按 id 排序生成 <code>connectors/sink.d/{nn}-mysql_sink.toml</code>。生成文件带工厂 <code>default_params</code>（<code>endpoint</code> 为 <code>mysql://localhost:3306</code>，并含 <code>batch_size = 1024</code>）。下面是建议写进项目的连接器定义：<code>endpoint</code> 用 <code>host:port</code>，密码写在连接器 params。</p>
 <pre><code class="language-toml">[[connectors]]
 id = "mysql_sink"
 type = "mysql"
-allow_override = ["endpoint", "username", "password", "database", "table", "columns", "batch"]
+allow_override = ["endpoint", "database", "table", "username", "batch", "columns"]
 
 [connectors.params]
-endpoint = "localhost:3306"
+endpoint = "127.0.0.1:3306"
 username = "root"
-password = "123456"
-database = "wparse"
-table = "nginx_logs"
-columns = ["sip", "timestamp", "http/request", "status", "size", "referer", "http/agent", "wp_event_id"]
-batch = 20
+password = "dayu"
+database = "wp_data"
+table = "wp_events"
+columns = ["wp_event_id", "payload"]
 </code></pre>
 <h2 id="可用参数"><a class="header" href="#可用参数">可用参数</a></h2>
 <div class="table-wrapper">
@@ -213,13 +212,13 @@ batch = 20
 <tr><th>参数</th><th>类型</th><th>说明</th></tr>
 </thead>
 <tbody>
-<tr><td><code>endpoint</code></td><td>string</td><td>MySQL 地址（<code>host:port</code>，必填）</td></tr>
-<tr><td><code>username</code></td><td>string</td><td>用户名（可选，默认 <code>root</code>）</td></tr>
-<tr><td><code>password</code></td><td>string</td><td>密码（可选）</td></tr>
-<tr><td><code>database</code></td><td>string</td><td>目标数据库（必填）</td></tr>
-<tr><td><code>table</code></td><td>string</td><td>目标表名（可选，未设置时使用 sink 名称）</td></tr>
-<tr><td><code>columns</code></td><td>array</td><td>列名列表，决定写入字段顺序；必须包含 <code>wp_event_id</code>（缺省会自动补齐）</td></tr>
-<tr><td><code>batch</code></td><td>int</td><td>批量写入条数（可选）</td></tr>
+<tr><td><code>endpoint</code></td><td>string</td><td>MySQL 地址，必须是 <code>host:port</code>（例如 <code>127.0.0.1:3306</code>），不要写成 <code>mysql://...</code>。工厂 <code>default_params</code> 里的字符串是 <code>mysql://localhost:3306</code>，与拼接方式不一致，连接器 params 应写成 <code>host:port</code></td></tr>
+<tr><td><code>username</code></td><td>string</td><td>用户名（默认 <code>root</code>）</td></tr>
+<tr><td><code>password</code></td><td>string</td><td>密码。<strong>不在</strong> sink 的 <code>allow_override</code> 里，应写在连接器 <code>[connectors.params]</code>，或自行把 <code>password</code> 加进 <code>allow_override</code>。参数缺失时回落 <code>MysqlConf</code> 默认值 <code>dayu</code></td></tr>
+<tr><td><code>database</code></td><td>string</td><td>目标数据库（必填，工厂默认 <code>wp_data</code>）</td></tr>
+<tr><td><code>table</code></td><td>string</td><td>目标表名（工厂默认 <code>wp_events</code>；构建时若仍为空则用 sink 名称）</td></tr>
+<tr><td><code>columns</code></td><td>array</td><td>列名列表，决定写入字段顺序；工厂默认 <code>wp_event_id</code>、<code>payload</code></td></tr>
+<tr><td><code>batch</code> / <code>batch_size</code></td><td>int</td><td>工厂 <code>allow_override</code> 含 <code>batch</code>，<code>default_params</code> 含 <code>batch_size = 1024</code>。<code>MysqlSink</code> 插入时不用这两个值决定条数：运行时交出的整批记录写进同一条 <code>INSERT IGNORE</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -237,17 +236,16 @@ name = "main"
 connect = "mysql_sink"
 
 [sink_group.sinks.params]
-endpoint = "localhost:3306"
+endpoint = "127.0.0.1:3306"
 username = "root"
-password = "123456"
 database = "wparse"
 table = "nginx_logs"
 columns = ["sip", "timestamp", "http/request", "status", "size", "referer", "http/agent", "wp_event_id"]
-batch = 20
 </code></pre>
+<p>密码写在连接器 params，不要写进上面的 sink params，除非把 <code>password</code> 加进 <code>allow_override</code>。</p>
 <h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
 <ul>
-<li>表结构必须包含 <code>wp_event_id</code>（建议为 <code>BIGINT</code> 主键），否则写入会失败或产生重复。</li>
+<li>只有当 <code>columns</code> 包含 <code>wp_event_id</code> 时，表结构才需包含该列；Sink 不会自动追加 <code>wp_event_id</code>。</li>
 <li><code>columns</code> 中的字段名需与 OML 输出字段一致；缺失字段会以 <code>NULL</code> 写入。</li>
 <li>可通过环境变量 <code>MYSQL_URL</code> 覆盖连接串（格式：<code>mysql://user:pass@host:port/db</code>）。</li>
 <li>端到端示例可参考 <code>wp-examples/extensions/tcp_mysql/README.md</code>。</li>
@@ -257,11 +255,11 @@ batch = 20
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/18-kafka_sink.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/16-victorialogs.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/20-arrow_ipc_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/23-postgresql_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -271,11 +269,11 @@ batch = 20
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/18-kafka_sink.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/16-victorialogs.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/20-arrow_ipc_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/23-postgresql_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

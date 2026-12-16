@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,23 +188,24 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="oml-函数与专题索引"><a class="header" href="#oml-函数与专题索引">OML 函数与专题索引</a></h1>
-<p>本目录收录的是 OML 中几个需要单独展开说明的表达式和专题页面。完整函数列表请以 <a href="../04-functions-reference.html">04-functions-reference.md</a> 为准。</p>
+                        <h1 id="oml-函数索引"><a class="header" href="#oml-函数索引">OML 函数索引</a></h1>
+<p>本目录收录的是 OML 中几个需要单独展开说明的表达式和专题页面。完整函数列表请以 <a href="../04-functions-reference.html">函数参考</a> 为准。</p>
 <h2 id="表达式与专题"><a class="header" href="#表达式与专题">表达式与专题</a></h2>
 <div class="table-wrapper">
 <table>
 <thead>
-<tr><th>名称</th><th>说明</th><th>文档</th></tr>
+<tr><th>名称</th><th>说明</th></tr>
 </thead>
 <tbody>
-<tr><td><code>calc(...)</code></td><td>显式数值表达式，支持 <code>+ - * / %</code> 与 <code>abs/round/floor/ceil</code></td><td><a href="./calc.html">calc.md</a></td></tr>
-<tr><td><code>lookup_nocase(...)</code></td><td>基于 <code>static object</code> 的忽略大小写查表</td><td><a href="./lookup_nocase.html">lookup_nocase.md</a></td></tr>
-<tr><td><code>match</code> 条件函数</td><td><code>starts_with</code>、<code>iequals_any</code> 等 <code>match</code> 条件能力</td><td><a href="./match_functions.html">match_functions.md</a></td></tr>
-<tr><td><code>map_to(...)</code></td><td>管道中的常量映射</td><td><a href="./map_to.html">map_to.md</a></td></tr>
-<tr><td><code>starts_with(...)</code></td><td>管道前缀判断</td><td><a href="./starts_with.html">starts_with.md</a></td></tr>
-<tr><td><code>extract_main_word</code></td><td>文本主词提取</td><td><a href="./extract_main_word.html">extract_main_word.md</a></td></tr>
-<tr><td><code>extract_subject_object</code></td><td>文本主客体结构提取</td><td><a href="./extract_subject_object.html">extract_subject_object.md</a></td></tr>
-<tr><td><code>static { ... }</code></td><td>静态常量块、可用表达式与限制</td><td><a href="./static_blocks.html">static_blocks.md</a></td></tr>
+<tr><td><a href="./calc.html"><code>calc(...)</code></a></td><td>显式数值表达式，支持 <code>+ - * / %</code> 与 <code>abs/round/floor/ceil</code></td></tr>
+<tr><td><a href="./lookup_nocase.html"><code>lookup_nocase(...)</code></a></td><td>基于 <code>static object</code> 的忽略大小写查表</td></tr>
+<tr><td><a href="./match_functions.html"><code>match</code> 条件函数</a></td><td><code>starts_with</code>、<code>iequals_any</code> 等 <code>match</code> 条件能力</td></tr>
+<tr><td><a href="./map_to.html"><code>map_to(...)</code></a></td><td>管道中的常量映射</td></tr>
+<tr><td><a href="./starts_with.html"><code>starts_with(...)</code></a></td><td>管道前缀判断</td></tr>
+<tr><td><a href="./extract_main_word.html"><code>extract_main_word</code></a></td><td>文本主词提取</td></tr>
+<tr><td><a href="./extract_subject_object.html"><code>extract_subject_object</code></a></td><td>文本主客体结构提取</td></tr>
+<tr><td><a href="./static_blocks.html"><code>static { ... }</code></a></td><td>静态常量块、可用表达式与限制</td></tr>
+<tr><td><a href="./privacy_pipes.html">隐私管道</a></td><td><code>mask</code> / <code>mask_text</code> / <code>hash</code> / <code>tokenize</code> / <code>remove</code>；密钥来自 <code>.warp_parse/sec_key.toml</code></td></tr>
 </tbody>
 </table>
 </div>
@@ -212,19 +213,20 @@
 <ul>
 <li>内置函数当前只有 <code>Now::time()</code>、<code>Now::date()</code>、<code>Now::hour()</code></li>
 <li>顶层内置表达式包括 <code>calc(...)</code>、<code>match ... { ... }</code>、<code>lookup_nocase(...)</code>、<code>fmt(...)</code>、<code>object { ... }</code>、<code>collect ...</code>、<code>select ... where ... ;</code></li>
-<li>管道函数集合以 <a href="../04-functions-reference.html">04-functions-reference.md</a> 中列出的解析器实际支持项为准</li>
-<li>历史文档中出现过的 <code>sxf_get(...)</code>、隐私段、<code>query ...</code> 等写法不属于当前 <code>wp-oml</code> 解析实现</li>
+<li>管道函数集合以 <a href="../04-functions-reference.html">函数参考</a> 中列出的解析器实际支持项为准</li>
+<li>隐私能力是管道算子 <code>mask</code>、<code>mask_text</code>、<code>hash</code>、<code>tokenize</code>、<code>remove</code>，参数见 <a href="./privacy_pipes.html">隐私管道</a></li>
+<li><code>sxf_get(...)</code>、<code>query ...</code> 不属于当前 <code>wp-oml</code> 解析实现</li>
 </ul>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/04-oml/functions/extract_subject_object.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/04-oml/functions/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/04-oml/functions/lookup_nocase.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/04-oml/functions/calc.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -234,11 +236,11 @@
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/04-oml/functions/extract_subject_object.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/04-oml/functions/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/04-oml/functions/lookup_nocase.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/04-oml/functions/calc.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -212,7 +212,7 @@
 </table>
 </div>
 <p><strong>示例对比</strong>:</p>
-<pre><code class="language-oml"># Match: 根据前缀分类到不同结果
+<pre><code class="language-oml">// Match: 根据前缀分类到不同结果
 EventType = match read(log) {
     starts_with('[ERROR]') =&gt; chars(error),
     starts_with('[WARN]') =&gt; chars(warning),
@@ -220,7 +220,7 @@ EventType = match read(log) {
     _ =&gt; chars(other),
 };
 
-# Pipe: 过滤出 ERROR 日志，其他变为 ignore
+// Pipe: 过滤出 ERROR 日志，其他变为 ignore
 ErrorLog = pipe take(log) | starts_with('[ERROR]');
 </code></pre>
 <h2 id="支持的函数"><a class="header" href="#支持的函数">支持的函数</a></h2>
@@ -554,57 +554,70 @@ NormalizedStatus = match read(status) {
 </code></pre>
 <h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
 <h3 id="1-参数引号规则"><a class="header" href="#1-参数引号规则">1. 参数引号规则</a></h3>
-<pre><code class="language-oml"># ✅ 字符串参数必须加引号
+<pre><code class="language-oml">// ✅ 字符串参数必须加引号
 starts_with('prefix')
 iequals('value')
 
-# ✅ 数值参数不需要引号
+// ✅ 数值参数不需要引号
 gt(100)
 eq(5)
 in_range(20, 30)
 
-# ❌ 错误示例
-starts_with(prefix)   # 缺少引号
-gt('100')             # 不应该加引号
+// ❌ 错误示例
+starts_with(prefix)
+// 缺少引号
+gt('100')
+// 不应该加引号
 </code></pre>
 <h3 id="2-大小写敏感性"><a class="header" href="#2-大小写敏感性">2. 大小写敏感性</a></h3>
-<pre><code class="language-oml"># 大多数字符串函数都是大小写敏感的
-starts_with('ERROR')  # 不会匹配 'error:'
+<pre><code class="language-oml">// 大多数字符串函数都是大小写敏感的
+starts_with('ERROR')
+// 不会匹配 'error:'
 
-# 使用 iequals 进行大小写不敏感匹配
-iequals('success')    # 匹配 'SUCCESS', 'Success', 'success'
+// 使用 iequals 进行大小写不敏感匹配
+iequals('success')
+// 匹配 'SUCCESS', 'Success', 'success'
 </code></pre>
 <h3 id="3-匹配顺序"><a class="header" href="#3-匹配顺序">3. 匹配顺序</a></h3>
-<pre><code class="language-oml"># match 按从上到下的顺序匹配，第一个匹配成功的分支会被执行
+<pre><code class="language-oml">// match 按从上到下的顺序匹配，第一个匹配成功的分支会被执行
 Grade = match read(score) {
-    gt(90) =&gt; chars(A),        # 先检查 &gt; 90
-    gt(80) =&gt; chars(B),        # 再检查 &gt; 80
-    gt(70) =&gt; chars(C),        # 然后检查 &gt; 70
+    gt(90) =&gt; chars(A),
+    // 先检查 &gt; 90
+    gt(80) =&gt; chars(B),
+    // 再检查 &gt; 80
+    gt(70) =&gt; chars(C),
+    // 然后检查 &gt; 70
     _ =&gt; chars(F),
 };
 
-# 如果 score = 95，只会匹配到第一个分支 (A)
+// 如果 score = 95，只会匹配到第一个分支 (A)
 </code></pre>
 <h3 id="4-数值类型支持"><a class="header" href="#4-数值类型支持">4. 数值类型支持</a></h3>
-<pre><code class="language-oml"># 支持多种数值类型
-- digit(100)     # 整数
-- float(3.14)    # 浮点数
-- chars("123")   # 可解析的字符串
+<pre><code class="language-oml">// 支持多种数值类型
+- digit(100)
+// 整数
+- float(3.14)
+// 浮点数
+- chars("123")
+// 可解析的字符串
 
-# 所有这些都可以用于数值比较函数
+// 所有这些都可以用于数值比较函数
 count = digit(150);
 Level = match read(count) {
-    gt(100) =&gt; chars(high),  # 匹配成功
+    gt(100) =&gt; chars(high),
+    // 匹配成功
     _ =&gt; chars(low),
 };
 </code></pre>
 <h3 id="5-范围区间"><a class="header" href="#5-范围区间">5. 范围区间</a></h3>
-<pre><code class="language-oml"># in_range 使用闭区间 [min, max]
-in_range(10, 20)   # 包含 10 和 20
+<pre><code class="language-oml">// in_range 使用闭区间 [min, max]
+in_range(10, 20)
+// 包含 10 和 20
 
-# 示例：score = 20 会匹配成功
+// 示例：score = 20 会匹配成功
 Grade = match read(score) {
-    in_range(10, 20) =&gt; chars(pass),  # 匹配！
+    in_range(10, 20) =&gt; chars(pass),
+    // 匹配！
     _ =&gt; chars(fail),
 };
 </code></pre>
@@ -639,7 +652,7 @@ Grade = match read(score) {
 </table>
 </div>
 <p><strong>示例对比</strong>:</p>
-<pre><code class="language-oml"># Match: 多分支分类
+<pre><code class="language-oml">// Match: 多分支分类
 EventType = match read(log) {
     starts_with('[ERROR]') =&gt; chars(error),
     starts_with('[WARN]') =&gt; chars(warning),
@@ -647,9 +660,9 @@ EventType = match read(log) {
     _ =&gt; chars(debug),
 };
 
-# Pipe: 简单过滤
+// Pipe: 简单过滤
 ErrorLog = pipe take(log) | starts_with('[ERROR]');
-# 不匹配的变成 ignore，匹配的保留原值
+// 不匹配的变成 ignore，匹配的保留原值
 </code></pre>
 <h3 id="数值函数对比"><a class="header" href="#数值函数对比">数值函数对比</a></h3>
 <div class="table-wrapper">
@@ -667,29 +680,33 @@ ErrorLog = pipe take(log) | starts_with('[ERROR]');
 </div>
 <h2 id="最佳实践"><a class="header" href="#最佳实践">最佳实践</a></h2>
 <h3 id="1-优先使用简单函数"><a class="header" href="#1-优先使用简单函数">1. 优先使用简单函数</a></h3>
-<pre><code class="language-oml"># ✅ 推荐：使用简单的 starts_with
+<pre><code class="language-oml">// ✅ 推荐：使用简单的 starts_with
 match read(url) {
     starts_with('https://') =&gt; chars(secure),
     _ =&gt; chars(insecure),
 }
 
-# ⚠️ 避免：不必要的正则表达式
+// ⚠️ 避免：不必要的正则表达式
 match read(url) {
-    regex_match('^https://') =&gt; chars(secure),  # 性能更差
+    // 前缀判断不必用正则
+    regex_match('^https://') =&gt; chars(secure),
     _ =&gt; chars(insecure),
 }
 </code></pre>
 <h3 id="2-合理组织匹配顺序"><a class="header" href="#2-合理组织匹配顺序">2. 合理组织匹配顺序</a></h3>
-<pre><code class="language-oml"># ✅ 推荐：从具体到一般
+<pre><code class="language-oml">// ✅ 推荐：从具体到一般
 match read(log) {
-    starts_with('[ERROR]') =&gt; chars(error),     # 最具体
+    starts_with('[ERROR]') =&gt; chars(error),
+    // 最具体
     starts_with('[WARN]') =&gt; chars(warning),
-    contains('exception') =&gt; chars(exception),   # 较宽泛
-    _ =&gt; chars(other),                          # 默认
+    contains('exception') =&gt; chars(exception),
+    // 较宽泛
+    _ =&gt; chars(other),
+    // 默认
 }
 </code></pre>
 <h3 id="3-利用数值范围"><a class="header" href="#3-利用数值范围">3. 利用数值范围</a></h3>
-<pre><code class="language-oml"># ✅ 推荐：使用 in_range 简化多个条件
+<pre><code class="language-oml">// ✅ 推荐：使用 in_range 简化多个条件
 Grade = match read(score) {
     gt(90) =&gt; chars(A),
     in_range(80, 90) =&gt; chars(B),
@@ -697,16 +714,18 @@ Grade = match read(score) {
     _ =&gt; chars(D),
 };
 
-# ⚠️ 避免：重复的比较
+// ⚠️ 避免：重复的比较
 Grade = match read(score) {
     gt(90) =&gt; chars(A),
-    gt(80) =&gt; chars(B),  # 实际上是 80-90
-    gt(70) =&gt; chars(C),  # 实际上是 70-80
+    gt(80) =&gt; chars(B),
+    // 实际上是 80-90
+    gt(70) =&gt; chars(C),
+    // 实际上是 70-80
     _ =&gt; chars(D),
 };
 </code></pre>
 <h3 id="4-使用-iequals-处理用户输入"><a class="header" href="#4-使用-iequals-处理用户输入">4. 使用 iequals 处理用户输入</a></h3>
-<pre><code class="language-oml"># ✅ 推荐：使用 iequals 处理大小写不确定的输入
+<pre><code class="language-oml">// ✅ 推荐：使用 iequals 处理大小写不确定的输入
 Status = match read(user_input) {
     iequals('yes') =&gt; chars(confirmed),
     iequals('no') =&gt; chars(rejected),
@@ -725,7 +744,7 @@ Status = match read(user_input) {
 <p><strong>特点</strong>: 精确匹配固定值</p>
 <h3 id="or-条件匹配"><a class="header" href="#or-条件匹配">OR 条件匹配</a></h3>
 <p>使用 <code>|</code> 分隔多个备选条件，任一匹配即成功：</p>
-<pre><code class="language-oml"># 单源 OR 匹配
+<pre><code class="language-oml">// 单源 OR 匹配
 tier = match read(city) {
     chars(bj) | chars(sh) | chars(gz) =&gt; chars(tier1),
     chars(cd) | chars(wh) =&gt; chars(tier2),
@@ -762,7 +781,7 @@ tier = match read(city) {
 <li><a href="./function_index.html">OML Pipe Functions 索引</a> - Pipe 函数完整列表</li>
 <li><a href="./starts_with.html">starts_with Pipe 函数</a> - Pipe 版本的 starts_with 详细说明</li>
 <li><a href="./map_to.html">map_to 函数</a> - 值映射函数</li>
-<li><a href="../README.html">OML 语法参考</a> - OML 基础语法</li>
+<li><a href="../index.html">OML 语法参考</a> - OML 基础语法</li>
 </ul>
 <h2 id="版本历史"><a class="header" href="#版本历史">版本历史</a></h2>
 <ul>
@@ -801,7 +820,7 @@ tier = match read(city) {
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/04-oml/functions/starts_with.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/04-oml/functions/privacy_pipes.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -815,7 +834,7 @@ tier = match read(city) {
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/04-oml/functions/starts_with.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/04-oml/functions/privacy_pipes.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

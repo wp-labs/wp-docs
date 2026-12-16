@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>File Sink 使用指南 - Warp Parse 文档</title>
+        <title>File Sink - Warp Parse 文档</title>
 
 
         <!-- Custom HTML head -->
@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -200,11 +200,82 @@
 <tbody>
 <tr><td><code>fmt</code></td><td>string</td><td><code>json</code></td><td>输出格式</td></tr>
 <tr><td><code>base</code></td><td>string</td><td><code>./data/out_dat</code></td><td>输出目录</td></tr>
-<tr><td><code>file</code></td><td>string</td><td><code>out.dat</code></td><td>输出文件名</td></tr>
+<tr><td><code>file</code></td><td>string</td><td>见内置 id</td><td>输出文件名。<code>file_json_sink</code> 默认 <code>default.json</code></td></tr>
 <tr><td><code>sync</code></td><td>bool</td><td><code>false</code></td><td>是否立即刷新到磁盘</td></tr>
+<tr><td><code>max_size</code></td><td>int/string</td><td>未设置</td><td>单文件最大容量（字节，或 <code>10MB</code>/<code>1GiB</code> 写法）。未设置或 <code>0</code> 表示不限容量、不滚动。不要把整数 <code>0</code> 写进连接器 default_params</td></tr>
+<tr><td><code>max_rolls</code></td><td>int</td><td><code>3</code></td><td>保留的滚动文件个数（不含当前文件）；<code>0</code> 表示滚动时直接丢弃旧文件</td></tr>
+<tr><td><code>roll_compress</code></td><td>string/bool</td><td><code>none</code></td><td>归档压缩方式：<code>none</code> / <code>gzip</code> / <code>zip</code>（<code>true</code> 等价 <code>gzip</code>）</td></tr>
 </tbody>
 </table>
 </div>
+<h2 id="容量限制与滚动"><a class="header" href="#容量限制与滚动">容量限制与滚动</a></h2>
+<p>配置 <code>max_size</code> 后，写入前会检查当前文件大小：本次写入会超过上限时先滚动，
+再把记录写进新文件（单条记录不会被拆开，所以单个文件可能略超上限）。</p>
+<ul>
+<li>历史文件按序号命名：<code>default.json</code>（当前）→ <code>default.json.1</code>（最新历史）→ <code>default.json.2</code> → <code>default.json.3</code>；</li>
+<li><code>roll_compress</code> 可把历史文件归档成压缩包：<code>gzip</code> → <code>default.json.1.gz</code>（可直接 <code>gunzip</code>/<code>zcat</code>），<code>zip</code> → <code>default.json.1.zip</code>（标准 zip，内含单个同名条目）；默认 <code>none</code> 不压缩；</li>
+<li><code>max_rolls</code> 控制保留的历史文件个数，默认 <code>3</code>，即最多保留 <code>.1</code> ~ <code>.3</code>；超出后最旧的文件被删除；</li>
+<li>容量按<strong>落盘字节</strong>计算：开启 <code>compression</code> / <code>encryption</code> 时统计的是压缩/加密后的字节，且压缩流以 64KiB 块输出，触发粒度较粗；</li>
+<li>滚动时会对当前文件做收尾（压缩流 flush、<code>sync_all</code>），并为新文件重建压缩/加密流，因此每个滚动文件都能独立解密解压；</li>
+<li>归档压缩在独立阻塞线程中完成，失败时自动回退为不压缩归档，不会丢数据；</li>
+<li><code>max_rolls</code> / <code>roll_compress</code> 必须与 <code>max_size &gt; 0</code> 一起使用，否则视为配置错误；</li>
+<li>重启续写已有文件时，容量从文件当前大小起算；</li>
+<li>滚动只在写入时按容量触发，进程停止时不会额外滚动（最后一批数据留在当前文件）；</li>
+<li>使用 <code>wpadm data stat sink-file</code> 统计文件型 Sink 的输出行数；<code>wpadm data validate</code> 用于校验数据分布和比例。</li>
+<li>目前只有 <code>protocol = "txt"</code>（默认）的文件 Sink 支持滚动，<code>protocol = "arrow"</code> 配 <code>max_size</code> / <code>max_rolls</code> / <code>roll_compress</code> 会报错。</li>
+</ul>
+<p>使用前需确认连接器 <code>allow_override</code> 中包含 <code>max_size</code> / <code>max_rolls</code> / <code>roll_compress</code>：</p>
+<pre><code class="language-toml">[[connectors]]
+id = "file_json_sink"
+type = "file"
+allow_override = [
+  "base", "file", "sync", "max_size", "max_rolls", "roll_compress",
+  "protocol", "compression", "encryption"
+]
+[connectors.params]
+fmt = "json"
+base = "./data/out_dat"
+file = "default.json"
+</code></pre>
+<blockquote>
+<p>⚠️ 不要把 <code>max_size</code> / <code>max_rolls</code> / <code>roll_compress</code> 写进 <code>[connectors.params]</code> 当默认值：
+覆盖参数时会做类型一致性校验（覆盖值类型必须与默认值相同），默认成整数 <code>0</code> 后
+<code>max_size = "10MB"</code> 会被拒绝。不配默认值时的行为等价于不滚动（<code>max_size</code> 无限）。</p>
+</blockquote>
+<p>按 10MB 滚动、保留 3 份历史、历史文件 zip 归档：</p>
+<pre><code class="language-toml">[[sink_group.sinks]]
+name = "json"
+connect = "file_json_sink"
+params = { file = "app.json", max_size = "10MB", max_rolls = 3, roll_compress = "zip" }
+</code></pre>
+<h2 id="内置-file-sink"><a class="header" href="#内置-file-sink">内置 file sink</a></h2>
+<p>社区构建按 kind=<code>file</code> 注册这些 id（<code>file_arrow_sink</code> 见 Arrow 页）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>id</th><th><code>fmt</code> 默认</th><th><code>file</code> 默认</th></tr>
+</thead>
+<tbody>
+<tr><td><code>file_json_sink</code></td><td><code>json</code></td><td><code>default.json</code></td></tr>
+<tr><td><code>file_proto_text_sink</code></td><td><code>proto-text</code></td><td><code>default.pbtxt</code></td></tr>
+<tr><td><code>file_proto_sink</code></td><td><code>proto-text</code></td><td><code>default.dat</code></td></tr>
+<tr><td><code>file_kv_sink</code></td><td><code>kv</code></td><td><code>default.kv</code></td></tr>
+<tr><td><code>file_raw_sink</code></td><td><code>raw</code></td><td><code>default.raw</code></td></tr>
+</tbody>
+</table>
+</div>
+<p>共同默认：<code>base = "./data/out_dat"</code>，<code>sync = false</code>。上述文本 id 的 <code>allow_override</code> 都包含 <code>base</code>、<code>file</code>、<code>sync</code>、<code>max_size</code>、<code>max_rolls</code>、<code>roll_compress</code>、<code>protocol</code>、<code>compression</code>、<code>encryption</code>，<strong>不含 <code>fmt</code></strong>。</p>
+<p>因此：换输出格式不是改 sink 路由里的 <code>params.fmt</code>，也不是改 Rust 代码；而是换一个内置 id（上表），或在 <code>connectors/sink.d/*.toml</code> 里<strong>再写一份连接器配置</strong>（新 <code>id</code>，<code>type = "file"</code>），把目标 <code>fmt</code> 写进该文件的 <code>[connectors.params]</code>。需要在路由里临时改格式时，还要把 <code>fmt</code> 加进这份配置的 <code>allow_override</code>。</p>
+<p><code>sync = true</code> 时每次写入后刷盘。<code>protocol = "arrow"</code> 用于 Arrow 文件（请用 <code>file_arrow_sink</code>）。<code>compression</code> / <code>encryption</code> 是对象，作用于落盘字节，和滚动归档的 <code>roll_compress</code> 不是同一个参数：</p>
+<pre><code class="language-toml">[sink_group.sinks.params.compression]
+enabled = true
+algo = "zstd"    # gzip | zstd
+
+[sink_group.sinks.params.encryption]
+enabled = true
+algo = "aes-256-gcm"   # aes-256-gcm | sm4-gcm
+key = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+</code></pre>
 <h2 id="支持的输出格式"><a class="header" href="#支持的输出格式">支持的输出格式</a></h2>
 <div class="table-wrapper">
 <table>
@@ -223,70 +294,107 @@
 </div>
 <h2 id="配置示例"><a class="header" href="#配置示例">配置示例</a></h2>
 <h3 id="示例-1-基础-json-输出"><a class="header" href="#示例-1-基础-json-输出">示例 1: 基础 JSON 输出</a></h3>
-<pre><code class="language-toml">[[sinks]]
-name = "json_output"
-kind = "file"
+<pre><code class="language-toml">version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/json_output"
+
+[[sink_group.sinks]]
+name = "json_output"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./data/output"
 file = "results.json"
 </code></pre>
 <p>输出文件路径: <code>./data/output/results.json</code></p>
 <h3 id="示例-2-csv-格式输出"><a class="header" href="#示例-2-csv-格式输出">示例 2: CSV 格式输出</a></h3>
-<pre><code class="language-toml">[[sinks]]
-name = "csv_export"
-kind = "file"
+<p>内置 id 没有 <code>csv</code>。下面的「自建连接器」指在工作根的 <code>connectors/sink.d/</code> 下新增一份 <strong>TOML 连接器定义</strong>（配置，不是写代码），例如：</p>
+<pre><code class="language-toml"># connectors/sink.d/10-file_csv_sink.toml
+[[connectors]]
+id = "file_csv_sink"
+type = "file"
+# 若还想在 [[sink_group.sinks]].params 里改 fmt，把 "fmt" 加入 allow_override
+allow_override = ["base", "file", "sync"]
 
-[sinks.params]
+[connectors.params]
 fmt = "csv"
+base = "./data/out_dat"
+file = "default.csv"
+sync = false
+</code></pre>
+<pre><code class="language-toml">version = "2.0"
+
+[sink_group]
+name = "/sink/csv_export"
+
+[[sink_group.sinks]]
+name = "csv_export"
+connect = "file_csv_sink"
+
+[sink_group.sinks.params]
 base = "./exports"
 file = "data.csv"
 </code></pre>
-<h3 id="示例-3-启用同步模式"><a class="header" href="#示例-3-启用同步模式">示例 3: 启用同步模式</a></h3>
-<pre><code class="language-toml">[[sinks]]
-name = "critical_sink"
-kind = "file"
+<h3 id="示例-3-json-输出携带-oml-输出名"><a class="header" href="#示例-3-json-输出携带-oml-输出名">示例 3: JSON 输出携带 OML 输出名</a></h3>
+<pre><code class="language-toml">version = "2.0"
+[sink_group]
+name = "/sink/json_output"
+oml = ["network.netflow"]
 
-[sinks.params]
-fmt = "json"
+[[sink_group.sinks]]
+name = "json"
+connect = "file_json_sink"
+params = { file = "results.json" }
+</code></pre>
+<p>当记录来自 OML 输出时，引擎会把 OML <code>name</code> 作为批次级 <code>BatchMeta.oml_name</code> 传给 sink。具体输出形式由 sink 实现决定；当前核心文本 sink 会在 JSON/CSV 等结构化文本输出中追加 <code>wp_oml_name</code> 字段，Arrow framed sink 会把它写入 frame header tag。</p>
+<p>如需关闭文本 payload 中的 OML 元字段，可在 <code>sink_group</code> 级配置：</p>
+<pre><code class="language-toml">[sink_group]
+name = "/sink/json_output"
+oml = ["network.netflow"]
+wp_meta_disable = ["wp_oml_name"]
+</code></pre>
+<p><code>wp_meta_disable</code> 只能放在 <code>[sink_group]</code>，不能放入 sink <code>params</code> 或 <code>wpgen.output.params</code>。当前支持的字段：<code>wp_oml_name</code>、<code>wp_event_md5</code>；该配置只控制 JSON/CSV 等文本 payload 字段输出，不关闭 Arrow framed 的 frame header tag。</p>
+<h3 id="示例-4-启用同步模式"><a class="header" href="#示例-4-启用同步模式">示例 4: 启用同步模式</a></h3>
+<pre><code class="language-toml">version = "2.0"
+
+[sink_group]
+name = "/sink/critical"
+
+[[sink_group.sinks]]
+name = "critical_sink"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./data/critical"
 file = "important.json"
 sync = true
 </code></pre>
 <p><strong>说明</strong>: 设置 <code>sync = true</code> 可确保数据实时写入磁盘，适合关键数据。</p>
-<h3 id="示例-4-多个输出文件"><a class="header" href="#示例-4-多个输出文件">示例 4: 多个输出文件</a></h3>
-<pre><code class="language-toml"># JSON 格式
-[[sinks]]
-name = "json_output"
-kind = "file"
+<h3 id="示例-5-多个输出文件"><a class="header" href="#示例-5-多个输出文件">示例 5: 多个输出文件</a></h3>
+<pre><code class="language-toml">version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/multi"
+
+[[sink_group.sinks]]
+name = "json_output"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./data/json"
 file = "output.json"
 
-# CSV 格式
-[[sinks]]
-name = "csv_output"
-kind = "file"
-
-[sinks.params]
-fmt = "csv"
-base = "./data/csv"
-file = "output.csv"
-
-# 原始格式备份
-[[sinks]]
+[[sink_group.sinks]]
 name = "raw_backup"
-kind = "file"
+connect = "file_raw_sink"
 
-[sinks.params]
-fmt = "raw"
+[sink_group.sinks.params]
 base = "./backup"
 file = "backup.dat"
 sync = true
 </code></pre>
+<p>CSV 需要上面的自建 <code>file_csv_sink</code>，实例里只覆盖 <code>base</code> 和 <code>file</code>。</p>
 <h2 id="sync-参数说明"><a class="header" href="#sync-参数说明">sync 参数说明</a></h2>
 <h3 id="sync-false-默认"><a class="header" href="#sync-false-默认">sync: false (默认)</a></h3>
 <p><strong>特点</strong>:</p>
@@ -329,7 +437,7 @@ sync = true
 </div>
 <h2 id="输出格式示例"><a class="header" href="#输出格式示例">输出格式示例</a></h2>
 <h3 id="json-格式"><a class="header" href="#json-格式">JSON 格式</a></h3>
-<pre><code class="language-json">{"timestamp":"2026-02-07T10:30:00Z","level":"INFO","message":"User login"}
+<pre><code class="language-ndjson">{"timestamp":"2026-02-07T10:30:00Z","level":"INFO","message":"User login"}
 {"timestamp":"2026-02-07T10:31:00Z","level":"WARN","message":"API timeout"}
 </code></pre>
 <h3 id="csv-格式"><a class="header" href="#csv-格式">CSV 格式</a></h3>
@@ -343,94 +451,110 @@ timestamp=2026-02-07T10:31:00Z level=WARN message="API timeout"
 </code></pre>
 <h2 id="使用场景"><a class="header" href="#使用场景">使用场景</a></h2>
 <h3 id="场景-1-应用日志收集"><a class="header" href="#场景-1-应用日志收集">场景 1: 应用日志收集</a></h3>
-<pre><code class="language-toml">[[sinks]]
-name = "app_log"
-kind = "file"
+<pre><code class="language-toml">version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/app_log"
+
+[[sink_group.sinks]]
+name = "app_log"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./logs"
 file = "app.log"
 sync = false
 </code></pre>
 <p><strong>推荐配置</strong>: 使用 <code>sync = false</code> 获得最佳性能。</p>
 <h3 id="场景-2-审计日志"><a class="header" href="#场景-2-审计日志">场景 2: 审计日志</a></h3>
-<pre><code class="language-toml">[[sinks]]
-name = "audit_log"
-kind = "file"
+<pre><code class="language-toml">version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/audit"
+
+[[sink_group.sinks]]
+name = "audit_log"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 base = "./audit"
 file = "security.log"
 sync = true
 </code></pre>
 <p><strong>推荐配置</strong>: 使用 <code>sync = true</code> 确保审计记录不丢失。</p>
 <h3 id="场景-3-数据导出到-excel"><a class="header" href="#场景-3-数据导出到-excel">场景 3: 数据导出到 Excel</a></h3>
-<pre><code class="language-toml">[[sinks]]
-name = "excel_export"
-kind = "file"
+<p>使用自建 <code>file_csv_sink</code>（<code>fmt = "csv"</code> 写在连接器 params）：</p>
+<pre><code class="language-toml">version = "2.0"
 
-[sinks.params]
-fmt = "csv"
+[sink_group]
+name = "/sink/excel"
+
+[[sink_group.sinks]]
+name = "excel_export"
+connect = "file_csv_sink"
+
+[sink_group.sinks.params]
 base = "./exports"
 file = "report.csv"
 sync = false
 </code></pre>
 <p><strong>提示</strong>: CSV 格式可直接用 Excel 打开。</p>
 <h3 id="场景-4-调试输出"><a class="header" href="#场景-4-调试输出">场景 4: 调试输出</a></h3>
-<pre><code class="language-toml">[[sinks]]
-name = "debug_output"
-kind = "file"
+<p><code>show</code> 同样没有内置 id：在 <code>connectors/sink.d/</code> 再写一份 TOML，把 <code>fmt = "show"</code> 放进 <code>[connectors.params]</code>（与上面的 <code>file_csv_sink</code> 相同做法）：</p>
+<pre><code class="language-toml">version = "2.0"
 
-[sinks.params]
-fmt = "show"
+[sink_group]
+name = "/sink/debug"
+
+[[sink_group.sinks]]
+name = "debug_output"
+connect = "file_show_sink"
+
+[sink_group.sinks.params]
 base = "./debug"
 file = "trace.log"
 sync = true
 </code></pre>
 <p><strong>推荐配置</strong>: 调试时使用 <code>sync = true</code> 便于实时查看。</p>
 <h3 id="场景-5-多格式备份"><a class="header" href="#场景-5-多格式备份">场景 5: 多格式备份</a></h3>
-<pre><code class="language-toml"># JSON - 用于程序处理
-[[sinks]]
-name = "json_sink"
-kind = "file"
+<pre><code class="language-toml">version = "2.0"
 
-[sinks.params]
-fmt = "json"
+[sink_group]
+name = "/sink/backup"
+
+[[sink_group.sinks]]
+name = "json_sink"
+connect = "file_json_sink"
+
+[sink_group.sinks.params]
 file = "data.json"
 
-# CSV - 用于 Excel 分析
-[[sinks]]
+[[sink_group.sinks]]
 name = "csv_sink"
-kind = "file"
+connect = "file_csv_sink"
 
-[sinks.params]
-fmt = "csv"
+[sink_group.sinks.params]
 file = "data.csv"
 
-# 原始格式 - 用于完整备份
-[[sinks]]
+[[sink_group.sinks]]
 name = "raw_backup"
-kind = "file"
+connect = "file_raw_sink"
 
-[sinks.params]
-fmt = "raw"
+[sink_group.sinks.params]
 file = "backup.dat"
 sync = true
 </code></pre>
 <h2 id="文件名规范"><a class="header" href="#文件名规范">文件名规范</a></h2>
 <h3 id="建议的命名方式"><a class="header" href="#建议的命名方式">建议的命名方式</a></h3>
-<pre><code class="language-toml"># ✅ 带日期
-[sinks.params]
+<pre><code class="language-toml">[sink_group.sinks.params]
 file = "app_2024-01-01.log"
 </code></pre>
 <pre><code class="language-toml"># ✅ 描述性名称
-[sinks.params]
+[sink_group.sinks.params]
 file = "access.log"
 </code></pre>
 <pre><code class="language-toml"># ❌ 通用名称
-[sinks.params]
+[sink_group.sinks.params]
 file = "out.dat"
 </code></pre>
 <h3 id="目录规划示例"><a class="header" href="#目录规划示例">目录规划示例</a></h3>
@@ -448,13 +572,14 @@ file = "out.dat"
 </code></pre>
 <h3 id="2-使用描述性文件名"><a class="header" href="#2-使用描述性文件名">2. 使用描述性文件名</a></h3>
 <pre><code class="language-toml"># ✅ 清晰明了
-[sinks.params]
+[sink_group.sinks.params]
 file = "user_login_2024-01.log"
 </code></pre>
 <h3 id="3-合理规划目录结构"><a class="header" href="#3-合理规划目录结构">3. 合理规划目录结构</a></h3>
 <p>按数据类型或重要性分目录存储。</p>
 <h3 id="4-定期清理旧文件"><a class="header" href="#4-定期清理旧文件">4. 定期清理旧文件</a></h3>
-<p>配合日志轮转工具（如 logrotate）管理文件。</p>
+<p>优先使用 Sink 内置滚动（<code>max_size</code> + <code>max_rolls</code>，默认保留 3 份历史），
+需要长周期归档时再配合 <code>logrotate</code> 等外部工具。</p>
 <h3 id="5-监控磁盘空间"><a class="header" href="#5-监控磁盘空间">5. 监控磁盘空间</a></h3>
 <p>设置告警，避免磁盘写满。</p>
 <h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
@@ -486,10 +611,11 @@ cat ./data/output/results.json
 tail -f ./data/output/results.json
 </code></pre>
 <h3 id="q-文件过大如何处理"><a class="header" href="#q-文件过大如何处理">Q: 文件过大如何处理？</a></h3>
-<p><strong>A</strong>: 配合日志轮转工具：</p>
-<pre><code class="language-bash"># 使用 logrotate
-logrotate /etc/logrotate.d/wp-motor
+<p><strong>A</strong>: 用 Sink 自带的容量滚动（推荐），无需依赖外部工具：</p>
+<pre><code class="language-toml">params = { file = "app.json", max_size = "100MB", max_rolls = 3, roll_compress = "gzip" }
 </code></pre>
+<p>历史文件会归档成 <code>app.json.1.gz</code>、<code>app.json.2.gz</code>、<code>app.json.3.gz</code>。</p>
+<p>也可以在项目外部配合 <code>logrotate</code> 等工具做长周期归档。</p>
 <h3 id="q-sync-参数如何选择"><a class="header" href="#q-sync-参数如何选择">Q: sync 参数如何选择？</a></h3>
 <p><strong>A</strong>: 参考以下原则：</p>
 <ul>
@@ -513,8 +639,7 @@ logrotate /etc/logrotate.d/wp-motor
 <li>关键数据用 <code>sync: true</code>（高安全）</li>
 </ul>
 <hr>
-<p><strong>版本</strong>: 1.15.0
-<strong>更新日期</strong>: 2026-02-07</p>
+<p>对齐 <code>wp-core-connectors 0.13.0</code> 内置 file sink。</p>
 
                     </main>
 

@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-72b7c040.js"></script>
+        <script src="../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -199,10 +199,11 @@
 <p>生产推荐（文件输出 + 低噪声）：</p>
 <pre><code class="language-toml">[log_conf]
 output = "File"   # Console|File|Both
-level  = "warn,ctrl=info，dfx=info"
+level  = "warn,ctrl=info,dfx=info"
 [log_conf.file]
 path = "./data/logs"   # 目录会自动创建；文件名按可执行名自动命名，如 wparse.log
 </code></pre>
+<p><code>level</code> 里多个 target 只用 <strong>ASCII 逗号</strong> <code>,</code> 分隔（例如 <code>warn,ctrl=info</code>）。不要用中文逗号 <code>，</code>，否则整段会被当成一个非法 level。</p>
 <p>本地联调（同时输出到控制台）：</p>
 <pre><code class="language-toml">[log_conf]
 output = "Both"

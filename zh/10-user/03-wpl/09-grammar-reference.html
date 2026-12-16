@@ -1,0 +1,552 @@
+<!DOCTYPE HTML>
+<html lang="zh-CN" class="light sidebar-visible" dir="ltr">
+    <head>
+        <!-- Book generated using mdBook -->
+        <meta charset="UTF-8">
+        <title>WPL 语法参考 - Warp Parse 文档</title>
+
+
+        <!-- Custom HTML head -->
+        <script>
+        (() => {
+            try {
+                const savedWidth = localStorage.getItem('wp-docs-sidebar-width');
+                if (savedWidth && /^\d+px$/.test(savedWidth)) {
+                    document.documentElement.style.setProperty('--sidebar-target-width', savedWidth);
+                }
+            } catch (_) {}
+        })();
+        </script>
+
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#ffffff">
+
+        <link rel="icon" href="../../favicon-de23e50b.svg">
+        <link rel="shortcut icon" href="../../favicon-8114d1fc.png">
+        <link rel="stylesheet" href="../../css/variables-8adf115d.css">
+        <link rel="stylesheet" href="../../css/general-2459343d.css">
+        <link rel="stylesheet" href="../../css/chrome-ae938929.css">
+        <link rel="stylesheet" href="../../css/print-9e4910d8.css" media="print">
+
+        <!-- Fonts -->
+        <link rel="stylesheet" href="../../fonts/fonts-9644e21d.css">
+
+        <!-- Highlight.js Stylesheets -->
+        <link rel="stylesheet" id="mdbook-highlight-css" href="../../highlight-493f70e1.css">
+        <link rel="stylesheet" id="mdbook-tomorrow-night-css" href="../../tomorrow-night-4c0ae647.css">
+        <link rel="stylesheet" id="mdbook-ayu-highlight-css" href="../../ayu-highlight-3fdfc3ac.css">
+
+        <!-- Custom theme stylesheets -->
+        <link rel="stylesheet" href="../../theme/site-b2c4fb56.v20260507-1.css">
+
+
+        <!-- Provide site root and default themes to javascript -->
+        <script>
+            const path_to_root = "../../";
+            const default_light_theme = "light";
+            const default_dark_theme = "navy";
+            window.path_to_searchindex_js = "../../searchindex-66ecdd2a.js";
+        </script>
+        <!-- Start loading toc.js asap -->
+        <script src="../../toc-3838f740.js"></script>
+    </head>
+    <body>
+    <div id="mdbook-help-container">
+        <div id="mdbook-help-popup">
+            <h2 class="mdbook-help-title">Keyboard shortcuts</h2>
+            <div>
+                <p>Press <kbd>←</kbd> or <kbd>→</kbd> to navigate between chapters</p>
+                <p>Press <kbd>S</kbd> or <kbd>/</kbd> to search in the book</p>
+                <p>Press <kbd>?</kbd> to show this help</p>
+                <p>Press <kbd>Esc</kbd> to hide this help</p>
+            </div>
+        </div>
+    </div>
+    <div id="mdbook-body-container">
+        <!-- Work around some values being stored in localStorage wrapped in quotes -->
+        <script>
+            try {
+                let theme = localStorage.getItem('mdbook-theme');
+                let sidebar = localStorage.getItem('mdbook-sidebar');
+
+                if (theme.startsWith('"') && theme.endsWith('"')) {
+                    localStorage.setItem('mdbook-theme', theme.slice(1, theme.length - 1));
+                }
+
+                if (sidebar.startsWith('"') && sidebar.endsWith('"')) {
+                    localStorage.setItem('mdbook-sidebar', sidebar.slice(1, sidebar.length - 1));
+                }
+            } catch (e) { }
+        </script>
+
+        <!-- Set the theme before any content is loaded, prevents flash -->
+        <script>
+            const default_theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? default_dark_theme : default_light_theme;
+            let theme;
+            try { theme = localStorage.getItem('mdbook-theme'); } catch(e) { }
+            if (theme === null || theme === undefined) { theme = default_theme; }
+            const html = document.documentElement;
+            html.classList.remove('light')
+            html.classList.add(theme);
+            html.classList.add("js");
+        </script>
+
+        <input type="checkbox" id="mdbook-sidebar-toggle-anchor" class="hidden">
+
+        <!-- Hide / unhide sidebar before it is displayed -->
+        <script>
+            let sidebar = null;
+            const sidebar_toggle = document.getElementById("mdbook-sidebar-toggle-anchor");
+            if (document.body.clientWidth >= 1080) {
+                try { sidebar = localStorage.getItem('mdbook-sidebar'); } catch(e) { }
+                sidebar = sidebar || 'visible';
+            } else {
+                sidebar = 'hidden';
+                sidebar_toggle.checked = false;
+            }
+            if (sidebar === 'visible') {
+                sidebar_toggle.checked = true;
+            } else {
+                html.classList.remove('sidebar-visible');
+            }
+        </script>
+
+        <nav id="mdbook-sidebar" class="sidebar" aria-label="Table of contents">
+            <!-- populated by js -->
+            <mdbook-sidebar-scrollbox class="sidebar-scrollbox"></mdbook-sidebar-scrollbox>
+            <noscript>
+                <iframe class="sidebar-iframe-outer" src="../../toc.html"></iframe>
+            </noscript>
+            <div id="mdbook-sidebar-resize-handle" class="sidebar-resize-handle">
+                <div class="sidebar-resize-indicator"></div>
+            </div>
+        </nav>
+
+        <div id="mdbook-page-wrapper" class="page-wrapper">
+
+            <div class="page">
+                <div id="mdbook-menu-bar-hover-placeholder"></div>
+                <div id="mdbook-menu-bar" class="menu-bar sticky">
+                    <div class="left-buttons">
+                        <label id="mdbook-sidebar-toggle" class="icon-button" for="mdbook-sidebar-toggle-anchor" title="Toggle Table of Contents" aria-label="Toggle Table of Contents" aria-controls="mdbook-sidebar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M0 96C0 78.3 14.3 64 32 64H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 128 0 113.7 0 96zM0 256c0-17.7 14.3-32 32-32H416c17.7 0 32 14.3 32 32s-14.3 32-32 32H32c-17.7 0-32-14.3-32-32zM448 416c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32s14.3-32 32-32H416c17.7 0 32 14.3 32 32z"/></svg></span>
+                        </label>
+                        <button id="mdbook-theme-toggle" class="icon-button" type="button" title="Change theme" aria-label="Change theme" aria-haspopup="true" aria-expanded="false" aria-controls="mdbook-theme-list">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M371.3 367.1c27.3-3.9 51.9-19.4 67.2-42.9L600.2 74.1c12.6-19.5 9.4-45.3-7.6-61.2S549.7-4.4 531.1 9.6L294.4 187.2c-24 18-38.2 46.1-38.4 76.1L371.3 367.1zm-19.6 25.4l-116-104.4C175.9 290.3 128 339.6 128 400c0 3.9 .2 7.8 .6 11.6c1.8 17.5-10.2 36.4-27.8 36.4H96c-17.7 0-32 14.3-32 32s14.3 32 32 32H240c61.9 0 112-50.1 112-112c0-2.5-.1-5-.2-7.5z"/></svg></span>
+                        </button>
+                        <ul id="mdbook-theme-list" class="theme-popup" aria-label="Themes" role="menu">
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-default_theme">Auto</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-light">Light</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-rust">Rust</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-coal">Coal</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-navy">Navy</button></li>
+                            <li role="none"><button role="menuitem" class="theme" id="mdbook-theme-ayu">Ayu</button></li>
+                        </ul>
+                        <button id="mdbook-search-toggle" class="icon-button" type="button" title="Search (`/`)" aria-label="Toggle Searchbar" aria-expanded="false" aria-keyshortcuts="/ s" aria-controls="mdbook-searchbar">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M416 208c0 45.9-14.9 88.3-40 122.7L502.6 457.4c12.5 12.5 12.5 32.8 0 45.3s-32.8 12.5-45.3 0L330.7 376c-34.4 25.2-76.8 40-122.7 40C93.1 416 0 322.9 0 208S93.1 0 208 0S416 93.1 416 208zM208 352c79.5 0 144-64.5 144-144s-64.5-144-144-144S64 128.5 64 208s64.5 144 144 144z"/></svg></span>
+                        </button>
+                    </div>
+
+                    <h1 class="menu-title">Warp Parse 文档</h1>
+
+                    <div class="right-buttons">
+                        <a href="../../print.html" title="Print this book" aria-label="Print this book">
+                            <span class=fa-svg id="print-button"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M128 0C92.7 0 64 28.7 64 64v96h64V64H354.7L384 93.3V160h64V93.3c0-17-6.7-33.3-18.7-45.3L400 18.7C388 6.7 371.7 0 354.7 0H128zM384 352v32 64H128V384 368 352H384zm64 32h32c17.7 0 32-14.3 32-32V256c0-35.3-28.7-64-64-64H64c-35.3 0-64 28.7-64 64v96c0 17.7 14.3 32 32 32H64v64c0 35.3 28.7 64 64 64H384c35.3 0 64-28.7 64-64V384zm-16-88c-13.3 0-24-10.7-24-24s10.7-24 24-24s24 10.7 24 24s-10.7 24-24 24z"/></svg></span>
+                        </a>
+                        <a href="https://github.com/wp-labs/warp-parse" title="Git repository" aria-label="Git repository">
+                            <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z"/></svg></span>
+                        </a>
+
+                    </div>
+                </div>
+
+                <div id="mdbook-search-wrapper" class="hidden">
+                    <form id="mdbook-searchbar-outer" class="searchbar-outer">
+                        <div class="search-wrapper">
+                            <input type="search" id="mdbook-searchbar" name="searchbar" placeholder="Search this book ..." aria-controls="mdbook-searchresults-outer" aria-describedby="searchresults-header">
+                            <div class="spinner-wrapper">
+                                <span class=fa-svg id="fa-spin"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M304 48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zm0 416c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM48 304c26.5 0 48-21.5 48-48s-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48zm464-48c0-26.5-21.5-48-48-48s-48 21.5-48 48s21.5 48 48 48s48-21.5 48-48zM142.9 437c18.7-18.7 18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zm0-294.2c18.7-18.7 18.7-49.1 0-67.9S93.7 56.2 75 75s-18.7 49.1 0 67.9s49.1 18.7 67.9 0zM369.1 437c18.7 18.7 49.1 18.7 67.9 0s18.7-49.1 0-67.9s-49.1-18.7-67.9 0s-18.7 49.1 0 67.9z"/></svg></span>
+                            </div>
+                        </div>
+                    </form>
+                    <div id="mdbook-searchresults-outer" class="searchresults-outer hidden">
+                        <div id="mdbook-searchresults-header" class="searchresults-header"></div>
+                        <ul id="mdbook-searchresults">
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Apply ARIA attributes after the sidebar and the sidebar toggle button are added to the DOM -->
+                <script>
+                    document.getElementById('mdbook-sidebar-toggle').setAttribute('aria-expanded', sidebar === 'visible');
+                    document.getElementById('mdbook-sidebar').setAttribute('aria-hidden', sidebar !== 'visible');
+                    Array.from(document.querySelectorAll('#mdbook-sidebar a')).forEach(function(link) {
+                        link.setAttribute('tabIndex', sidebar === 'visible' ? 0 : -1);
+                    });
+                </script>
+
+                <div id="mdbook-content" class="content">
+                    <main>
+                        <h1 id="wpl-语法参考对齐-srcparser"><a class="header" href="#wpl-语法参考对齐-srcparser">WPL 语法参考（对齐 <code>src/parser</code>）</a></h1>
+<p>本文档按 <code>wp-lang/src/parser</code> 的当前实现整理，重点说明：</p>
+<ul>
+<li>包、规则、表达式的真实语法入口</li>
+<li>组、字段、分隔符、字段管道的组合顺序</li>
+<li>解析器当前支持的约束和限制</li>
+</ul>
+<p>权威实现位置：</p>
+<ul>
+<li><code>src/parser/wpl_pkg.rs</code></li>
+<li><code>src/parser/wpl_rule.rs</code></li>
+<li><code>src/parser/parse_code.rs</code></li>
+<li><code>src/parser/wpl_group.rs</code></li>
+<li><code>src/parser/wpl_field.rs</code></li>
+<li><code>src/parser/wpl_fun.rs</code></li>
+</ul>
+<hr>
+<h2 id="文档导航"><a class="header" href="#文档导航">文档导航</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>章节</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td><a href="#完整-ebnf">完整 EBNF</a></td><td>以当前解析器行为为准的语法摘要</td></tr>
+<tr><td><a href="#实现约束">实现约束</a></td><td>当前 parser/eval 的关键限制</td></tr>
+<tr><td><a href="#相关实现">相关实现</a></td><td>对应源码位置</td></tr>
+</tbody>
+</table>
+</div>
+<hr>
+<h2 id="完整-ebnf"><a class="header" href="#完整-ebnf">完整 EBNF</a></h2>
+<pre><code class="language-ebnf">; 顶层通常从 package 开始；某些内部 API 也允许单独解析 rule / express
+
+package_decl     = [ annotation ] "package" wsp1 key wsp? "{" wsp? rule_decl+ wsp? "}" ;
+rule_decl        = [ annotation ] "rule" wsp? exact_path wsp? "{" wsp? express wsp? "}" ;
+
+express          = [ preproc ] group { wsp? "," wsp? group } ;
+
+; 预处理管道：至少一个步骤，并且必须以 '|' 结尾
+preproc          = preproc_item { preproc_item } "|" ;
+preproc_item     = "|" wsp? preproc_step wsp? ;
+preproc_step     = key
+                 | "plg_pipe" ( "/" wsp? key | "(" wsp? key wsp? ")" ) ;
+
+group            = [ group_meta wsp? ] "(" wsp? field_list_opt wsp? ")"
+                   [ "[" number "]" ]
+                   [ group_sep ] ;
+
+group_meta       = "alt" | "opt" | "some_of" | "seq" | "not" ;
+group_sep        = shortcut_sep ;    ; 当前组级分隔符只支持 `\x` 风格，不支持 `{...}` 模式分隔符
+
+field_list_opt   = [ field { wsp? "," wsp? field } [ wsp? "," ] ] ;
+
+field            = [ repeat ] meta_token
+                   [ symbol_content ]
+                   [ subfields ]
+                   [ ":" wsp? var_name ]
+                   [ "[" number "]" ]
+                   [ format ]
+                   [ field_sep ]
+                   { pipe } ;
+
+repeat           = [ number ] "*" ;  ; `*meta` 或 `3*meta`
+
+; 复合字段（如 json/kv/kvarr/kvarr_raw）中的子字段定义
+subfields        = "(" wsp? subfield_list_opt wsp? ")" ;
+subfield_list_opt = [ subfield { wsp? "," wsp? subfield } [ wsp? "," ] ] ;
+
+subfield         = [ subfield_meta ]
+                   [ symbol_content ]
+                   [ "@" ref_path_or_quoted ]
+                   [ ":" wsp? var_name ]
+                   [ format ]
+                   [ field_sep ]
+                   { pipe } ;
+
+subfield_meta    = meta_token | "opt" "(" wsp? key wsp? ")" ;
+; 若 subfield 未显式声明 meta，则默认是 chars
+
+; meta_token 由实现中的 `resolve_meta()` 决定：
+; 1. `bad_json`
+; 2. `kvarr_raw`（运行时使用 raw KV 数组解析器，语法形态等同 `kvarr`）
+; 3. 或 `wp_model_core::model::DataType::from(token)` 可识别的类型
+meta_token       = meta_char { meta_char } ;
+
+; 仅 symbol / peek_symbol 允许内容，例如 `symbol(OK)`
+symbol_content   = "(" symbol_chars ")" ;
+
+format           = scope_format | quote_format ;
+scope_format     = "&lt;" scope_chars "," scope_chars "&gt;" ;
+quote_format     = '"' ;      ; 等价于首尾都用双引号
+
+field_sep        = shortcut_sep | pattern_sep ;
+
+shortcut_sep     = sep_char { sep_char } ;
+sep_char         = '\' any_char ;
+
+pattern_sep      = "{" pattern_content "}" ;
+pattern_content  = pattern_unit { pattern_unit } [ preserve ] ;
+pattern_unit     = literal_char | wildcard | escape_seq ;
+wildcard         = "*" | "?" ;
+escape_seq       = '\' ( '\' | "*" | "?" | "{" | "}" | "(" | ")" | "s" | "S" | "h" | "H" | "0" | "n" | "t" | "r" ) ;
+preserve         = "(" pattern_unit { pattern_unit } ")" ;
+
+pipe             = "|" wsp? ( fun_call | group ) ;
+
+fun_call         = "take" "(" wsp? take_target wsp? ")"
+                 | "last" "(" wsp? ")"
+                 | "f_has" "(" wsp? key wsp? ")"
+                 | "f_chars_has" "(" wsp? key wsp? "," wsp? bare_string wsp? ")"
+                 | "f_chars_not_has" "(" wsp? key wsp? "," wsp? bare_string wsp? ")"
+                 | "f_chars_in" "(" wsp? key wsp? "," wsp? bare_string_array wsp? ")"
+                 | "f_digit_has" "(" wsp? key wsp? "," wsp? number wsp? ")"
+                 | "f_digit_in" "(" wsp? key wsp? "," wsp? number_array wsp? ")"
+                 | "f_ip_in" "(" wsp? key wsp? "," wsp? ip_array wsp? ")"
+                 | "has" "(" wsp? ")"
+                 | "chars_has" "(" wsp? bare_string wsp? ")"
+                 | "chars_not_has" "(" wsp? bare_string wsp? ")"
+                 | "chars_in" "(" wsp? bare_string_array wsp? ")"
+                 | "digit_has" "(" wsp? number wsp? ")"
+                 | "digit_in" "(" wsp? number_array wsp? ")"
+                 | "digit_range" "(" wsp? number wsp? "," wsp? number wsp? ")"
+                 | "ip_in" "(" wsp? ip_array wsp? ")"
+                 | "json_unescape" "(" wsp? ")"
+                 | "base64_decode" "(" wsp? ")"
+                 | "chars_replace" "(" wsp? string_or_quoted wsp? "," wsp? string_or_quoted wsp? ")"
+                 | "regex_match" "(" wsp? string_or_quoted wsp? ")"
+                 | "starts_with" "(" wsp? string_or_quoted wsp? ")"
+                 | "not" "(" wsp? fun_call wsp? ")" ;
+
+annotation       = "#[" wsp? annotation_item { wsp? "," wsp? annotation_item } wsp? "]" ;
+annotation_item  = tag_annotation | copy_raw_annotation | copy_event_parse_annotation | no_match_annotation | late_annotation ;
+tag_annotation   = "tag" "(" wsp? tag_kv { wsp? "," wsp? tag_kv } wsp? ")" ;
+copy_raw_annotation = "copy_raw" "(" wsp? tag_kv wsp? ")" ;
+copy_event_parse_annotation = "copy_event_parse" "(" wsp? tag_kv wsp? ")" ;
+no_match_annotation = "no_match" ;
+late_annotation  = "late" ;
+tag_kv           = key wsp? ":" wsp? ( quoted_string | raw_string ) ;
+
+take_target      = key | quoted_string ;
+ref_path_or_quoted = ref_path | single_quoted_raw ;
+
+bare_string_array = "[" wsp? bare_string { "," wsp? bare_string } wsp? "]" ;
+number_array     = "[" wsp? number { "," number } wsp? "]" ;
+ip_array         = "[" wsp? ip_addr { "," wsp? ip_addr } wsp? "]" ;
+
+key              = key_char { key_char } ;
+exact_path       = key ;
+var_name         = var_char { var_char } ;
+ref_path         = ref_char { ref_char } ;
+
+quoted_string    = double_quoted | single_quoted ;
+raw_string       = 'r#"' { any_char } '"#' | 'r"' { any_char } '"' ;
+single_quoted_raw = "'" { single_raw_char } "'" ;
+string_or_quoted = bare_string | quoted_string ;
+
+bare_string      = bare_char { bare_char } ;
+number           = digit { digit } ;
+ip_addr          = ipv4 | ipv6 | quoted_string ;
+
+key_char         = letter | digit | "_" | "." | "/" | "-" ;
+var_char         = letter | digit | "_" | "." | "-" ;
+ref_char         = key_char | "[" | "]" | "*" ;
+meta_char        = letter | digit | "_" | "/" ;
+
+bare_char        = ? 由 `take_string` 决定的非分隔文本；通常用于裸字符串参数 ? ;
+scope_chars      = ? 任意非空内容，按 `&lt;..., ...&gt;` 成对截取 ? ;
+symbol_chars     = ? 任意字符，允许 `\)` 转义右括号 ? ;
+single_raw_char  = ? 任意字符；仅 `\'` 具有特殊意义 ? ;
+literal_char     = ? 任意非特殊字符 ? ;
+double_quoted    = '"' { escaped | dq_char } '"' ;
+single_quoted    = "'" { escaped | sq_char } "'" ;
+escaped          = '\' ( '"' | "'" | '\' | "n" | "t" | "r" | "x" hex hex ) ;
+dq_char          = ? 非 `"` 且非 `\` 的字符 ? ;
+sq_char          = ? 非 `'` 且非 `\` 的字符 ? ;
+digit            = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+hex              = digit | "a".."f" | "A".."F" ;
+letter           = "A".."Z" | "a".."z" ;
+wsp              = { " " | "\t" | "\n" | "\r" } ;
+wsp1             = ( " " | "\t" | "\n" | "\r" ) { wsp } ;
+</code></pre>
+<hr>
+<h2 id="实现约束"><a class="header" href="#实现约束">实现约束</a></h2>
+<h3 id="顶层入口"><a class="header" href="#顶层入口">顶层入口</a></h3>
+<ul>
+<li><code>wpl_package()</code> 解析 <code>package ... { rule ... }</code></li>
+<li><code>wpl_rule()</code> 可以单独解析一个 <code>rule</code></li>
+<li><code>wpl_express()</code> 只解析规则体内部的表达式</li>
+</ul>
+<h3 id="预处理管道"><a class="header" href="#预处理管道">预处理管道</a></h3>
+<ul>
+<li>预处理语法由 <code>src/parser/wpl_rule.rs::pip_proc</code> 解析</li>
+<li>形式上支持任意 <code>key</code>，以及 <code>plg_pipe/&lt;name&gt;</code> / <code>plg_pipe(&lt;name&gt;)</code></li>
+<li>内置注册项目前在 <code>src/eval/builtins/mod.rs</code> 中包括：
+<ul>
+<li><code>decode/base64</code></li>
+<li><code>decode/hex</code></li>
+<li><code>unquote/unescape</code></li>
+<li><code>strip/bom</code></li>
+<li><code>json_like</code></li>
+</ul>
+</li>
+<li><code>plg_pipe(&lt;name&gt;)</code> 在解析后会规范化成 <code>plg_pipe/&lt;name&gt;</code></li>
+</ul>
+<h3 id="分组"><a class="header" href="#分组">分组</a></h3>
+<ul>
+<li>组元信息仅支持：<code>alt</code>、<code>opt</code>、<code>some_of</code>、<code>seq</code>、<code>not</code></li>
+<li>组后可接 <code>[n]</code>，解析器会把这个长度写回组内每个字段</li>
+<li>当前组级分隔符只支持 <code>\...</code> 快捷分隔符，不支持 <code>{...}</code> 模式分隔符</li>
+</ul>
+<h3 id="字段"><a class="header" href="#字段">字段</a></h3>
+<ul>
+<li>顶层字段必须显式写出 <code>meta_token</code></li>
+<li>复合字段里的子字段可以省略 meta，省略时默认是 <code>chars</code></li>
+<li>只有子字段支持 <code>opt(type)</code>，当前顶层字段不支持 <code>opt(type)</code></li>
+<li><code>peek_symbol(...)</code> 在解析后会被规整为 <code>symbol(...)</code>，但保留 peek 语义</li>
+<li><code>bad_json</code> 是本地别名：底层类型按 <code>Chars</code> 处理，但 <code>meta_name</code> 保留为 <code>bad_json</code></li>
+<li><code>xml</code> 是本地别名：底层类型按 <code>Chars</code> 处理，但 <code>meta_name</code> 保留为 <code>xml</code>，由 <code>XmlP</code> 解析</li>
+</ul>
+<h3 id="类型名"><a class="header" href="#类型名">类型名</a></h3>
+<ul>
+<li>文档不再硬编码完整类型列表</li>
+<li>当前可用类型由 <code>wp_model_core::model::DataType::from(token)</code> 决定，另外 <code>digit</code> / <code>bad_json</code> / <code>kvarr_raw</code> / <code>xml</code> 是 WPL 本地别名</li>
+<li>因此是否支持某个 <code>meta_token</code>，要以实际依赖版本中的 <code>DataType</code> 与 WPL 别名表为准</li>
+</ul>
+<h3 id="格式与分隔符"><a class="header" href="#格式与分隔符">格式与分隔符</a></h3>
+<ul>
+<li><code>"</code> 是快捷格式，等价于首尾都用双引号</li>
+<li><code>&lt;beg,end&gt;</code> 是通用边界格式，支持嵌套括号内容，由 <code>interval_impl()</code> 处理</li>
+<li>字段级分隔符支持两类：
+<ul>
+<li><code>\...</code> 快捷分隔符</li>
+<li><code>{...}</code> 模式分隔符</li>
+</ul>
+</li>
+<li>模式分隔符支持：
+<ul>
+<li><code>*</code></li>
+<li><code>?</code></li>
+<li><code>\s</code> <code>\S</code> <code>\h</code> <code>\H</code> <code>\0</code> <code>\n</code> <code>\t</code> <code>\r</code></li>
+<li>末尾 <code>(...)</code> preserve 片段</li>
+</ul>
+</li>
+</ul>
+<h3 id="注解"><a class="header" href="#注解">注解</a></h3>
+<ul>
+<li>注解函数：
+<ul>
+<li><code>tag(k: "v")</code>：向 record 追加 tag 字段。</li>
+<li><code>copy_raw(name: "raw_field")</code>：把原始 payload 复制为指定字段并入当前 record。</li>
+<li><code>copy_event_parse(rule: "pkg/rule")</code>：把原始 payload 复制给目标 rule 的 parser 解析，产出<strong>独立的旁路 record</strong>（按目标 <code>wpl_key</code> 独立路由到 sink，不并入当前 record）。目标 rule 通常标 <code>#[no_match]</code>。</li>
+<li><code>no_match</code>：flag 注解，声明该 rule 不参与 <code>parse_event</code> 自动匹配（仅作 <code>copy_event_parse</code> 等显式调用目标，但仍建 pipeline 供 sink 路由）。</li>
+<li><code>late</code>：flag 注解，声明该 rule 仍参与自动匹配，但固定排在普通 rule 之后；命中率排序不能跨层提升。用于兜底规则。</li>
+</ul>
+</li>
+<li>注解值支持：
+<ul>
+<li>普通引号字符串</li>
+<li>原始字符串 <code>r#"..."#</code></li>
+<li>兼容旧写法 <code>r"..."</code></li>
+</ul>
+</li>
+</ul>
+<h3 id="字段管道"><a class="header" href="#字段管道">字段管道</a></h3>
+<ul>
+<li>解析入口在 <code>src/parser/wpl_fun.rs</code></li>
+<li>支持三类参数风格：
+<ul>
+<li>只能接裸值的函数，如 <code>chars_has(ok)</code></li>
+<li>接数组的函数，如 <code>digit_in([200,201])</code></li>
+<li>接裸值或引号字符串的函数，如 <code>chars_replace("a,b", "c d")</code></li>
+</ul>
+</li>
+<li><code>take_arr</code> 用裸 <code>,</code> 分隔元素。数字元素由 <code>digit1</code> 解析，逗号两侧都不能有空白，所以 <code>number_array</code> 不在逗号周围写 <code>wsp</code></li>
+<li><code>bare_string</code> / <code>ip_addr</code> 的元素解析器会先跳过空白，因此逗号后面可以有 <code>wsp</code>，逗号前面不行</li>
+<li><code>not(...)</code> 只能包裹字段函数，不能包裹选择器或分组</li>
+<li><code>pipe</code> 右侧除了函数，也可以直接接一个嵌套分组，例如 <code>|(time, ip)</code></li>
+</ul>
+<h3 id="引号与路径"><a class="header" href="#引号与路径">引号与路径</a></h3>
+<ul>
+<li><code>take(...)</code> 支持裸标识符、双引号字符串、单引号字符串</li>
+<li>子字段 <code>@ref</code> 支持：
+<ul>
+<li>裸路径：<code>@payload/data</code></li>
+<li>单引号原始字符串：<code>@'@special-field'</code></li>
+</ul>
+</li>
+<li>注解值和某些函数参数支持转义字符串；并不是所有字符串参数都支持带引号写法</li>
+</ul>
+<hr>
+<h2 id="相关实现"><a class="header" href="#相关实现">相关实现</a></h2>
+<ul>
+<li>包解析：<code>wp-lang</code> <code>src/parser/wpl_pkg.rs</code></li>
+<li>规则解析：<code>wp-lang</code> <code>src/parser/wpl_rule.rs</code></li>
+<li>表达式解析：<code>wp-lang</code> <code>src/parser/parse_code.rs</code></li>
+<li>分组解析：<code>wp-lang</code> <code>src/parser/wpl_group.rs</code></li>
+<li>字段解析：<code>wp-lang</code> <code>src/parser/wpl_field.rs</code></li>
+<li>函数解析：<code>wp-lang</code> <code>src/parser/wpl_fun.rs</code></li>
+<li>内置预处理器注册：<code>wp-lang</code> <code>src/eval/builtins/mod.rs</code></li>
+</ul>
+
+                    </main>
+
+                    <nav class="nav-wrapper" aria-label="Page navigation">
+                        <!-- Mobile navigation buttons -->
+                            <a rel="prev" href="../../10-user/03-wpl/08-functions-reference.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                            </a>
+
+                            <a rel="next prefetch" href="../../10-user/03-wpl/10-complete-types-example.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                                <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                            </a>
+
+                        <div style="clear: both"></div>
+                    </nav>
+                </div>
+            </div>
+
+            <nav class="nav-wide-wrapper" aria-label="Page navigation">
+                    <a rel="prev" href="../../10-user/03-wpl/08-functions-reference.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
+                    </a>
+
+                    <a rel="next prefetch" href="../../10-user/03-wpl/10-complete-types-example.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                        <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
+                    </a>
+            </nav>
+
+        </div>
+
+        <template id=fa-eye><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M288 32c-80.8 0-145.5 36.8-192.6 80.6C48.6 156 17.3 208 2.5 243.7c-3.3 7.9-3.3 16.7 0 24.6C17.3 304 48.6 356 95.4 399.4C142.5 443.2 207.2 480 288 480s145.5-36.8 192.6-80.6c46.8-43.5 78.1-95.4 93-131.1c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C433.5 68.8 368.8 32 288 32zM432 256c0 79.5-64.5 144-144 144s-144-64.5-144-144s64.5-144 144-144s144 64.5 144 144zM288 192c0 35.3-28.7 64-64 64c-11.5 0-22.3-3-31.6-8.4c-.2 2.8-.4 5.5-.4 8.4c0 53 43 96 96 96s96-43 96-96s-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6z"/></svg></span></template>
+        <template id=fa-eye-slash><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M38.8 5.1C28.4-3.1 13.3-1.2 5.1 9.2S-1.2 34.7 9.2 42.9l592 464c10.4 8.2 25.5 6.3 33.7-4.1s6.3-25.5-4.1-33.7L525.6 386.7c39.6-40.6 66.4-86.1 79.9-118.4c3.3-7.9 3.3-16.7 0-24.6c-14.9-35.7-46.2-87.7-93-131.1C465.5 68.8 400.8 32 320 32c-68.2 0-125 26.3-169.3 60.8L38.8 5.1zM223.1 149.5C248.6 126.2 282.7 112 320 112c79.5 0 144 64.5 144 144c0 24.9-6.3 48.3-17.4 68.7L408 294.5c5.2-11.8 8-24.8 8-38.5c0-53-43-96-96-96c-2.8 0-5.6 .1-8.4 .4c5.3 9.3 8.4 20.1 8.4 31.6c0 10.2-2.4 19.8-6.6 28.3l-90.3-70.8zm223.1 298L373 389.9c-16.4 6.5-34.3 10.1-53 10.1c-79.5 0-144-64.5-144-144c0-6.9 .5-13.6 1.4-20.2L83.1 161.5C60.3 191.2 44 220.8 34.5 243.7c-3.3 7.9-3.3 16.7 0 24.6c14.9 35.7 46.2 87.7 93 131.1C174.5 443.2 239.2 480 320 480c47.8 0 89.9-12.9 126.2-32.5z"/></svg></span></template>
+        <template id=fa-copy><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M502.6 70.63l-61.25-61.25C435.4 3.371 427.2 0 418.7 0H255.1c-35.35 0-64 28.66-64 64l.0195 256C192 355.4 220.7 384 256 384h192c35.2 0 64-28.8 64-64V93.25C512 84.77 508.6 76.63 502.6 70.63zM464 320c0 8.836-7.164 16-16 16H255.1c-8.838 0-16-7.164-16-16L239.1 64.13c0-8.836 7.164-16 16-16h128L384 96c0 17.67 14.33 32 32 32h47.1V320zM272 448c0 8.836-7.164 16-16 16H63.1c-8.838 0-16-7.164-16-16L47.98 192.1c0-8.836 7.164-16 16-16H160V128H63.99c-35.35 0-64 28.65-64 64l.0098 256C.002 483.3 28.66 512 64 512h192c35.2 0 64-28.8 64-64v-32h-47.1L272 448z"/></svg></span></template>
+        <template id=fa-play><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M73 39c-14.8-9.1-33.4-9.4-48.5-.9S0 62.6 0 80V432c0 17.4 9.4 33.4 24.5 41.9s33.7 8.1 48.5-.9L361 297c14.3-8.7 23-24.2 23-41s-8.7-32.2-23-41L73 39z"/></svg></span></template>
+        <template id=fa-clock-rotate-left><span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M75 75L41 41C25.9 25.9 0 36.6 0 57.9V168c0 13.3 10.7 24 24 24H134.1c21.4 0 32.1-25.9 17-41l-30.8-30.8C155 85.5 203 64 256 64c106 0 192 86 192 192s-86 192-192 192c-40.8 0-78.6-12.7-109.7-34.4c-14.5-10.1-34.4-6.6-44.6 7.9s-6.6 34.4 7.9 44.6C151.2 495 201.7 512 256 512c141.4 0 256-114.6 256-256S397.4 0 256 0C185.3 0 121.3 28.7 75 75zm181 53c-13.3 0-24 10.7-24 24V256c0 6.4 2.5 12.5 7 17l72 72c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9l-65-65V152c0-13.3-10.7-24-24-24z"/></svg></span></template>
+
+
+
+        <script>
+            window.playground_copyable = true;
+        </script>
+
+
+        <script src="../../elasticlunr-ef4e11c1.min.js"></script>
+        <script src="../../mark-09e88c2c.min.js"></script>
+        <script src="../../searcher-c2a407aa.js"></script>
+
+        <script src="../../clipboard-1626706a.min.js"></script>
+        <script src="../../highlight-abc7f01d.js"></script>
+        <script src="../../book-a0b12cfe.js"></script>
+
+        <!-- Custom JS scripts -->
+        <script src="../../theme/site-d6afa85a.v20260507-1.js"></script>
+        <script src="../../mermaid-eefea253.min.js"></script>
+        <script src="../../mermaid-init-ccf746f1.js"></script>
+
+
+
+    </div>
+    </body>
+</html>

@@ -3,7 +3,7 @@
     <head>
         <!-- Book generated using mdBook -->
         <meta charset="UTF-8">
-        <title>Strip BOM 示例 - Warp Parse Documentation</title>
+        <title>Strip BOM Example - Warp Parse Documentation</title>
 
 
         <!-- Custom HTML head -->
@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-a1ae6b27.js";
+            window.path_to_searchindex_js = "../../../searchindex-f2845a9c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-041b2dad.js"></script>
+        <script src="../../../toc-77a75659.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -188,10 +188,10 @@
 
                 <div id="mdbook-content" class="content">
                     <main>
-                        <h1 id="strip-bom-processor-使用示例"><a class="header" href="#strip-bom-processor-使用示例">Strip BOM Processor 使用示例</a></h1>
-<h2 id="概述"><a class="header" href="#概述">概述</a></h2>
-<p><code>strip/bom</code> 处理器用于移除数据中所有位置的 BOM (Byte Order Mark) 标记。</p>
-<h2 id="支持的-bom-类型"><a class="header" href="#支持的-bom-类型">支持的 BOM 类型</a></h2>
+                        <h1 id="strip-bom-processor-example"><a class="header" href="#strip-bom-processor-example">Strip BOM Processor Example</a></h1>
+<h2 id="overview"><a class="header" href="#overview">Overview</a></h2>
+<p>The <code>strip/bom</code> processor removes Byte Order Mark (BOM) sequences wherever they appear in the data.</p>
+<h2 id="supported-bom-types"><a class="header" href="#supported-bom-types">Supported BOM types</a></h2>
 <ul>
 <li>UTF-8 BOM: <code>0xEF 0xBB 0xBF</code></li>
 <li>UTF-16 LE BOM: <code>0xFF 0xFE</code></li>
@@ -199,122 +199,109 @@
 <li>UTF-32 LE BOM: <code>0xFF 0xFE 0x00 0x00</code></li>
 <li>UTF-32 BE BOM: <code>0x00 0x00 0xFE 0xFF</code></li>
 </ul>
-<h2 id="使用方法"><a class="header" href="#使用方法">使用方法</a></h2>
-<h3 id="在-wpl-规则中使用"><a class="header" href="#在-wpl-规则中使用">在 WPL 规则中使用</a></h3>
-<pre><code class="language-wpl">// 清除 UTF-8 BOM
+<h2 id="usage"><a class="header" href="#usage">Usage</a></h2>
+<h3 id="in-wpl-rules"><a class="header" href="#in-wpl-rules">In WPL rules</a></h3>
+<pre><code class="language-wpl">// Remove UTF-8 BOM
 field_name | strip/bom
 </code></pre>
-<h3 id="在管道链中使用"><a class="header" href="#在管道链中使用">在管道链中使用</a></h3>
-<pre><code class="language-wpl">// 先清除 BOM，再进行其他处理
+<h3 id="in-a-pipe-chain"><a class="header" href="#in-a-pipe-chain">In a pipe chain</a></h3>
+<pre><code class="language-wpl">// Strip BOM, then continue processing
 content | strip/bom | base64_decode | json_parse
 </code></pre>
-<h2 id="代码示例"><a class="header" href="#代码示例">代码示例</a></h2>
-<h3 id="rust-代码"><a class="header" href="#rust-代码">Rust 代码</a></h3>
+<h2 id="code-example"><a class="header" href="#code-example">Code example</a></h2>
+<h3 id="rust"><a class="header" href="#rust">Rust</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
 </span>use wp_lang::eval::builtins::{ensure_builtin_pipe_units, registry};
 use wp_parse_api::RawData;
 
-// 1. 确保内置管道单元已注册
+// 1. Ensure built-in pipe units are registered
 ensure_builtin_pipe_units();
 
-// 2. 创建 BOM 清除处理器
+// 2. Create the BOM strip processor
 let processor = registry::create_pipe_unit("strip/bom")
     .expect("strip/bom processor should be registered");
 
-// 3. 准备带 BOM 的数据 (UTF-8 BOM + "Hello")
+// 3. Data with BOM (UTF-8 BOM + "Hello")
 let mut data_with_bom = vec![0xEF, 0xBB, 0xBF];
 data_with_bom.extend_from_slice(b"Hello");
 let input = RawData::from_string(
     String::from_utf8(data_with_bom).unwrap()
 );
 
-// 4. 处理数据
+// 4. Process
 let result = processor.process(input).unwrap();
 
-// 5. 验证 BOM 已被移除
+// 5. Verify BOM removed
 assert_eq!(
     wp_lang::eval::builtins::raw_to_utf8_string(&amp;result),
     "Hello"
 );
 <span class="boring">}</span></code></pre>
-<h2 id="行为说明"><a class="header" href="#行为说明">行为说明</a></h2>
-<h3 id="1-检测并移除-bom"><a class="header" href="#1-检测并移除-bom">1. 检测并移除 BOM</a></h3>
+<h2 id="behavior"><a class="header" href="#behavior">Behavior</a></h2>
+<h3 id="1-detect-and-remove-bom"><a class="header" href="#1-detect-and-remove-bom">1. Detect and remove BOM</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 输入: "\u{FEFF}Hello World" (UTF-8 BOM + 文本)
-// 输出: "Hello World"
+</span>// Input: "\u{FEFF}Hello World" (UTF-8 BOM + text)
+// Output: "Hello World"
 <span class="boring">}</span></code></pre>
-<h3 id="2-无-bom-时保持不变"><a class="header" href="#2-无-bom-时保持不变">2. 无 BOM 时保持不变</a></h3>
+<h3 id="2-no-bom--unchanged"><a class="header" href="#2-no-bom--unchanged">2. No BOM — unchanged</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 输入: "Hello World"
-// 输出: "Hello World" (无变化)
+</span>// Input: "Hello World"
+// Output: "Hello World" (unchanged)
 <span class="boring">}</span></code></pre>
-<h3 id="3-移除所有位置的-bom"><a class="header" href="#3-移除所有位置的-bom">3. 移除所有位置的 BOM</a></h3>
+<h3 id="3-remove-bom-at-every-position"><a class="header" href="#3-remove-bom-at-every-position">3. Remove BOM at every position</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// 输入: "\u{FEFF}Hello\u{FEFF}World"
-// 输出: "HelloWorld" (移除所有 BOM)
+</span>// Input: "\u{FEFF}Hello\u{FEFF}World"
+// Output: "HelloWorld" (all BOMs removed)
 <span class="boring">}</span></code></pre>
-<h3 id="4-容器类型保持一致"><a class="header" href="#4-容器类型保持一致">4. 容器类型保持一致</a></h3>
+<h3 id="4-container-type-preserved"><a class="header" href="#4-container-type-preserved">4. Container type preserved</a></h3>
 <pre class="playground"><code class="language-rust"><span class="boring">#![allow(unused)]
 </span><span class="boring">fn main() {
-</span>// String 输入 → String 输出
-// Bytes 输入 → Bytes 输出
-// ArcBytes 输入 → ArcBytes 输出
+</span>// String in → String out
+// Bytes in → Bytes out
+// ArcBytes in → ArcBytes out
 <span class="boring">}</span></code></pre>
-<h2 id="常见场景"><a class="header" href="#常见场景">常见场景</a></h2>
-<h3 id="场景-1-处理用户上传的文本文件"><a class="header" href="#场景-1-处理用户上传的文本文件">场景 1: 处理用户上传的文本文件</a></h3>
-<p>许多 Windows 文本编辑器（如记事本）会在 UTF-8 文件开头添加 BOM。</p>
-<pre><code class="language-wpl">// 清除 BOM 后再解析
+<h2 id="common-scenarios"><a class="header" href="#common-scenarios">Common scenarios</a></h2>
+<h3 id="scenario-1-user-uploaded-text-files"><a class="header" href="#scenario-1-user-uploaded-text-files">Scenario 1: User-uploaded text files</a></h3>
+<p>Many Windows editors (e.g. Notepad) prepend a UTF-8 BOM.</p>
+<pre><code class="language-wpl">// Strip BOM before parsing
 file_content | strip/bom | parse_csv
 </code></pre>
-<h3 id="场景-2-处理-web-api-响应"><a class="header" href="#场景-2-处理-web-api-响应">场景 2: 处理 Web API 响应</a></h3>
-<p>某些旧版 API 可能在 JSON 响应前添加 BOM。</p>
-<pre><code class="language-wpl">// 清除 BOM 后再解析 JSON
+<h3 id="scenario-2-web-api-responses"><a class="header" href="#scenario-2-web-api-responses">Scenario 2: Web API responses</a></h3>
+<p>Some legacy APIs prefix JSON with a BOM.</p>
+<pre><code class="language-wpl">// Strip BOM before JSON parse
 api_response | strip/bom | json_parse
 </code></pre>
-<h3 id="场景-3-日志文件处理"><a class="header" href="#场景-3-日志文件处理">场景 3: 日志文件处理</a></h3>
-<p>某些日志系统可能在每个日志文件开头添加 BOM。</p>
-<pre><code class="language-wpl">// 清除 BOM 后提取日志内容
+<h3 id="scenario-3-log-files"><a class="header" href="#scenario-3-log-files">Scenario 3: Log files</a></h3>
+<p>Some logging setups write a BOM at the start of each file.</p>
+<pre><code class="language-wpl">// Strip BOM before syslog parse
 log_line | strip/bom | syslog_parse
 </code></pre>
-<h2 id="性能特点"><a class="header" href="#性能特点">性能特点</a></h2>
+<h2 id="performance"><a class="header" href="#performance">Performance</a></h2>
 <ul>
-<li><strong>快速检测</strong>：仅检查当前位置的 2-4 字节</li>
-<li><strong>零拷贝优化</strong>：无 BOM 时直接返回原数据</li>
-<li><strong>O(n) 时间复杂度</strong>：需要扫描整个数据</li>
+<li><strong>Fast detection</strong>: checks only 2–4 bytes at the current offset</li>
+<li><strong>Zero-copy when possible</strong>: returns original buffer if no BOM</li>
+<li><strong>O(n) time</strong>: full scan when BOM must be stripped</li>
 </ul>
-<h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
+<h2 id="notes"><a class="header" href="#notes">Notes</a></h2>
 <ol>
-<li><strong>移除所有 BOM</strong>：数据中任意位置的 BOM 都会被移除</li>
-<li><strong>非破坏性</strong>：如果没有 BOM，数据完全不变</li>
-<li><strong>类型安全</strong>：保持输入容器类型不变</li>
+<li><strong>All BOMs removed</strong>: any BOM anywhere in the payload is stripped</li>
+<li><strong>Non-destructive</strong>: data without BOM is unchanged</li>
+<li><strong>Type-safe</strong>: output container matches input</li>
 </ol>
-<h2 id="测试覆盖"><a class="header" href="#测试覆盖">测试覆盖</a></h2>
-<p>✅ UTF-8 BOM 检测和移除
-✅ UTF-16 LE/BE BOM 检测和移除
-✅ UTF-32 LE/BE BOM 检测和移除
-✅ 无 BOM 数据保持不变
-✅ 空数据处理
-✅ 只有 BOM 的数据
-✅ 包含中文的 UTF-8 BOM 数据
-✅ 容器类型保持一致性
-✅ 数据中间的 BOM 移除
-✅ 多个 BOM 移除
-✅ 混合类型 BOM 移除
-✅ 数据末尾的 BOM 移除
-✅ 连续 BOM 移除</p>
+<h2 id="test-coverage"><a class="header" href="#test-coverage">Test coverage</a></h2>
+<p>✅ UTF-8 BOM detect and remove<br>✅ UTF-16 LE/BE BOM detect and remove<br>✅ UTF-32 LE/BE BOM detect and remove<br>✅ Data without BOM unchanged<br>✅ Empty input<br>✅ BOM-only payload<br>✅ UTF-8 BOM with Chinese text<br>✅ Container type consistency<br>✅ BOM in the middle of data<br>✅ Multiple BOMs<br>✅ Mixed BOM types<br>✅ Trailing BOM<br>✅ Consecutive BOMs</p>
 <hr>
-<p><strong>版本</strong>: 1.15.0
-<strong>更新日期</strong>: 2026-02-07</p>
+<p><strong>Version</strong>: 1.15.0<br><strong>Updated</strong>: 2026-02-07</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/03-wpl/08-sep-pattern.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/03-wpl/11-sep-pattern.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -328,7 +315,7 @@ log_line | strip/bom | syslog_parse
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/03-wpl/08-sep-pattern.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/03-wpl/11-sep-pattern.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

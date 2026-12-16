@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -228,7 +228,7 @@
 </thead>
 <tbody>
 <tr><td><code>digit_has</code></td><td><code>digit_has(value)</code></td><td>检查数值字段是否等于指定值</td><td>-</td></tr>
-<tr><td><code>digit_in</code></td><td><code>digit_in([value1, value2, ...])</code></td><td>检查数值字段是否在值列表中</td><td>-</td></tr>
+<tr><td><code>digit_in</code></td><td><code>digit_in([value1,value2,...])</code></td><td>检查数值字段是否在值列表中。数组逗号后不要加空格</td><td>-</td></tr>
 <tr><td><code>digit_range</code></td><td><code>digit_range(begin, end)</code></td><td>检查数值是否在指定范围内（闭区间）</td><td><a href="./digit_range.html">📖 详细文档</a></td></tr>
 <tr><td><code>f_digit_has</code></td><td><code>f_digit_has(target, value)</code></td><td>检查指定字段是否等于指定数值</td><td>-</td></tr>
 <tr><td><code>f_digit_in</code></td><td><code>f_digit_in(target, [values])</code></td><td>检查指定字段是否在数值列表中</td><td>-</td></tr>
@@ -330,86 +330,58 @@
 <h2 id="使用示例"><a class="header" href="#使用示例">使用示例</a></h2>
 <h3 id="基本流水线"><a class="header" href="#基本流水线">基本流水线</a></h3>
 <pre><code class="language-wpl">rule example_pipeline {
-    # 1. 选择字段
-    | take(message)
-
-    # 2. 检查条件
-    | chars_has(error)
-
-    # 3. 转换处理
-    | chars_replace(error, ERROR)
+    // 1. 已有字符串字段  2. 条件检查  3. 再做替换
+    (chars:message
+      | chars_has(error)
+      | chars_replace(error, ERROR))
 }
 </code></pre>
 <h3 id="复杂条件组合"><a class="header" href="#复杂条件组合">复杂条件组合</a></h3>
-<pre><code class="language-wpl">rule complex_filter {
-    # 检查状态码范围
-    | take(status)
-    | digit_range(200, 299)  # 2xx 成功状态码
+<pre><code class="language-wpl">rule status_ok {
+    // 状态码落在 2xx
+    (digit:status | digit_range(200, 299))
+}
 
-    # 检查消息内容
-    | take(message)
-    | regex_match('(?i)(success|ok|complete)')
+rule message_ok {
+    // 消息含成功类关键词
+    (chars:message | regex_match('(?i)(success|ok|complete)'))
 }
 </code></pre>
 <h3 id="分支逻辑"><a class="header" href="#分支逻辑">分支逻辑</a></h3>
-<pre><code class="language-wpl">rule branching_logic {
-    # 分支 1：错误日志
-    (
-        | take(level)
-        | chars_in([ERROR, FATAL])
-    )
-    |
-    # 分支 2：警告日志
-    (
-        | take(level)
-        | chars_in([WARN, WARNING])
-    )
+<pre><code class="language-wpl">rule error_log {
+    // 分支：错误级别
+    (chars:level | chars_in([ERROR, FATAL]))
+}
+
+rule warn_log {
+    // 分支：警告级别
+    (chars:level | chars_in([WARN, WARNING]))
 }
 </code></pre>
 <h2 id="性能参考"><a class="header" href="#性能参考">性能参考</a></h2>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>函数类型</th><th>典型性能</th><th>说明</th></tr>
-</thead>
-<tbody>
-<tr><td>字段选择</td><td>&lt; 100ns</td><td>极快，基于索引查找</td></tr>
-<tr><td>字符串匹配</td><td>&lt; 1μs</td><td>简单字符串比较</td></tr>
-<tr><td>数值匹配</td><td>&lt; 100ns</td><td>简单数值比较</td></tr>
-<tr><td>范围检查</td><td>&lt; 500ns</td><td>线性扫描多个范围</td></tr>
-<tr><td>正则匹配</td><td>1-100μs</td><td>取决于模式复杂度</td></tr>
-<tr><td>Base64 解码</td><td>1-10μs</td><td>取决于字符串长度</td></tr>
-<tr><td>字符串替换</td><td>1-10μs</td><td>取决于字符串长度</td></tr>
-</tbody>
-</table>
-</div>
+<p>选型优先看语义是否匹配：固定词用 <code>chars_has</code> / <code>chars_in</code>，前缀用 <code>starts_with</code>，连续整数范围用 <code>digit_range</code>，复杂模式再用 <code>regex_match</code>。</p>
 <h2 id="最佳实践"><a class="header" href="#最佳实践">最佳实践</a></h2>
 <h3 id="1-合理使用函数类型"><a class="header" href="#1-合理使用函数类型">1. 合理使用函数类型</a></h3>
-<pre><code class="language-wpl"># ✅ 推荐：简单匹配使用 chars_has
-| chars_has(error)
+<pre><code class="language-wpl">// ✅ 推荐：固定词用 chars_has
+(chars:message | chars_has(error))
 
-# ⚠️ 过度使用：简单匹配不需要正则
-| regex_match('^error$')  # 性能较差
+// ⚠️ 不推荐：固定词硬上正则（更慢、更绕）
+(chars:message | regex_match('^error$'))
 </code></pre>
 <h3 id="2-优先使用专用函数"><a class="header" href="#2-优先使用专用函数">2. 优先使用专用函数</a></h3>
-<pre><code class="language-wpl"># ✅ 推荐：数值范围使用 digit_range
-| digit_range(200, 299)
+<pre><code class="language-wpl">// ✅ 推荐：连续整数用 digit_range（参数须无符号）
+(digit:status | digit_range(200, 299))
 
-# ⚠️ 不推荐：用正则匹配数字
-| regex_match('^2\d{2}$')  # 性能较差
+// ⚠️ 不推荐：用正则去凑数字区间
+(chars:status | regex_match('^2\d\d$'))
 </code></pre>
 <h3 id="3-先选择字段再处理"><a class="header" href="#3-先选择字段再处理">3. 先选择字段再处理</a></h3>
-<pre><code class="language-wpl"># ✅ 正确
-| take(message)
-| chars_replace(old, new)
-
-# ❌ 错误：没有活动字段
-| chars_replace(old, new)  # 会失败
+<pre><code class="language-wpl">// take 挂在已解析字段后，再做转换
+(json | take(message) | chars_replace(old, new))
 </code></pre>
 <h3 id="4-组合使用条件函数"><a class="header" href="#4-组合使用条件函数">4. 组合使用条件函数</a></h3>
-<pre><code class="language-wpl"># ✅ 推荐：先用简单条件过滤，再用复杂条件
-| chars_has(error)          # 快速过滤
-| regex_match('error:\d+')  # 精确匹配
+<pre><code class="language-wpl">// 先精确命中，再用模式收紧
+(chars:message | chars_has(error) | regex_match('error:\\d+'))
 </code></pre>
 <h2 id="函数对比"><a class="header" href="#函数对比">函数对比</a></h2>
 <h3 id="chars_has-vs-regex_match"><a class="header" href="#chars_has-vs-regex_match">chars_has vs regex_match</a></h3>
@@ -426,11 +398,8 @@
 </tbody>
 </table>
 </div>
-<pre><code class="language-wpl"># 简单匹配：使用 chars_has
-| chars_has(ERROR)
-
-# 复杂匹配：使用 regex_match
-| regex_match('(?i)error:\s*\d+')
+<pre><code class="language-wpl">(chars:level | chars_has(ERROR))                      // 固定值
+(chars:message | regex_match('(?i)error:\s*\d+'))     // 复杂模式（正则用单引号）
 </code></pre>
 <h3 id="digit_in-vs-digit_range"><a class="header" href="#digit_in-vs-digit_range">digit_in vs digit_range</a></h3>
 <div class="table-wrapper">
@@ -440,16 +409,13 @@
 </thead>
 <tbody>
 <tr><td>用途</td><td>离散值检查</td><td>范围检查</td></tr>
-<tr><td>参数</td><td>值列表</td><td>范围列表</td></tr>
+<tr><td>参数</td><td>值列表</td><td><code>begin, end</code> 两个无符号整数</td></tr>
 <tr><td>适用场景</td><td>特定值（如状态码）</td><td>连续范围</td></tr>
 </tbody>
 </table>
 </div>
-<pre><code class="language-wpl"># 离散值：使用 digit_in
-| digit_in([200, 404, 500])
-
-# 连续范围：使用 digit_range
-| digit_range(200, 299)
+<pre><code class="language-wpl">(digit:status | digit_in([200,404,500]))   // 离散集合
+(digit:status | digit_range(200, 299))     // 连续区间
 </code></pre>
 <h3 id="目标字段函数-vs-活动字段函数"><a class="header" href="#目标字段函数-vs-活动字段函数">目标字段函数 vs 活动字段函数</a></h3>
 <div class="table-wrapper">
@@ -465,16 +431,12 @@
 </tbody>
 </table>
 </div>
-<pre><code class="language-wpl"># 活动字段函数
-| take(status)
-| digit_has(200)
-
-# 目标字段函数（更简洁）
-| f_digit_has(status, 200)
+<pre><code class="language-wpl">(digit:status | digit_has(200))        // 当前活跃字段
+(json | f_digit_has(status, 200))      // 按名字选字段
 </code></pre>
 <h2 id="相关文档"><a class="header" href="#相关文档">相关文档</a></h2>
 <ul>
-<li><strong>开发指南</strong>: <a href="../../guide/wpl_field_func_development_guide.html">WPL Field Function 开发指南</a></li>
+<li><strong>实现入口</strong>：<code>wp-lang/src/eval/builtins/registry.rs</code>（以 <code>warp-parse</code> 锁定的 <code>wp-lang 0.10.0</code> 源码为准）</li>
 <li><strong>字段引用</strong>: <a href="./field_reference.html">Field Reference</a></li>
 <li><strong>分隔符</strong>: <a href="./separator.html">Separator Guide</a></li>
 </ul>
@@ -517,11 +479,11 @@
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/03-wpl/functions/field_reference.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/03-wpl/functions/index.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/03-wpl/functions/groups.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/03-wpl/functions/chars_replace.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -531,11 +493,11 @@
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/03-wpl/functions/field_reference.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/03-wpl/functions/index.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/03-wpl/functions/groups.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/03-wpl/functions/chars_replace.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

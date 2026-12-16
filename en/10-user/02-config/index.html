@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-a1ae6b27.js";
+            window.path_to_searchindex_js = "../../searchindex-f2845a9c.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-041b2dad.js"></script>
+        <script src="../../toc-77a75659.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -189,55 +189,39 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="configuration-guide"><a class="header" href="#configuration-guide">Configuration Guide</a></h1>
-<!-- Role: Configuration User | Last Verified: 2025-12-21 -->
-<p>This document focuses on the configuration that wparse relies on to run. It is recommended to start with the “Main Configuration (wparse.toml)” and then read the source/sink and connector sections as needed.</p>
-<p>Recommended Reading Order</p>
+<p>This guide covers <strong>how to write project and runtime configuration</strong>: <code>wparse.toml</code>, sources/sinks routes, <code>wpgen</code>, logging, semantic dictionary, KnowDB, and secure variables.</p>
+<p>Split with <a href="../05-connectors/index.html">Connectors</a>:</p>
 <ul>
-<li>Wparse Runtime Configuration (Main Configuration): wparse.toml (this directory)
-<ul>
-<li><a href="01-wparse.html">Wparse Configuration</a></li>
+<li><strong>This directory</strong>: how to declare <code>connect</code>, overridable params, route / sink_group, and variable references in a project</li>
+<li><strong>Connectors directory</strong>: parameters, defaults, and examples for a given <code>type</code> (e.g. <code>mysql</code>, <code>kafka</code>)</li>
 </ul>
-</li>
-<li>Secure Variables and Environment Variables
+<h2 id="recommended-reading-order"><a class="header" href="#recommended-reading-order">Recommended reading order</a></h2>
+<p>Same as the sidebar:</p>
+<ol>
+<li><a href="01-wparse.html">Wparse runtime configuration (<code>wparse.toml</code>)</a></li>
+<li><a href="02-sources.html">Sources configuration</a> · <a href="03-sinks.html">Sink configuration</a></li>
+<li><a href="04-wpgen.html">Wpgen configuration</a></li>
+<li><a href="05-logging.html">Logging configuration</a></li>
+<li>As needed: <a href="06-semantic_dict.html">Semantic dictionary</a> · <a href="07-knowdb_config.html">KnowDB</a></li>
+<li><a href="08-variables_and_sec_key.html">Secure variables and environment variables</a></li>
+</ol>
+<h2 id="related"><a class="header" href="#related">Related</a></h2>
 <ul>
-<li><a href="08-variables_and_sec_key.html">Secure Variables and Environment Variables</a></li>
+<li>Source/Sink type parameters: <a href="../05-connectors/index.html">Connectors</a></li>
+<li>CLI: <a href="../01-cli/cli/runtime.html">wparse runtime</a></li>
 </ul>
-</li>
-<li>Sources and Connectors
+<h2 id="tips"><a class="header" href="#tips">Tips</a></h2>
 <ul>
-<li><a href="02-sources.html">Sources Configuration Overview</a></li>
-<li>Connectors (source.d) - see lookup rules and examples in “Sources Configuration Overview”</li>
-</ul>
-</li>
-<li>Sinks and Connectors
-<ul>
-<li><a href="03-sinks.html">Sink Configuration</a></li>
-<li>Connectors (sink.d) and route details - see “Design and Configuration”</li>
-</ul>
-</li>
-<li>Wpgen Generator Configuration
-<ul>
-<li><a href="04-wpgen.html">Wpgen Configuration</a></li>
-</ul>
-</li>
-</ul>
-<p>Related References</p>
-<ul>
-<li>Reference parameters and specifications: Source/Sink/Spec documents under docs/80-reference</li>
-<li>CLI: docs/cli/wparse.md (quick lookup for common options)</li>
-</ul>
-<p>Tips</p>
-<ul>
-<li>Use <code>wproj conf init --work-root .</code> to initialize standard directories and templates (conf/, connectors/, and some models directories). If you need a KnowDB template, run <code>wproj knowdb init</code> separately.</li>
-<li>After modifying scenario workflows, it is recommended to run <code>usecase/core/getting_started/case_verify.sh</code> to verify end-to-end output.</li>
-<li>For passwords, tokens, DSNs, and other sensitive values, prefer secure variables instead of writing plaintext directly into routes or connector files.</li>
+<li>Initialize with <code>wproj init --work-root . --mode full</code>; KnowDB skeleton with <code>wproj model knowdb init</code></li>
+<li>After config changes, run <code>wproj check</code>; after pipeline changes, use <code>wparse batch</code> to compare output</li>
+<li>Keep passwords and tokens in <code>sec_key.toml</code> or external variables — do not put secrets in routes or connectors</li>
 </ul>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../10-user/01-cli/overview/product.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../10-user/01-cli/operations/project-sync.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -251,7 +235,7 @@
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../10-user/01-cli/overview/product.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../10-user/01-cli/operations/project-sync.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

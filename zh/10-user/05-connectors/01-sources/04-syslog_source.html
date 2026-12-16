@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -189,167 +189,106 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="syslog-源配置"><a class="header" href="#syslog-源配置">Syslog 源配置</a></h1>
-<p>本文档详细介绍如何配置和使用 Warp Parse 系统的 Syslog 数据源。</p>
-<h2 id="概述"><a class="header" href="#概述">概述</a></h2>
-<p>Syslog 源用于接收和解析标准的 Syslog 协议消息，支持 UDP 和 TCP 两种传输协议，以及多种 Syslog 格式。</p>
+<p>本文档介绍 Syslog 源（kind=<code>syslog</code>）的监听参数、头部处理与标签。社区构建内置连接器 id 是 <code>syslog_src</code>；UDP 与 TCP 用同一个连接器，由 <code>protocol</code> 选择。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
-<h3 id="udp-syslog-连接器"><a class="header" href="#udp-syslog-连接器">UDP Syslog 连接器</a></h3>
-<pre><code class="language-toml"># connectors/source.d/10-syslog-udp.toml
-[[connectors]]
-id = "syslog_udp_src"
+<pre><code class="language-toml">[[connectors]]
+id = "syslog_src"
 type = "syslog"
-allow_override = ["addr", "port", "protocol", "tcp_recv_bytes", "header_mode", "fast_strip"]
+allow_override = [
+  "addr", "port", "protocol",
+  "tcp_recv_bytes", "udp_recv_buffer",
+  "header_mode", "fast_strip", "instances"
+]
 
 [connectors.params]
 addr = "0.0.0.0"
-port = 1514
+port = 514
 protocol = "udp"
-header_mode = "strip"
-tcp_recv_bytes = 256000
-</code></pre>
-<h3 id="tcp-syslog-连接器"><a class="header" href="#tcp-syslog-连接器">TCP Syslog 连接器</a></h3>
-<pre><code class="language-toml"># connectors/source.d/11-syslog-tcp.toml
-[[connectors]]
-id = "syslog_tcp_src"
-type = "syslog"
-allow_override = ["addr", "port", "protocol", "tcp_recv_bytes", "header_mode", "fast_strip"]
-
-[connectors.params]
-addr = "127.0.0.1"
-port = 1514
-protocol = "tcp"
-header_mode = "strip"
-tcp_recv_bytes = 256000
+tcp_recv_bytes = 10485760
+udp_recv_buffer = 8388608
+header_mode = "skip"
+fast_strip = false
+instances = 1
 </code></pre>
 <h2 id="支持的参数"><a class="header" href="#支持的参数">支持的参数</a></h2>
-<h3 id="基础网络参数"><a class="header" href="#基础网络参数">基础网络参数</a></h3>
-<h4 id="addr-必需"><a class="header" href="#addr-必需">addr (必需)</a></h4>
-<p>监听地址</p>
-<pre><code class="language-toml">[[sources.params]]
-addr = "0.0.0.0"    # 监听所有接口
-addr = "127.0.0.1"   # 仅本地接口
-addr = "10.0.0.100"  # 特定接口
-</code></pre>
-<h4 id="port-必需"><a class="header" href="#port-必需">port (必需)</a></h4>
-<p>监听端口</p>
-<pre><code class="language-toml">[[sources.params]]
-port = 514           # 标准 syslog 端口 (需要 root 权限)
-</code></pre>
-<h4 id="protocol-必需"><a class="header" href="#protocol-必需">protocol (必需)</a></h4>
-<p>传输协议</p>
-<pre><code class="language-toml">[[sources.params]]
-protocol = "tcp"     # TCP 协议 (可靠传输)
-</code></pre>
-<h3 id="消息处理参数"><a class="header" href="#消息处理参数">消息处理参数</a></h3>
-<h4 id="header_mode"><a class="header" href="#header_mode">header_mode</a></h4>
-<p>头部处理模式</p>
-<pre><code class="language-toml">[[sources.params]]
-header_mode = "strip"   # 仅剥离头部，不注入标签
-header_mode = "parse"   # 解析+注入标签+剥离头部（默认）
-header_mode = "keep"    # 保留头部，原样透传
-</code></pre>
-<h4 id="fast_strip"><a class="header" href="#fast_strip">fast_strip</a></h4>
-<p>快速剥离模式（性能优化）</p>
-<pre><code class="language-toml">[[sources.params]]
-fast_strip = true   # 启用快速剥离（性能更好）
-</code></pre>
-<h3 id="tcp-专用参数"><a class="header" href="#tcp-专用参数">TCP 专用参数</a></h3>
-<h4 id="tcp_recv_bytes"><a class="header" href="#tcp_recv_bytes">tcp_recv_bytes</a></h4>
-<p>TCP 接收缓冲区大小</p>
-<pre><code class="language-toml">[[sources.params]]
-tcp_recv_bytes = 256000      # 256KB (默认)
-tcp_recv_bytes = 10485760    # 10MB
-tcp_recv_bytes = 104857600   # 100MB (高性能)
-</code></pre>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>addr</code></td><td>string</td><td><code>0.0.0.0</code></td><td>监听地址</td></tr>
+<tr><td><code>port</code></td><td>int</td><td><code>514</code></td><td>监听端口；允许 <code>0</code> 或 <code>1..=65535</code></td></tr>
+<tr><td><code>protocol</code></td><td>string</td><td><code>udp</code></td><td><code>udp</code> 或 <code>tcp</code>（大小写不敏感）</td></tr>
+<tr><td><code>tcp_recv_bytes</code></td><td>int</td><td><code>10485760</code></td><td>TCP 接收缓冲（字节），必须大于 0</td></tr>
+<tr><td><code>udp_recv_buffer</code></td><td>int</td><td><code>8388608</code></td><td>UDP socket 接收缓冲（字节），必须大于 0</td></tr>
+<tr><td><code>header_mode</code></td><td>string</td><td><code>skip</code></td><td>头部处理，见下表</td></tr>
+<tr><td><code>fast_strip</code></td><td>bool</td><td><code>false</code></td><td><code>header_mode = "skip"</code> 时走快速去头</td></tr>
+<tr><td><code>instances</code></td><td>int</td><td><code>1</code></td><td>TCP 读实例数，范围 <code>1..=16</code>；UDP 忽略。大于 1 时实例 key 为 <code>{key}#1</code>、<code>{key}#2</code>（<code>key</code> 即本源配置里的 <code>key</code>，如 <code>syslog_tcp_1#1</code>）</td></tr>
+</tbody>
+</table>
+</div>
+<h3 id="header_mode"><a class="header" href="#header_mode">header_mode</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>值</th><th>兼容别名</th><th>行为</th></tr>
+</thead>
+<tbody>
+<tr><td><code>raw</code></td><td><code>keep</code></td><td>保留原始报文</td></tr>
+<tr><td><code>skip</code></td><td><code>strip</code></td><td>去掉头部，只留消息体（默认）</td></tr>
+<tr><td><code>tag</code></td><td><code>parse</code></td><td>去掉头部，并写入 syslog 标签</td></tr>
+</tbody>
+</table>
+</div>
+<p>无法识别的值会告警并按 <code>tag</code> 处理。</p>
+<p><code>fast_strip = true</code> 且模式为 <code>skip</code> 时，严格符合 RFC3164 / RFC5424 的报文走快速去头；对不上的文本仍走完整解析，避免误切。</p>
 <h2 id="配置示例"><a class="header" href="#配置示例">配置示例</a></h2>
-<h3 id="基础-udp-配置"><a class="header" href="#基础-udp-配置">基础 UDP 配置</a></h3>
-<pre><code class="language-toml"># wpsrc.toml
-[[sources]]
+<pre><code class="language-toml">[[sources]]
 enable = true
 key = "syslog_udp_1"
-connect = "syslog_udp_src"
-tags = ["protocol:udp", "env:production"]
+connect = "syslog_src"
+tags = ["protocol:udp"]
 
-[[sources.params]]
+[sources.params]
 addr = "0.0.0.0"
-port = 1514
+port = 514
 protocol = "udp"
+header_mode = "skip"
 </code></pre>
-<h3 id="基础-tcp-配置"><a class="header" href="#基础-tcp-配置">基础 TCP 配置</a></h3>
-<pre><code class="language-toml"># wpsrc.toml
-[[sources]]
+<pre><code class="language-toml">[[sources]]
 enable = true
 key = "syslog_tcp_1"
-connect = "syslog_tcp_src"
-tags = ["protocol:tcp", "env:production"]
+connect = "syslog_src"
+tags = ["protocol:tcp"]
 
-[[sources.params]]
-addr = "127.0.0.1"
-port = 1514
-protocol = "tcp"
-</code></pre>
-<h3 id="双协议配置"><a class="header" href="#双协议配置">双协议配置</a></h3>
-<pre><code class="language-toml"># wpsrc.toml
-[[sources]]
-enable = true
-key = "syslog_udp_collector"
-connect = "syslog_udp_src"
-
-[[sources.params]]
+[sources.params]
 addr = "0.0.0.0"
 port = 1514
-protocol = "udp"
-header_mode = "strip"
-
-[[sources]]
-enable = true
-key = "syslog_tcp_aggregator"
-connect = "syslog_tcp_src"
-
-[[sources.params]]
-addr = "127.0.0.1"
-port = 1515
 protocol = "tcp"
-header_mode = "parse"
-tcp_recv_bytes = 1048576
+header_mode = "tag"
+tcp_recv_bytes = 10485760
+instances = 2
 </code></pre>
-<h2 id="数据处理特性"><a class="header" href="#数据处理特性">数据处理特性</a></h2>
-<h3 id="1-syslog-格式支持"><a class="header" href="#1-syslog-格式支持">1. Syslog 格式支持</a></h3>
-<h4 id="rfc3164-格式-传统-bsd-syslog"><a class="header" href="#rfc3164-格式-传统-bsd-syslog">RFC3164 格式 (传统 BSD Syslog)</a></h4>
-<pre><code>&lt;34&gt;Oct 11 22:14:15 mymachine su: 'su root' failed for lonvick on /dev/pts/8
+<h2 id="标签"><a class="header" href="#标签">标签</a></h2>
+<p><code>header_mode = "tag"</code>（或别名 <code>parse</code>）时，解析成功会写入：</p>
+<ul>
+<li><code>syslog.pri</code>：PRI 数值的字符串</li>
+<li><code>syslog.facility</code>：设施名（如 <code>kern</code>、<code>user</code>、<code>local0</code>），不是数字</li>
+<li><code>syslog.severity</code>：严重性名（如 <code>emerg</code>、<code>err</code>、<code>info</code>），不是数字</li>
+</ul>
+<p><code>raw</code> / <code>skip</code> 不写入这些标签。</p>
+<h2 id="报文格式"><a class="header" href="#报文格式">报文格式</a></h2>
+<p>RFC3164：</p>
+<pre><code class="language-text">&lt;34&gt;Oct 11 22:14:15 mymachine su: 'su root' failed for lonvick on /dev/pts/8
 </code></pre>
-<h4 id="rfc5424-格式-现代-syslog"><a class="header" href="#rfc5424-格式-现代-syslog">RFC5424 格式 (现代 Syslog)</a></h4>
-<pre><code>&lt;165&gt;1 2003-10-11T22:14:15.003Z mymachine.example.com evntslog - ID47 [exampleSDID@32473 iut="3" eventSource="Application" eventID="1011"] BOMAn application event log entry
-</code></pre>
-<h3 id="2-解析字段"><a class="header" href="#2-解析字段">2. 解析字段</a></h3>
-<p>当 <code>header_mode = "parse"</code> 时，系统会解析并添加以下标签：</p>
-<pre><code class="language-json">{
-  "data": "原始消息内容",
-  "tags": {
-    "source_type": "syslog",
-    "syslog_priority": 34,        // 数值优先级
-    "syslog_facility": 4,         // 设施代码
-    "syslog_severity": 2,         // 严重性级别
-    "syslog_hostname": "mymachine",
-    "syslog_app_name": "su",
-    "syslog_proc_id": "1234",     // 进程ID (RFC5424)
-    "syslog_msg_id": "ID47",      // 消息ID (RFC5424)
-    "syslog_timestamp": "Oct 11 22:14:15"
-  }
-}
-</code></pre>
-<h3 id="3-分帧头部处理优化"><a class="header" href="#3-分帧头部处理优化">3. 分帧/头部处理优化</a></h3>
-<pre><code class="language-toml"># 高性能场景：
-header_mode = "strip"         # 仅去头，减少解析与标签注入
-fast_strip = true             # 启用快速剥离
-
-# 分析场景：
-header_mode = "parse"         # 解析并注入协议相关元信息
+<p>RFC5424：</p>
+<pre><code class="language-text">&lt;165&gt;1 2003-10-11T22:14:15.003Z mymachine.example.com evntslog - ID47 [exampleSDID@32473 iut="3" eventSource="Application" eventID="1011"] BOMAn application event log entry
 </code></pre>
 <h2 id="相关文档"><a class="header" href="#相关文档">相关文档</a></h2>
 <ul>
 <li><a href="./01-sources_basics.html">源配置基础</a></li>
-<li><a href="../README.html">连接器管理</a></li>
+<li><a href="../index.html">连接器管理</a></li>
 </ul>
 
                     </main>

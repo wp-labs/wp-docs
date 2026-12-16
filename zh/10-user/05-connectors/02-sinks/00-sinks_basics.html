@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -206,17 +206,22 @@
 <h3 id="2-核心数据结构"><a class="header" href="#2-核心数据结构">2. 核心数据结构</a></h3>
 <h2 id="配置文件结构"><a class="header" href="#配置文件结构">配置文件结构</a></h2>
 <h3 id="1-连接器定义-connectorstoml"><a class="header" href="#1-连接器定义-connectorstoml">1. 连接器定义 (connectors.toml)</a></h3>
-<pre><code class="language-toml"># connectors/sink.d/file_raw_sink.toml
+<pre><code class="language-toml"># 生成文件名：connectors/sink.d/{nn}-file_raw_sink.toml
 [[connectors]]
 id = "file_raw_sink"
 type = "file"
-allow_override = ["base", "file", "fmt"]
+allow_override = [
+  "base", "file", "sync", "max_size", "max_rolls", "roll_compress",
+  "protocol", "compression", "encryption"
+]
 
 [connectors.params]
+fmt = "raw"
 base = "./data/out_dat"
-file = "default.dat"
-fmt = "json"
+file = "default.raw"
+sync = false
 </code></pre>
+<p><code>fmt</code> 固定为 <code>raw</code>，不在 <code>allow_override</code> 里，路由 <code>params</code> 不能改它。</p>
 <p><strong>关键字段说明</strong>：</p>
 <ul>
 <li><code>id</code>: 连接器唯一标识符</li>
@@ -233,16 +238,17 @@ name = "/sink/example"
 oml = ["example_pattern"]
 parallel = 2
 tags = ["env:production"]
+wp_meta_disable = ["wp_oml_name"]
 
 [[sink_group.sinks]]
 name = "example_sink"
 connect = "file_raw_sink"
-params = {
-    base = "./output",
-    file = "example.dat"
-}
-filter = "./filter.wpl"
+filter = "./filters/example.txt"
 tags = ["type:example"]
+
+[sink_group.sinks.params]
+base = "./output"
+file = "example.dat"
 
 [sink_group.sinks.expect]
 ratio = 1.0
@@ -288,7 +294,7 @@ params = { file = "all_logs.json" }
 [[sink_group.sinks]]
 name = "error_logs"
 connect = "file_json_sink"
-filter = "./error_filter.wpl"
+filter = "./filters/error.txt"
 params = { file = "error_logs.json" }
 [sink_group.sinks.expect]
 ratio = 0.1
@@ -338,6 +344,26 @@ tags = ["output:file", "compression:gzip"]
 <p><strong>最终标签合并结果</strong>：</p>
 <pre><code>["env:production", "service:warpflow", "region:us-west", "tier:processing", "output:file", "compression:gzip"]
 </code></pre>
+<h2 id="元信息输出控制"><a class="header" href="#元信息输出控制">元信息输出控制</a></h2>
+<p>OML 输出记录会携带批次级元信息 <code>BatchMeta.oml_name</code>。sink 决定如何使用这份元信息：结构化文本 sink 可把它输出为 payload 字段 <code>wp_oml_name</code>，Arrow framed sink 可把它写入 frame header tag。</p>
+<p>如果某个 sink_group 不希望文本 payload 输出 <code>wp_oml_name</code>，在组级配置：</p>
+<pre><code class="language-toml">[sink_group]
+name = "/sink/example"
+oml = ["nginx_access"]
+wp_meta_disable = ["wp_oml_name"]
+
+[[sink_group.sinks]]
+name = "json"
+connect = "file_json_sink"
+params = { file = "out.json" }
+</code></pre>
+<p>规则：</p>
+<ul>
+<li><code>wp_meta_disable</code> 只属于 <code>[sink_group]</code>，作用于组内所有 sinks。</li>
+<li>当前支持的字段：<code>wp_oml_name</code>、<code>wp_event_md5</code>。</li>
+<li>该配置只关闭 JSON/CSV 等结构化文本 payload 字段，不关闭 Arrow framed 的 frame header tag。</li>
+<li>不要放到 <code>[[sink_group.sinks]].params</code> 或 <code>wpgen.output.params</code>；配置加载会直接报错。</li>
+</ul>
 <h2 id="期望值配置-expect"><a class="header" href="#期望值配置-expect">期望值配置 (Expect)</a></h2>
 <h3 id="1-比例模式"><a class="header" href="#1-比例模式">1. 比例模式</a></h3>
 <pre><code class="language-toml">[sink_group.sinks.expect]
@@ -357,20 +383,16 @@ mode = "error"         # 违规时处理模式
 </code></pre>
 <h2 id="过滤器配置"><a class="header" href="#过滤器配置">过滤器配置</a></h2>
 <h3 id="1-过滤器文件"><a class="header" href="#1-过滤器文件">1. 过滤器文件</a></h3>
-<p>过滤器文件使用 WPL (Warp Processing Language) 语法：</p>
-<pre><code class="language-wpl"># filter.wpl
-# 只处理错误级别的日志
-level == "ERROR" || level == "FATAL"
+<p><code>filter</code> 填写表达式文件的路径，不写行内表达式。路径按进程当前工作目录打开。运行时读取文件并求值，结果等于 <code>filter_expect</code>（默认 <code>true</code>）才投递到该 sink；不相等则跳过这个 sink。文件内容是条件表达式（<code>WarpConditionParser</code>），字段写成 <code>$字段名</code>，比较值用 <code>chars(...)</code>、<code>digit(...)</code>、<code>ip(...)</code> 等：</p>
+<pre><code>$level == chars(ERROR) || $level == chars(FATAL)
 
-# 或者复杂条件
-(level == "ERROR" &amp;&amp; source == "auth") ||
-(level == "WARN" &amp;&amp; message ~= "timeout")
+($level == chars(ERROR) &amp;&amp; $source == chars(auth)) || $message =* chars(*timeout*)
 </code></pre>
 <h3 id="2-过滤器应用"><a class="header" href="#2-过滤器应用">2. 过滤器应用</a></h3>
 <pre><code class="language-toml">[[sink_group.sinks]]
 name = "filtered_output"
 connect = "file_json_sink"
-filter = "./error_filter.wpl"    # 应用过滤器
+filter = "./filters/error.txt"    # 应用过滤器
 params = { file = "errors.json" }
 </code></pre>
 <h2 id="配置验证"><a class="header" href="#配置验证">配置验证</a></h2>
@@ -378,12 +400,12 @@ params = { file = "errors.json" }
 <p>系统严格验证参数覆盖：</p>
 <ul>
 <li>只能覆盖 <code>allow_override</code> 中指定的参数</li>
-<li>不支持嵌套表结构覆盖</li>
+<li><code>params</code> 可以是嵌套对象或数组（例如 <code>tls</code>、<code>headers</code>、<code>compression</code>）。键已在连接器默认值里时，覆盖值的 JSON 类型必须与默认值一致</li>
 </ul>
 <h3 id="2-唯一性验证"><a class="header" href="#2-唯一性验证">2. 唯一性验证</a></h3>
 <ul>
 <li>同一 sink_group 内 sink 名称必须唯一</li>
-<li>连接器 ID 必须全局唯一</li>
+<li>同一 <code>source.d</code> 或同一 <code>sink.d</code> 内连接器 id 不能重复；两个目录各自一套 id</li>
 </ul>
 <h3 id="3-文件存在性验证"><a class="header" href="#3-文件存在性验证">3. 文件存在性验证</a></h3>
 <ul>

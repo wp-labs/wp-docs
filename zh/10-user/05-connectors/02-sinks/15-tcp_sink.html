@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -189,12 +189,15 @@
                 <div id="mdbook-content" class="content">
                     <main>
                         <h1 id="tcp-sink"><a class="header" href="#tcp-sink">TCP Sink</a></h1>
-<p>TCP sink 用于将数据输出到任意 TCP 服务端，支持按行或长度前缀（RFC6587 风格）分帧。</p>
+<p>TCP sink 将数据发到任意 TCP 服务端。内置连接器 id 是 <code>tcp_sink</code>，kind 为 <code>tcp</code>。</p>
 <h2 id="连接器定义"><a class="header" href="#连接器定义">连接器定义</a></h2>
 <pre><code class="language-toml">[[connectors]]
 id = "tcp_sink"
 type = "tcp"
-allow_override = ["addr", "port", "framing"]
+allow_override = [
+  "addr", "port", "framing", "protocol",
+  "max_connection_age_secs", "tls", "compression", "encryption"
+]
 
 [connectors.params]
 addr = "127.0.0.1"
@@ -203,39 +206,63 @@ framing = "line"   # line|len
 </code></pre>
 <h2 id="可用参数"><a class="header" href="#可用参数">可用参数</a></h2>
 <ul>
-<li><code>addr</code>：目标服务器地址（IP 或主机名）。</li>
-<li><code>port</code>：目标端口（1–65535），默认 9000。</li>
-<li><code>framing</code>：分帧模式，<code>line</code> 或 <code>len</code>，默认 <code>line</code>。</li>
+<li><code>addr</code>：目标地址（IP 或主机名）。默认 <code>127.0.0.1</code>。</li>
+<li><code>port</code>：目标端口（1–65535）。默认 <code>9000</code>。</li>
+<li><code>framing</code>：<code>line</code>（默认，末尾追加 <code>\n</code>）或 <code>len</code>（发送 <code>&lt;len&gt;&lt;space&gt;&lt;payload&gt;</code>，不追加换行）。</li>
+<li><code>protocol</code>：可覆盖。Arrow 输出请使用内置 <code>tcp_arrow_sink</code>，见 <a href="./27-arrow_ipc_sink.html">TCP Arrow Sink</a>。</li>
+<li><code>max_connection_age_secs</code>：连接最长存活秒数。未写时，纯文本不限制；启用 TLS 时默认 24 小时。设为 <code>0</code> 关闭。必须是非负整数。</li>
+<li><code>tls</code> / <code>compression</code> / <code>encryption</code>：见下文。</li>
 </ul>
-<h2 id="使用示例wpgen-输出到-tcp"><a class="header" href="#使用示例wpgen-输出到-tcp">使用示例（wpgen 输出到 TCP）</a></h2>
-<pre><code class="language-toml"># conf/wpgen.toml
-[generator]
-mode = "sample"
-count = 10000
+<h2 id="使用示例"><a class="header" href="#使用示例">使用示例</a></h2>
+<pre><code class="language-toml">version = "2.0"
 
-[output]
+[sink_group]
+name = "/sink/tcp_out"
+
+[[sink_group.sinks]]
+name = "tcp_out"
 connect = "tcp_sink"
 
-[output.params]
+[sink_group.sinks.params]
 addr = "127.0.0.1"
 port = 9000
 framing = "line"
+max_connection_age_secs = 3600
 </code></pre>
 <h2 id="分帧说明"><a class="header" href="#分帧说明">分帧说明</a></h2>
 <ul>
 <li><code>line</code>：追加 <code>\n</code> 作为消息结束符</li>
 <li><code>len</code>：发送 <code>&lt;len&gt;&lt;space&gt;&lt;payload&gt;</code>（不追加 <code>\n</code>）</li>
 </ul>
+<p>对端 <code>tcp_src</code> 的 <code>framing = "auto"</code> 会先尝试长度前缀，再按行。文本链路若行首可能是“数字 + 空格”，应显式使用 <code>line</code>。</p>
+<h2 id="tls压缩与加密"><a class="header" href="#tls压缩与加密">TLS、压缩与加密</a></h2>
+<p><code>tls</code>、<code>compression</code>、<code>encryption</code> 都是对象。客户端未设置 <code>ca</code> 时使用系统信任库；<code>insecure = true</code> 跳过服务端证书校验。<code>cert</code> 与 <code>key</code> 成对出现时作为客户端证书。<code>server_name</code> 可选，缺省用目标主机名。</p>
+<pre><code class="language-toml">[sink_group.sinks.params.tls]
+enabled = true
+ca = "/path/ca.crt"
+server_name = "logs.example.com"
+
+[sink_group.sinks.params.compression]
+enabled = true
+algo = "zstd"    # gzip | zstd，默认 zstd
+level = 3
+
+[sink_group.sinks.params.encryption]
+enabled = true
+algo = "aes-256-gcm"   # aes-256-gcm | sm4-gcm，默认 aes-256-gcm
+key = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff"
+</code></pre>
+<p>接收端需要同一组压缩与加密参数。<code>encryption.key</code> 为 hex。</p>
 
                     </main>
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/14-prometheus_sink.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/05-connectors/02-sinks/13-syslog_sink.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/16-victorialogs.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/29-udp_sink.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -245,11 +272,11 @@ framing = "line"
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/14-prometheus_sink.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/05-connectors/02-sinks/13-syslog_sink.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/16-victorialogs.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/29-udp_sink.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

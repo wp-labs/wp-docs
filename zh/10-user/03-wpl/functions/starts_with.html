@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -192,7 +192,7 @@
 <h2 id="简介"><a class="header" href="#简介">简介</a></h2>
 <p><code>starts_with</code> 是一个 WPL pipe 函数，用于检查字符串字段是否以指定的前缀开始。</p>
 <h2 id="语法"><a class="header" href="#语法">语法</a></h2>
-<pre><code class="language-wpl">field_name | starts_with('prefix')
+<pre><code class="language-wpl">(chars:name | starts_with('prefix'))
 </code></pre>
 <h2 id="参数"><a class="header" href="#参数">参数</a></h2>
 <ul>
@@ -200,59 +200,56 @@
 </ul>
 <h2 id="行为"><a class="header" href="#行为">行为</a></h2>
 <ul>
-<li>如果字段值以指定前缀开始，字段保持不变并继续传递</li>
-<li>如果字段值不以指定前缀开始，字段转换为 <strong>ignore 类型</strong>，后续规则将忽略该字段</li>
-<li>如果字段不是字符串类型，字段转换为 <strong>ignore 类型</strong></li>
-<li>前缀匹配是大小写敏感的</li>
+<li>管道必须写在分组里面的字段上：<code>(chars:name | starts_with('prefix'))</code>。不能写成规则开头的 <code>|starts_with(...)|</code></li>
+<li>字段是字符串且以前缀开头：成功，字段保持原值</li>
+<li>字段不是字符串或前缀不匹配时，该字段会被标记为忽略（<code>ignore</code>）；<code>starts_with</code> 仍返回成功，因此这一步本身不会令规则失败</li>
+<li>前缀匹配区分大小写</li>
 <li>空前缀 <code>''</code> 匹配任何字符串</li>
+<li>若要让不匹配变成规则失败，后面再接一个对非字符串会失败的管道，例如 <code>regex_match</code> / <code>chars_has</code>。<code>starts_with</code> 自己不会让 <code>alt</code> 走到下一支，因为第一支已经成功</li>
+<li>含 <code>//</code> 的字面量（如 <code>https://</code>）可以写在同一行中间：<code>CommentParser</code> 只在跳过空白后的<strong>行首</strong>识别 <code>//</code> / <code>/*</code>。同行引号里的 <code>starts_with('https://')</code> 一般没问题；若把含 <code>//</code> 的字面量断到下一行且该行以 <code>//</code> 开头，剩余部分会被当注释删掉。细节见 <a href="../07-language-reference.html#注释">语言参考 · 注释</a></li>
 </ul>
 <h2 id="使用示例"><a class="header" href="#使用示例">使用示例</a></h2>
-<h3 id="示例-1-过滤-https-url"><a class="header" href="#示例-1-过滤-https-url">示例 1: 过滤 HTTPS URL</a></h3>
+<h3 id="示例-1-过滤-https-方案名"><a class="header" href="#示例-1-过滤-https-方案名">示例 1: 过滤 HTTPS 方案名</a></h3>
 <pre><code class="language-wpl">rule https_filter {
-    (chars:url) | starts_with('https://')
+    (chars:scheme | starts_with('https://'))
 }
 </code></pre>
-<p><strong>输入:</strong> <code>https://example.com</code>
-<strong>输出:</strong> 匹配成功，提取 <code>url = "https://example.com"</code></p>
-<p><strong>输入:</strong> <code>http://example.com</code>
-<strong>输出:</strong> <code>url</code> 字段转换为 ignore，规则匹配失败</p>
+<p><strong>输入:</strong> <code>https://</code>
+<strong>输出:</strong> 成功，<code>scheme</code> 仍是 <code>https://</code></p>
+<p><strong>输入:</strong> <code>http://</code>
+<strong>输出:</strong> <code>scheme</code> 变成 ignore，规则仍然成功</p>
 <h3 id="示例-2-过滤-api-路径"><a class="header" href="#示例-2-过滤-api-路径">示例 2: 过滤 API 路径</a></h3>
 <pre><code class="language-wpl">rule api_filter {
-    (chars:path) | starts_with('/api/')
+    (chars:path | starts_with('/api/'))
 }
 </code></pre>
 <p><strong>输入:</strong> <code>/api/users</code>
-<strong>输出:</strong> 匹配成功，提取 <code>path = "/api/users"</code></p>
+<strong>输出:</strong> 成功，<code>path</code> 仍是 <code>/api/users</code></p>
 <p><strong>输入:</strong> <code>/home/users</code>
-<strong>输出:</strong> <code>path</code> 字段转换为 ignore，规则匹配失败</p>
+<strong>输出:</strong> <code>path</code> 变成 ignore，规则仍然成功</p>
 <h3 id="示例-3-检查日志级别"><a class="header" href="#示例-3-检查日志级别">示例 3: 检查日志级别</a></h3>
 <pre><code class="language-wpl">rule error_log {
-    (chars:log_level) | starts_with('ERROR'),
+    (chars:log_level | starts_with('ERROR')),
     (chars:message)
 }
 </code></pre>
-<p><strong>输入:</strong> <code>ERROR: Database connection failed</code>
-<strong>输出:</strong> 匹配成功</p>
-<ul>
-<li><code>log_level = "ERROR:"</code></li>
-<li><code>message = "Database connection failed"</code></li>
-</ul>
-<h3 id="示例-4-结合其他函数使用"><a class="header" href="#示例-4-结合其他函数使用">示例 4: 结合其他函数使用</a></h3>
-<pre><code class="language-wpl">rule secure_url {
-    (chars:url) | starts_with('https://') | chars_has('secure')
+<p><code>starts_with</code> 只检查已经取出的 <code>log_level</code>。前缀不匹配时，这个字段变成 ignore，后面的 <code>message</code> 仍会解析，整条规则成功。</p>
+<h3 id="示例-4-不匹配时让规则失败"><a class="header" href="#示例-4-不匹配时让规则失败">示例 4: 不匹配时让规则失败</a></h3>
+<p>后面再接一个对非字符串会失败的管道。<code>starts_with</code> 把字段改成 ignore 之后，下一步失败，规则随之失败。<code>chars_has</code> 只接受裸标识符，含 <code>://</code> 的值改用 <code>regex_match</code>：</p>
+<pre><code class="language-wpl">rule require_https {
+    (chars:scheme | starts_with('https://') | regex_match('^https://'))
 }
 </code></pre>
-<p>只匹配以 <code>https://</code> 开头且包含 <code>secure</code> 的 URL。</p>
-<h3 id="示例-5-多分支条件"><a class="header" href="#示例-5-多分支条件">示例 5: 多分支条件</a></h3>
-<pre><code class="language-wpl">rule protocol_filter {
-    (
-        (chars:url) | starts_with('https://')
-    ) | (
-        (chars:url) | starts_with('wss://')
-    )
-}
+<p><strong>输入:</strong> <code>https://</code> → 成功，字段保持 <code>https://</code>
+<strong>输入:</strong> <code>http://</code> → <code>starts_with('https://')</code> 把字段改成 ignore，随后 <code>regex_match</code> 失败，规则失败</p>
+<h3 id="示例-5-不能用它做-alt-分支"><a class="header" href="#示例-5-不能用它做-alt-分支">示例 5: 不能用它做 alt 分支</a></h3>
+<p><code>alt</code> 的第一支只要解析成功就会停。<code>starts_with</code> 在不匹配时也返回成功，所以下面这种写法不会改走第二支：</p>
+<pre><code class="language-wpl">alt(
+    chars:scheme | starts_with('https://'),
+    chars:scheme | starts_with('wss://')
+)
 </code></pre>
-<p>匹配以 <code>https://</code> 或 <code>wss://</code> 开头的 URL。</p>
+<p>第一支总会成功。需要“必须是某个前缀”时，用示例 4 那种后接会失败的管道。</p>
 <h2 id="与-regex_match-的对比"><a class="header" href="#与-regex_match-的对比">与 regex_match 的对比</a></h2>
 <div class="table-wrapper">
 <table>
@@ -261,9 +258,9 @@
 </thead>
 <tbody>
 <tr><td>性能</td><td>更快（字符串前缀检查）</td><td>较慢（正则表达式编译和匹配）</td></tr>
-<tr><td>功能</td><td>只能检查前缀</td><td>支持复杂模式匹配</td></tr>
+<tr><td>功能</td><td>只能检查前缀</td><td>可以匹配中间和结尾</td></tr>
 <tr><td>使用难度</td><td>简单直观</td><td>需要了解正则表达式</td></tr>
-<tr><td>失败行为</td><td>转换为 ignore</td><td>解析失败</td></tr>
+<tr><td>失败行为</td><td>字段改为 ignore，函数返回成功</td><td>解析失败</td></tr>
 </tbody>
 </table>
 </div>
@@ -272,20 +269,21 @@
 <li>只需要检查字符串前缀</li>
 <li>性能要求高</li>
 <li>简单场景</li>
-<li>需要在管道中继续处理（通过 ignore 字段）</li>
+<li>不匹配时只想丢掉该字段、仍让规则成功</li>
 </ul>
 <p><strong>何时使用 regex_match:</strong></p>
 <ul>
 <li>需要复杂的模式匹配</li>
 <li>需要检查中间或结尾内容</li>
-<li>需要使用正则表达式特性（捕获组等）</li>
+<li>需要匹配前缀之外的位置。<code>regex_match</code> 只判断是否命中，不会把捕获组写回字段</li>
 </ul>
 <h2 id="注意事项"><a class="header" href="#注意事项">注意事项</a></h2>
 <ol>
-<li><strong>大小写敏感</strong>: <code>starts_with('HTTP')</code> 不会匹配 <code>http://example.com</code></li>
+<li><strong>大小写敏感</strong>: <code>starts_with('HTTP')</code> 不会匹配 <code>http</code></li>
 <li><strong>完全匹配前缀</strong>: 前缀必须完全匹配，不支持通配符</li>
-<li><strong>仅支持字符串</strong>: 如果字段不是字符串类型，将转换为 ignore</li>
-<li><strong>ignore 类型传播</strong>: 转换为 ignore 的字段在后续管道函数中会被跳过</li>
+<li><strong>非字符串</strong>: 字段不是字符串时会被标记为忽略（<code>ignore</code>），函数仍返回成功</li>
+<li><strong>后续管道</strong>: ignore 不是字符串。后面的 <code>regex_match</code> / <code>chars_has</code> 会失败，规则才会失败（<code>chars_has</code> 参数须为裸标识符，不能写 <code>https://</code>）</li>
+<li><strong>含 <code>//</code> 的字面量</strong>: 写在同一行中间通常安全；避免把 <code>https://...</code> 断行到以 <code>//</code> 开头的新行。见 <a href="../07-language-reference.html#注释">语言参考 · 注释</a></li>
 </ol>
 <h2 id="实现细节"><a class="header" href="#实现细节">实现细节</a></h2>
 <ul>
@@ -310,7 +308,7 @@
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/04-oml/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/03-wpl/12-checker-guide.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -324,7 +322,7 @@
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/04-oml/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/03-wpl/12-checker-guide.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

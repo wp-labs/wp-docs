@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -198,21 +198,26 @@
 <ul>
 <li><strong>File Connector</strong>: 从文件读取数据</li>
 <li><strong>Kafka Connector</strong>: 从 Kafka 消息队列消费数据</li>
-<li><strong>Syslog Connector</strong>: 接收 Syslog 协议数据</li>
+<li><strong>Syslog Connector</strong>: 接收 Syslog 协议数据（同一 <code>syslog_src</code>，用 <code>protocol</code> 选 UDP 或 TCP）</li>
 <li><strong>TCP Connector</strong>: 通过 TCP 套接字接收数据</li>
+<li>社区构建还注册 <code>http</code>、<code>mysql</code>、<code>postgres</code>、<code>count</code></li>
 </ul>
 <h3 id="2-连接器定义"><a class="header" href="#2-连接器定义">2. 连接器定义</a></h3>
 <p>连接器定义存储在 <code>connectors/source.d/</code> 目录下：</p>
-<pre><code class="language-toml"># connectors/source.d/kafka_src.toml
+<pre><code class="language-toml"># 生成文件名：connectors/source.d/{nn}-kafka_src.toml
 [[connectors]]
 id = "kafka_src"
 type = "kafka"
-allow_override = ["topic", "group_id", "config"]
+allow_override = [
+  "brokers", "topic", "group_id", "config",
+  "data_format", "batch_size", "batch_timeout_ms", "batch_max_bytes"
+]
 
 [connectors.params]
 brokers = "localhost:9092"
-topic = ["access_log"]
-group_id = "wparse_default_group"
+topic = "wp_events"
+group_id = "wp_events_group"
+data_format = "ndjson"
 </code></pre>
 <h3 id="3-源配置结构"><a class="header" href="#3-源配置结构">3. 源配置结构</a></h3>
 <pre><code class="language-toml"># wpsrc.toml
@@ -222,9 +227,8 @@ enable = true
 connect = "kafka_src"
 tags = ["env:production"]
 
-[[sources.params]]
-topic = "events"
-# 或使用 params_override (别名)
+[sources.params]
+topic = "wp_events"
 </code></pre>
 <h2 id="配置步骤"><a class="header" href="#配置步骤">配置步骤</a></h2>
 <ol>
@@ -282,7 +286,7 @@ topic = "nginx_access_log"
 [[sources]]
 key = "syslog_tcp_1"
 enable = true
-connect = "syslog_tcp_src"
+connect = "syslog_src"
 tags = ["protocol:tcp", "env:production"]
 
 [sources.params]
@@ -292,7 +296,7 @@ protocol = "tcp"
 </code></pre>
 <h2 id="相关文档"><a class="header" href="#相关文档">相关文档</a></h2>
 <ul>
-<li><a href="../README.html">连接器管理</a></li>
+<li><a href="../index.html">连接器管理</a></li>
 <li><a href="./02-file_source.html">文件源配置</a></li>
 <li><a href="./03-kafka_source.html">Kafka 源配置</a></li>
 <li><a href="./04-syslog_source.html">Syslog 源配置</a></li>

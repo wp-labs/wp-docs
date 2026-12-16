@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -192,11 +192,13 @@
 <h2 id="概述"><a class="header" href="#概述">概述</a></h2>
 <p><code>not()</code> 是一个包装函数，用于反转（取反）内部管道函数的成功/失败结果。当内部函数匹配成功时，<code>not()</code> 返回失败；当内部函数匹配失败时，<code>not()</code> 返回成功。</p>
 <p><strong>语法</strong>：</p>
-<pre><code class="language-wpl">| not(inner_function)
+<pre><code class="language-wpl">(chars:field | not(chars_has(value)))
+(json | not(f_chars_has(status, ERROR)))
 </code></pre>
+<p><code>not(...)</code> 是字段管道函数，应接在字段解析表达式之后，例如 <code>chars:field | not(...)</code>。</p>
 <p><strong>参数</strong>：</p>
 <ul>
-<li><code>inner_function</code>: 任何字段管道函数（如 <code>f_chars_has</code>, <code>has</code>, <code>chars_has</code> 等）</li>
+<li><code>inner_function</code>: 字段管道函数（如 <code>f_chars_has</code>、<code>chars_has</code>、<code>digit_range</code>）。不能包选择器 <code>take</code> / <code>last</code>。</li>
 </ul>
 <p><strong>返回</strong>：</p>
 <ul>
@@ -207,52 +209,46 @@
 <ul>
 <li>✅ <strong>保留字段值</strong>：<code>not()</code> 只反转结果，不修改字段内容</li>
 <li>✅ <strong>支持嵌套</strong>：可以使用 <code>not(not(...))</code> 实现双重否定</li>
-<li>✅ <strong>自动字段选择</strong>：继承内部函数的字段选择行为</li>
-<li>✅ <strong>零性能开销</strong>：仅在执行时克隆单个字段进行测试</li>
+<li>✅ <strong>字段选择</strong>：<code>f_</code> 函数自己按名字选字段；无前缀函数作用在当前活跃字段上</li>
 </ul>
 <h2 id="基本用法"><a class="header" href="#基本用法">基本用法</a></h2>
 <h3 id="1-字符串不等于检查"><a class="header" href="#1-字符串不等于检查">1. 字符串不等于检查</a></h3>
-<pre><code class="language-wpl"># 检查 dev_type 不等于 "NDS"
-(chars:dev_type) | not(chars_has(NDS))
+<pre><code class="language-wpl">// 当前字段不含 "NDS"（失败则整条管道失败）
+(chars:dev_type | not(chars_has(NDS)))
 
-# 等价于
-(chars:dev_type) | chars_not_has(NDS)
+// 语义相近、更直观的写法
+(chars:dev_type | chars_not_has(NDS))
 </code></pre>
 <h3 id="2-字段不存在检查"><a class="header" href="#2-字段不存在检查">2. 字段不存在检查</a></h3>
-<pre><code class="language-wpl"># 检查字段不存在
-| not(f_has(optional_field))
+<pre><code class="language-wpl">// optional_field 不存在时 not(f_has) 成功
+(json | not(f_has(optional_field)))
 </code></pre>
 <h3 id="3-使用目标字段函数"><a class="header" href="#3-使用目标字段函数">3. 使用目标字段函数</a></h3>
-<pre><code class="language-wpl"># 检查指定字段不等于某值
-| not(f_chars_has(status, ERROR))
-
-# 检查指定字段不在列表中
-| not(f_chars_in(level, [DEBUG, TRACE]))
+<pre><code class="language-wpl">// 按名字检查 JSON 子字段，再取反
+(json | not(f_chars_has(status, ERROR)))
+(json | not(f_chars_in(level, [DEBUG, TRACE])))
 </code></pre>
 <h2 id="高级用法"><a class="header" href="#高级用法">高级用法</a></h2>
 <h3 id="双重否定"><a class="header" href="#双重否定">双重否定</a></h3>
 <p>双重否定等同于肯定断言：</p>
-<pre><code class="language-wpl"># not(not(...)) 等同于直接使用内部函数
-| not(not(f_chars_has(status, OK)))
-
-# 等价于
-| f_chars_has(status, OK)
+<pre><code class="language-wpl">// not(not(...)) 等同于直接写内层断言
+(json | not(not(f_chars_has(status, OK))))
+(json | f_chars_has(status, OK))
 </code></pre>
 <h3 id="组合复杂条件"><a class="header" href="#组合复杂条件">组合复杂条件</a></h3>
-<pre><code class="language-wpl"># 字段存在但值不等于目标值
-| f_has(dev_type)           # 确保字段存在
-| not(chars_has(NDS))       # 确保值不等于 NDS
+<pre><code class="language-wpl">// 先确保有活跃字段，再要求值不是 NDS
+(chars:dev_type | has() | not(chars_has(NDS)))
 </code></pre>
 <h3 id="与数值函数结合"><a class="header" href="#与数值函数结合">与数值函数结合</a></h3>
-<pre><code class="language-wpl"># 检查状态码不在成功范围内
-| not(f_digit_range(status, 200, 299))
+<pre><code class="language-wpl">// 状态码不在 2xx
+(digit:status | not(digit_range(200, 299)))
 
-# 检查端口号不在常用端口列表中
-| not(f_digit_in(port, [80, 443, 8080]))
+// 端口不在常用集合里
+(json(digit@port) | not(f_digit_in(port, [80,443,8080])))
 </code></pre>
 <h3 id="与正则表达式结合"><a class="header" href="#与正则表达式结合">与正则表达式结合</a></h3>
-<pre><code class="language-wpl"># 检查消息不匹配错误模式
-| not(regex_match('(?i)error|fail|exception'))
+<pre><code class="language-wpl">// 消息不匹配错误类模式（大小写不敏感）
+(chars:message | not(regex_match('(?i)error|fail|exception')))
 </code></pre>
 <h2 id="与现有函数对比"><a class="header" href="#与现有函数对比">与现有函数对比</a></h2>
 <h3 id="notchars_has-vs-chars_not_has"><a class="header" href="#notchars_has-vs-chars_not_has">not(chars_has) vs chars_not_has</a></h3>
@@ -273,40 +269,33 @@
 <li>简单场景：使用 <code>chars_not_has</code> （更直观）</li>
 <li>复杂场景：使用 <code>not()</code> 包装其他函数（更灵活）</li>
 </ul>
-<pre><code class="language-wpl"># ✅ 推荐：简单否定
-| chars_not_has(ERROR)
+<pre><code class="language-wpl">// 复杂否定：包装 digit_range
+(digit:status | not(digit_range(400, 499)))
 
-# ✅ 推荐：复杂条件否定
-| not(f_digit_range(code, 400, 499))
+// 简单否定：优先 chars_not_has
+(chars:level | chars_not_has(ERROR))
 </code></pre>
 <h2 id="实际应用场景"><a class="header" href="#实际应用场景">实际应用场景</a></h2>
 <h3 id="场景-1过滤非错误日志"><a class="header" href="#场景-1过滤非错误日志">场景 1：过滤非错误日志</a></h3>
 <pre><code class="language-wpl">rule filter_non_errors {
-    # 解析日志级别
-    (symbol(ERROR), symbol(WARN), symbol(INFO), symbol(DEBUG):level)
-
-    # 只保留非 ERROR 和 WARN 级别的日志
-    | take(level)
-    | not(chars_in([ERROR, WARN]))
+    // 级别不是 ERROR / WARN 才通过
+    (chars:level | not(chars_in([ERROR, WARN])))
 }
 </code></pre>
-<p><strong>输入</strong>：</p>
-<pre><code>INFO: Application started
-ERROR: Connection failed
-DEBUG: Processing request
+<p><strong>输入</strong>（每行只有级别）：</p>
+<pre><code>INFO
+ERROR
+DEBUG
 </code></pre>
 <p><strong>输出</strong>：</p>
-<pre><code>INFO: Application started     # ✅ 通过（非错误）
-                              # ❌ 过滤掉 ERROR
-DEBUG: Processing request     # ✅ 通过（非错误）
+<pre><code>INFO     ✅ 通过
+ERROR    ❌ 被过滤
+DEBUG    ✅ 通过
 </code></pre>
 <h3 id="场景-2排除特定设备类型"><a class="header" href="#场景-2排除特定设备类型">场景 2：排除特定设备类型</a></h3>
 <pre><code class="language-wpl">rule exclude_device_types {
-    # 解析设备类型字段
-    (chars:dev_type)
-
-    # 排除 NDS 和 IDS 设备
-    | not(f_chars_in(dev_type, [NDS, IDS]))
+    // 排除 NDS / IDS
+    (kv | not(f_chars_in(dev_type, [NDS, IDS])))
 }
 </code></pre>
 <p><strong>输入</strong>：</p>
@@ -315,92 +304,57 @@ dev_type=NDS
 dev_type=ROUTER
 dev_type=IDS
 </code></pre>
-<p><strong>输出</strong>：</p>
-<pre><code>dev_type=FIREWALL    # ✅ 通过
-                     # ❌ 过滤掉 NDS
-dev_type=ROUTER      # ✅ 通过
-                     # ❌ 过滤掉 IDS
-</code></pre>
+<p><strong>输出</strong>：<code>FIREWALL</code> 与 <code>ROUTER</code> 通过，<code>NDS</code> 与 <code>IDS</code> 被过滤。</p>
 <h3 id="场景-3非标准端口检查"><a class="header" href="#场景-3非标准端口检查">场景 3：非标准端口检查</a></h3>
 <pre><code class="language-wpl">rule non_standard_ports {
-    # 解析端口号
-    (digit:port)
-
-    # 排除标准端口 80 和 443
-    | not(f_digit_in(port, [80, 443]))
-
-    # 同时必须在有效范围内
-    | digit_range(1, 65535)
+    // 不是 80/443，但仍在常见端口上界内
+    (digit:port | not(digit_in([80,443])) | digit_range(1, 65535))
 }
 </code></pre>
-<p><strong>输入</strong>：</p>
-<pre><code>80
-8080
-443
-9000
-</code></pre>
-<p><strong>输出</strong>：</p>
-<pre><code>                # ❌ 过滤掉 80（标准端口）
-8080            # ✅ 通过
-                # ❌ 过滤掉 443（标准端口）
-9000            # ✅ 通过
-</code></pre>
+<p><strong>输入</strong>是单个端口数字：<code>80</code> 被过滤，<code>8080</code> 通过，<code>443</code> 被过滤，<code>9000</code> 通过。</p>
 <h3 id="场景-4排除测试环境日志"><a class="header" href="#场景-4排除测试环境日志">场景 4：排除测试环境日志</a></h3>
 <pre><code class="language-wpl">rule exclude_test_env {
-    # 解析环境标识
-    (chars:env)
-
-    # 排除测试和开发环境
-    | not(f_chars_in(env, [test, dev, staging]))
+    // 排除 test / dev / staging
+    (chars:env | not(chars_in([test, dev, staging])))
 }
 </code></pre>
 <h2 id="性能考虑"><a class="header" href="#性能考虑">性能考虑</a></h2>
 <h3 id="性能特征"><a class="header" href="#性能特征">性能特征</a></h3>
-<div class="table-wrapper">
-<table>
-<thead>
-<tr><th>操作</th><th>性能影响</th></tr>
-</thead>
-<tbody>
-<tr><td>单层 <code>not()</code></td><td>&lt; 200ns（克隆单个字段）</td></tr>
-<tr><td>双层 <code>not(not())</code></td><td>&lt; 400ns（两次克隆）</td></tr>
-<tr><td>字段选择继承</td><td>0ns（无额外开销）</td></tr>
-</tbody>
-</table>
-</div>
+<p><code>not()</code> 会克隆字段再运行内层函数，开销主要来自内层函数本身。</p>
 <h3 id="性能优化建议"><a class="header" href="#性能优化建议">性能优化建议</a></h3>
-<pre><code class="language-wpl"># ✅ 推荐：使用专用函数（更快）
-| chars_not_has(ERROR)
+<pre><code class="language-wpl">// ✅ 推荐：有专用否定函数时直接用
+(chars:level | chars_not_has(ERROR))
 
-# ⚠️ 可接受：使用 not() 包装（稍慢）
-| not(chars_has(ERROR))
+// ⚠️ 可接受：没有专用函数时再用 not()
+(digit:status | not(digit_range(200, 299)))
 
-# ❌ 不推荐：过度嵌套
-| not(not(not(chars_has(ERROR))))  # 无意义的多重否定
+// ❌ 不推荐：无意义的双重否定
+(chars:level | not(not(chars_has(ERROR))))
 </code></pre>
+<p>多层 <code>not(not(...))</code> 没有额外语义，可读性更差。</p>
 <h2 id="常见陷阱"><a class="header" href="#常见陷阱">常见陷阱</a></h2>
 <h3 id="陷阱-1混淆管道级-not-和组级-not"><a class="header" href="#陷阱-1混淆管道级-not-和组级-not">陷阱 1：混淆管道级 not() 和组级 not()</a></h3>
-<pre><code class="language-wpl"># ❌ 错误：这是组级 not()，不是管道级
-not(symbol(ERROR):test)
+<pre><code class="language-wpl">// 组级 not()：下一个符号不是 ERROR 时通过，不消费输入
+not(peek_symbol(ERROR):test)
 
-# ✅ 正确：管道级 not() 用于管道函数
-(chars:status) | not(chars_has(ERROR))
+// 管道级 not()：当前字段不含 ERROR 时通过
+(chars:status | not(chars_has(ERROR)))
 </code></pre>
+<p>组级 <code>not()</code> 包含字段定义，用于负向断言；管道级 <code>not()</code> 包含字段管道函数，用于反转该函数的成功或失败结果。两种写法都有效，适用位置和参数不同。</p>
 <h3 id="陷阱-2期望-not-修改字段值"><a class="header" href="#陷阱-2期望-not-修改字段值">陷阱 2：期望 not() 修改字段值</a></h3>
-<pre><code class="language-wpl"># ❌ 误解：以为 not() 会修改字段
-(chars:status) | not(chars_has(ERROR))
-# 字段值仍然是原始值，not() 只反转匹配结果
+<pre><code class="language-wpl">// ❌ 误解：以为 not() 会修改字段
+(chars:status | not(chars_has(ERROR)))
+// 字段值仍然是原始值，not() 只反转匹配结果
 
-# ✅ 正确：如需修改值，使用转换函数
-(chars:status) | chars_replace(ERROR, OK)
+// ✅ 正确：如需修改值，使用转换函数
+(chars:status | chars_replace(ERROR, OK))
 </code></pre>
 <h3 id="陷阱-3not-包装非字段函数"><a class="header" href="#陷阱-3not-包装非字段函数">陷阱 3：not() 包装非字段函数</a></h3>
-<pre><code class="language-wpl"># ❌ 错误：take 不是字段管道函数
-| not(take(field_name))
-# 会报错：not() can only wrap field pipe functions
+<pre><code class="language-wpl">// ❌ 错误：not 不能包裹选择器
+(json | not(take(field_name)))
 
-# ✅ 正确：包装字段管道函数
-| not(f_has(field_name))
+// ✅ 正确：包裹字段管道函数
+(json | not(f_has(field_name)))
 </code></pre>
 <h2 id="与组级-not-的区别"><a class="header" href="#与组级-not-的区别">与组级 not() 的区别</a></h2>
 <p>WPL 中有两种 <code>not()</code>：</p>
@@ -418,50 +372,47 @@ not(symbol(ERROR):test)
 </table>
 </div>
 <p><strong>示例对比</strong>：</p>
-<pre><code class="language-wpl"># 管道级 not()：反转函数结果
-(chars:status) | not(chars_has(ERROR))
+<pre><code class="language-wpl">// 管道级 not()：反转函数结果
+(chars:status | not(chars_has(ERROR)))
 
-# 组级 not()：字段存在时失败
+// 组级 not()：字段存在时失败
 not(symbol(ERROR):error_marker)
 </code></pre>
 <h2 id="最佳实践"><a class="header" href="#最佳实践">最佳实践</a></h2>
 <h3 id="1-优先使用专用函数"><a class="header" href="#1-优先使用专用函数">1. 优先使用专用函数</a></h3>
 <pre><code class="language-wpl"># ✅ 推荐：使用 chars_not_has
-| chars_not_has(ERROR)
+(chars:level | chars_not_has(ERROR))
 
 # ⚠️ 次选：使用 not() 包装
-| not(chars_has(ERROR))
+(chars:level | not(chars_has(ERROR)))
 </code></pre>
 <h3 id="2-not-用于无专用函数的场景"><a class="header" href="#2-not-用于无专用函数的场景">2. not() 用于无专用函数的场景</a></h3>
 <pre><code class="language-wpl"># ✅ 推荐：没有 digit_not_in，使用 not()
-| not(f_digit_in(port, [80, 443]))
-
+(json(digit@port) | not(f_digit_in(port, [80,443])))
 # ✅ 推荐：没有 digit_not_range，使用 not()
-| not(digit_range(200, 299))
+(digit:status | not(digit_range(200, 299)))
 </code></pre>
 <h3 id="3-组合多个条件"><a class="header" href="#3-组合多个条件">3. 组合多个条件</a></h3>
 <pre><code class="language-wpl"># ✅ 推荐：清晰的逻辑组合
-| f_has(status)              # 字段必须存在
-| not(chars_in([ERROR, FATAL]))  # 且不是错误状态
+(json | f_has(status) | not(chars_in([ERROR, FATAL])))
 </code></pre>
 <h3 id="4-避免过度嵌套"><a class="header" href="#4-避免过度嵌套">4. 避免过度嵌套</a></h3>
 <pre><code class="language-wpl"># ❌ 不推荐：双重否定令人困惑
-| not(not(chars_has(OK)))
-
+(chars:status | not(not(chars_has(OK))))
 # ✅ 推荐：直接使用肯定形式
-| chars_has(OK)
+(chars:status | chars_has(OK))
 </code></pre>
 <h2 id="故障排查"><a class="header" href="#故障排查">故障排查</a></h2>
 <h3 id="问题not-没有反转结果"><a class="header" href="#问题not-没有反转结果">问题：not() 没有反转结果</a></h3>
 <p><strong>可能原因</strong>：混淆了管道级和组级 <code>not()</code></p>
-<pre><code class="language-wpl"># 检查是否在正确位置使用
-(chars:status) | not(chars_has(ERROR))  # ✅ 正确
-not(chars:status)                        # ❌ 错误（这是组级）
+<pre><code class="language-wpl">// 检查是否在正确位置使用
+(chars:status | not(chars_has(ERROR)))  // ✅ 正确
+not(chars:status)                        // ❌ 错误（这是组级）
 </code></pre>
 <h3 id="问题报错-can-only-wrap-field-pipe-functions"><a class="header" href="#问题报错-can-only-wrap-field-pipe-functions">问题：报错 “can only wrap field pipe functions”</a></h3>
 <p><strong>解决方案</strong>：确保包装的是字段管道函数</p>
-<pre><code class="language-wpl">| not(take(field))        # ❌ take 是选择器
-| not(f_has(field))       # ✅ f_has 是管道函数
+<pre><code class="language-wpl">(json | not(take(field)))
+(json | not(f_has(field)))
 </code></pre>
 <h2 id="版本历史"><a class="header" href="#版本历史">版本历史</a></h2>
 <ul>

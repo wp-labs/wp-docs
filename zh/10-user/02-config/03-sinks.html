@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-72b7c040.js"></script>
+        <script src="../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -195,7 +195,7 @@
 <p>sink_root：用例内通常为 <code>&lt;case&gt;/sink</code></p>
 <ul>
 <li>business.d/**/*.toml：业务组路由（场景输出，支持子目录）</li>
-<li>infra.d/**/*.toml：基础组路由（default/miss/residue/intercept/error/monitor，支持子目录）</li>
+<li>infra.d/**/*.toml：基础组路由（default/miss/residue/error/monitor，支持子目录）。组名必须是这五个之一；<code>intercept</code> 已从运行时移除，写成该名字会被忽略</li>
 <li>defaults.toml：默认组级期望 [defaults.expect]</li>
 </ul>
 </li>
@@ -224,7 +224,7 @@
 <li>connect：引用连接器 id（兼容读取 <code>use</code>/<code>connector</code>）</li>
 <li>params：对连接器默认参数的白名单覆盖（keys 必须在连接器 allow_override 列表中）</li>
 <li>expect：可选，单 sink 期望（仅 ratio/tol/min/max，互斥关系：ratio/tol 与 min/max 不可混用）</li>
-<li>filter：可选，拦截条件文件路径；命中 true 时丢弃该 sink 并发送至 intercept</li>
+<li>filter：可选，条件表达式文件的路径（不写行内表达式）。求值结果等于 <code>filter_expect</code>（默认 <code>true</code>）才写入该 sink；不相等则跳过该 sink</li>
 </ul>
 </li>
 </ul>
@@ -241,7 +241,7 @@ connect = "mysql_sink"
 tags = ["env:${ENV}"]
 
 [sink_group.sinks.params]
-url = "${SEC_MYSQL_URL}"
+endpoint = "${SEC_MYSQL_ENDPOINT}"
 table = "nginx_${ENV}"
 </code></pre>
 <p>说明：</p>
@@ -254,12 +254,12 @@ table = "nginx_${ENV}"
 <h3 id="基础组"><a class="header" href="#基础组">基础组</a></h3>
 <pre><code class="language-toml">version = "2.0"
 [sink_group]
-name = "intercept"
+name = "default"
 
 [[sink_group.sinks]]
-name = "intercept"
+name = "default_sink"
 connect = "file_kv_sink"
-params = { base = "./out", file = "intercept.dat" }
+params = { base = "./out", file = "default.dat" }
 </code></pre>
 <h3 id="业务组filter"><a class="header" href="#业务组filter">业务组（filter）</a></h3>
 <pre><code class="language-toml">version = "2.0"
@@ -276,7 +276,7 @@ params = { base = "./out/sink", file = "all.dat" }
 [[sink_group.sinks]]
 name = "safe"
 connect = "file_kv_sink"
-filter = "./sink/business.d/filter.conf"   # 命中 -&gt; 拦截，不写 safe
+filter = "./sink/business.d/filter.conf"   # 表达式为 true 时写入 safe
 params = { base = "./out/sink", file = "safe.dat" }
 </code></pre>
 <h2 id="说明"><a class="header" href="#说明">说明</a></h2>
@@ -289,8 +289,10 @@ params = { base = "./out/sink", file = "safe.dat" }
 </li>
 <li>过滤语义（filter）
 <ul>
-<li>filter 是“拦截条件”：表达式求值为 true 时，该条数据不写入该 sink，而是转发到基础组 intercept（framework/intercept）</li>
+<li><code>filter</code> 是该 sink 的投递条件：读取表达式文件，求值结果等于 <code>filter_expect</code>（默认 <code>true</code>）才写入这个 sink</li>
+<li>结果不相等时只跳过该 sink，不转发到 intercept（该基础组已移除）</li>
 <li>每个 sink 可独立设置 filter；与 expect 相互独立</li>
+<li><code>[sink_group]</code> 上不能写 <code>filter</code>，未知字段会在加载路由时失败</li>
 </ul>
 </li>
 </ul>
@@ -300,22 +302,22 @@ params = { base = "./out/sink", file = "safe.dat" }
 <ul>
 <li>basis = total_input：总输入</li>
 <li>basis = group_input：该组各 sink 行数之和（或 stats 中该组输入）</li>
-<li>basis = model：按模型粒度统计（目前以组内 sinks 行数之和替代）</li>
+<li><code>basis = "mdl:&lt;name&gt;"</code>：按指定模型名。<code>basis = "model"</code> 无法通过配置解析。当前离线校验仍用该组各 sink 行数之和做分母，不按模型名拆分</li>
 </ul>
 </li>
 <li>min_samples：当分母为 0 或小于该值时，组校验被忽略（打印提示，不 fail）</li>
-<li>当 route 为非文件类写入 fmt 时，validate 会提示“fmt 由后端决定，已忽略”。</li>
+<li>路由文件没有独立的 <code>fmt</code> 字段。输出格式来自连接器参数；内置 file sink 的 <code>fmt</code> 不在 <code>allow_override</code> 里，路由 <code>params</code> 不能改它。要换格式：换对应内置 id（如 <code>file_json_sink</code> / <code>file_kv_sink</code>），或在 <code>connectors/sink.d/*.toml</code> 再写一份连接器配置（新 <code>id</code>，<code>type = "file"</code>，把目标 <code>fmt</code> 写进 <code>[connectors.params]</code>）。详见 <a href="../05-connectors/02-sinks/12-file_sink.html">File Sink</a>。</li>
 </ul>
 <h2 id="常见排错"><a class="header" href="#常见排错">常见排错</a></h2>
 <ul>
-<li>连接器未找到：检查 connectors/sink.d 是否存在对应 id；<code>wproj sinks list</code> 可查看引用关系</li>
+<li>连接器未找到：检查 connectors/sink.d 是否存在对应 id；运行 <code>wproj model sinks</code> 查看汇组和路由配置</li>
 <li>覆盖参数不生效：检查 allow_override 白名单</li>
 <li>遇到 <code>${VAR}</code> 未替换：先检查上层程序是否已注入变量字典，再检查变量名拼写和 <code>sec_key.toml</code> / 环境变量内容</li>
 <li>filter 未生效：
 <ul>
-<li>路径解析相对当前工作目录（建议写相对 sink_root 的相对路径）</li>
-<li>日志中会打印“found path/not found filter …”</li>
-<li>表达式语法需通过 TCondParser；可先用简单表达式试验</li>
+<li>路径按进程当前工作目录打开，不相对路由文件所在目录</li>
+<li>日志中会打印“found path / not found filter …”</li>
+<li>表达式由 <code>WarpConditionParser</code> 解析；可先用简单表达式试验</li>
 </ul>
 </li>
 </ul>

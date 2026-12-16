@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -199,6 +199,78 @@
 <li><strong>来源</strong>: 从 SourceEvent.event_id 获取
 -<strong>用途</strong>: 追踪单个事件在系统中的完整处理流程</li>
 </ul>
+<p>取值是 64 位整数，布局固定为：</p>
+<pre><code class="language-text"> 63            32 31        22 21                    0
++----------------+-----------+-----------------------+
+|  秒 (32 bit)   | 实例(10)  |  每秒计数器 (22 bit)  |
++----------------+-----------+-----------------------+
+</code></pre>
+<ul>
+<li><strong>秒</strong>：Unix 时间戳（1970 起算），到 2106-02-07。高位在前，所以按<strong>数值</strong>比较时 <code>wp_event_id</code> 的大小就是时间序。
+<blockquote>
+<p>若列建成 <code>VARCHAR</code>，字典序只在<strong>位数相同</strong>时成立。ID 今天 19 位，约 2044 年进到 20 位；跨过这个位数边界时字典序会错乱，排序请用 <code>CAST(... AS UNSIGNED)</code>，或给列加定长补零（如 <code>CHAR(20)</code>）。</p>
+</blockquote>
+</li>
+<li><strong>实例号</strong>：见下文 <a href="#实例号wp_ins_id">实例号（WP_INS_ID）</a>；<code>instance_id - 100</code>。</li>
+<li><strong>每秒计数器</strong>：每秒归零，上限 4,194,304（单实例 200 万 EPS 仍有 2 倍余量）。</li>
+</ul>
+<p><strong>唯一性边界</strong>：只要每个实例的 <code>WP_INS_ID</code> 不同，跨实例永不重复。但以下情况仍会重复，需在部署侧避免：</p>
+<ul>
+<li>多个实例配置了相同的 <code>WP_INS_ID</code>（包括都没配置、都回退到默认 <code>100</code>）</li>
+<li>下游列宽不够：<code>wp_event_id</code> 是字符串，若写成 32 位整数、<code>double</code>（超过 2^53 丢精度）或过短的 <code>VARCHAR</code>，看起来会像重复</li>
+</ul>
+<blockquote>
+<p><strong>关于 2038</strong>：<code>wp_event_id</code> 在 wparse 内部始终是 <code>u64</code>，输出也是字符串字段，全程不涉及有符号数。只有当接收端的列建成有符号 <code>BIGINT</code> / <code>Int64</code> 时，2038-01-19 之后的值才会超出该列范围（值约等于 <code>secs × 2^32</code>，<code>secs</code> 到 <code>2^31</code> 时刚好越过 <code>i64::MAX</code>）。用字符串列或 <code>BIGINT UNSIGNED</code> 则没有这个问题，可一直用到 2106-02-07（<code>secs</code> 字段 32 位耗尽）。</p>
+</blockquote>
+<p><em><em>接力链路：上游已带 wp_</em> 字段时不覆盖</em>*</p>
+<p>两个实例接力（A 解析完 → B 再解析 A 的输出）时，如果 B 的规则把上游的 <code>wp_*</code> meta 当普通字段提取出来，由四个开关决定怎么落。<strong>默认值就是引入开关前的行为</strong>：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>开关</th><th>默认</th><th>作用范围</th><th><code>true</code></th><th><code>false</code></th></tr>
+</thead>
+<tbody>
+<tr><td><code>UPSTREAM_EVENT_ID_KEEP</code></td><td><code>true</code></td><td><code>wp_event_id</code></td><td>沿用上游 ID，跨阶段可关联</td><td>本实例重新发号，覆盖上游值</td></tr>
+<tr><td><code>UPSTREAM_SRC_KEEP</code></td><td><code>true</code></td><td><code>wp_src_key</code> / <code>wp_src_ip</code></td><td>沿用上游（保留最初入口）</td><td>用本实例的 source key / 对端 IP 覆盖</td></tr>
+<tr><td><code>UPSTREAM_EVENT_MD5_KEEP</code></td><td><code>true</code></td><td><code>wp_event_md5</code>（仅 <code>gen_event_md5 = true</code>）</td><td>沿用上游指纹（原始 payload 的 md5）</td><td>用本实例收到的 payload 重算并覆盖</td></tr>
+<tr><td><code>UPSTREAM_OML_NAME_KEEP</code></td><td><code>false</code></td><td><code>wp_oml_name</code>（由 sink 层注入）</td><td>沿用上游（最初阶段）的 OML 名</td><td>用本实例的 OML 名覆盖</td></tr>
+</tbody>
+</table>
+</div>
+<p>四个开关都从进程环境读取（启动时加载的 <code>.env</code> 同样生效），接受 <code>1/true/yes/on</code> 与 <code>0/false/no/off</code>；无法识别的值按默认值处理。</p>
+<pre><code class="language-bash"># 典型用法：每阶段独立标识（不想跨阶段关联时）
+UPSTREAM_EVENT_ID_KEEP=false
+# 想让看板按本实例的 source 分组，而不是归到最初入口
+UPSTREAM_SRC_KEEP=false
+# 想保留最初阶段的 OML 名
+UPSTREAM_OML_NAME_KEEP=true
+</code></pre>
+<h3 id="共同的落盘规则"><a class="header" href="#共同的落盘规则">共同的落盘规则</a></h3>
+<p>不管开关取值如何，<strong>一条记录里不会出现两个同名 meta 字段</strong>：</p>
+<ul>
+<li>上游没有该字段 → 追加本实例的值</li>
+<li>上游有 + 保留 → 不动</li>
+<li>上游有 + 不保留 → <strong>先移除所有同名旧字段，再追加本实例的值</strong></li>
+</ul>
+<p><code>wp_event_id</code> 被覆盖时，内部句柄（日志/路由里的 <code>id=</code>）与字段同时改为新号，两者始终一致。</p>
+<h3 id="wp_event_id-的取值要求"><a class="header" href="#wp_event_id-的取值要求"><code>wp_event_id</code> 的取值要求</a></h3>
+<p>上游 <code>wp_event_id</code> 只接受<strong>规范十进制</strong>（全为数字、无前导零、非 <code>0</code>）；<code>0042</code>、<code>+42</code>、<code>-5</code>、<code>0</code>、空串等一律视为不可用：<strong>字段原样保留</strong>，内部句柄另发新号，并打一次 WARN 提示检查提取该字段的规则。这样内部句柄与字段文本严格一致，而不是仅数值相等。按 <code>digit</code> / <code>u64</code> 建模的整数字段同样能采纳。</p>
+<h3 id="哪些不用开关"><a class="header" href="#哪些不用开关">哪些不用开关</a></h3>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>字段</th><th>为什么不需要</th></tr>
+</thead>
+<tbody>
+<tr><td><code>wp_source_type</code> / <code>access_source</code> / 自定义 source tags</td><td><code>enrich_record_with_tags</code> 已经是「记录里已有同名字段就跳过」</td></tr>
+<tr><td><code>wp_package_name</code> / <code>wp_rule_name</code> / <code>wp_sink_group</code> / <code>wp_sink_name</code></td><td>只进统计维度记录，不进输出</td></tr>
+<tr><td><code>WP_GLOBAL_TAGS</code></td><td>语义就是实例级强制覆盖，且禁止 <code>wp_</code> 前缀</td></tr>
+</tbody>
+</table>
+</div>
+<blockquote>
+<p>想记录“本实例入口”的信息，请用 <code>WP_GLOBAL_TAGS</code>（如 <code>stage=b</code>）或规则里的显式字段，不要指望 <code>wp_src_key</code>。</p>
+</blockquote>
 <h3 id="2-wp_src_key"><a class="header" href="#2-wp_src_key">2. wp_src_key</a></h3>
 <ul>
 <li><strong>字段类型</strong>: 字符串 (String)</li>
@@ -213,6 +285,118 @@
 <li><strong>来源</strong>: 从 SourceEvent.ups_ip 获取</li>
 <li><strong>用途</strong>: 记录发送数据的客户端 IP 地址，用于审计和定位</li>
 </ul>
+<h3 id="4-wp_event_md5"><a class="header" href="#4-wp_event_md5">4. wp_event_md5</a></h3>
+<ul>
+<li><strong>字段类型</strong>: 字符串 (String, 32 位十六进制)</li>
+<li><strong>描述</strong>: 事件原始 payload 的 MD5 指纹</li>
+<li><strong>来源</strong>: <code>md5(payload)</code> 计算所得</li>
+<li><strong>用途</strong>: 事件内容指纹，用于去重、比对、幂等校验</li>
+<li><strong>开关</strong>: 由配置项 <code>gen_event_md5 = true</code> 控制（默认关闭）；且仅在 <code>gen_msg_id</code>（事件 meta 总开关，默认开启）开启时生效</li>
+</ul>
+<h3 id="5-全局-tagwp_global_tags"><a class="header" href="#5-全局-tagwp_global_tags">5. 全局 tag（WP_GLOBAL_TAGS）</a></h3>
+<ul>
+<li><strong>字段名</strong>: 由实例自行定义，例如 <code>owner_id</code>；不能以 <code>wp_</code> 开头（保留给系统 meta，如 <code>wp_event_id</code>）</li>
+<li><strong>描述</strong>: 每个 wparse 实例独立的全局字段，会盖到所有解析成功（含 <code>Partial</code>）的 record 上，包括 <code>copy_event_parse</code> 旁路 record</li>
+<li><strong>来源</strong>: 实例自己的环境变量 <code>WP_GLOBAL_TAGS</code>，或实例 work root 下的 <code>.env</code></li>
+<li><strong>格式</strong>:
+<ul>
+<li><code>WP_GLOBAL_TAGS="owner_id=team-a,env=prod"</code></li>
+<li>值中包含 <code>,</code> 或 <code>=</code> 时使用 JSON：<code>WP_GLOBAL_TAGS='{"owner_id":"team-a","note":"a,b=c"}'</code></li>
+</ul>
+</li>
+<li><strong>覆盖语义</strong>: 规则已产生同名字段时，全局 tag 会覆盖它（最终只保留一个字段）</li>
+</ul>
+<p><code>.env</code> 查找顺序：<code>&lt;work_root&gt;/.env</code> → <code>&lt;work_root&gt;/.warp_parse/.env</code>。已存在的进程环境变量优先，<code>.env</code> 不会覆盖它们。</p>
+<h2 id="全部机制字段一览"><a class="header" href="#全部机制字段一览">全部机制字段一览</a></h2>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>字段</th><th>谁写入</th><th>进输出记录</th><th>接力会重复</th><th>对应开关</th></tr>
+</thead>
+<tbody>
+<tr><td><code>wp_event_id</code></td><td>解析期 <code>set_id</code></td><td>✅</td><td>会（已处理）</td><td><code>UPSTREAM_EVENT_ID_KEEP</code></td></tr>
+<tr><td><code>wp_src_key</code></td><td>解析期</td><td>✅</td><td>会（已处理）</td><td><code>UPSTREAM_SRC_KEEP</code></td></tr>
+<tr><td><code>wp_src_ip</code></td><td>解析期（仅连接类 source）</td><td>✅</td><td>会（已处理）</td><td><code>UPSTREAM_SRC_KEEP</code></td></tr>
+<tr><td><code>wp_event_md5</code></td><td>解析期（<code>gen_event_md5</code>）</td><td>✅</td><td>会（已处理）</td><td><code>UPSTREAM_EVENT_MD5_KEEP</code></td></tr>
+<tr><td><code>wp_oml_name</code></td><td>sink 输出前（tcp / syslog / kafka / file）</td><td>✅</td><td>会（已处理）</td><td><code>UPSTREAM_OML_NAME_KEEP</code></td></tr>
+<tr><td><code>wp_source_type</code> / <code>wp_access_ip</code> / <code>access_source</code> / 自定义 tags</td><td>source tags 富化</td><td>✅</td><td>不会（记录已有同名字段就跳过）</td><td>—</td></tr>
+<tr><td><code>wp_rule_name</code> / <code>wp_package_name</code></td><td><strong>仅统计维度记录</strong></td><td>❌</td><td>不涉及</td><td>—</td></tr>
+<tr><td><code>wp_sink_group</code> / <code>wp_sink_name</code></td><td><strong>仅统计维度记录</strong></td><td>❌</td><td>不涉及</td><td>—</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>四个 <code>UPSTREAM_*_KEEP</code> 就已经是完整集合</strong>：只有“引擎无条件往记录里补”的字段才需要开关，其余字段或者本来就“有则跳过”，或者根本不进输出。</p>
+<h2 id="wpl-规则名为什么不进输出"><a class="header" href="#wpl-规则名为什么不进输出">WPL 规则名为什么不进输出</a></h2>
+<p><code>wp_rule_name</code> / <code>wp_package_name</code> 只用于 <code>stat</code> 的分组维度，<strong>不会写进经过 sink 的记录</strong>。所以：</p>
+<ul>
+<li>想按“命中了哪条 WPL 规则”拆分 / 统计 / 告警 → 用 <code>stat</code> 的 <code>pick</code> / <code>parse</code> 分组，不要指望记录里有这个字段</li>
+<li>想把规则名落到下游 → 用 <code>WP_GLOBAL_TAGS</code>（如 <code>stage=b</code>）或在规则里显式加一个字段；<strong>名字不要用 <code>wp_</code> 前缀</strong>，那是系统 meta 的命名空间</li>
+<li>当前唯一会进输出的“阶段身份”字段是 <code>wp_oml_name</code>（OML 模型名），它由 sink 层注入</li>
+</ul>
+<p>一个细节：如果规则把上游的 <code>wp_rule_name</code> 提取成字段，且 <code>stat</code> 请求里包含 <code>wp_rule_name</code>，统计会归到<strong>上游</strong>的规则名下 —— 这是 opt-in 行为（规则主动提取才会发生），不影响输出数据。</p>
+<h2 id="实例号wp_ins_id"><a class="header" href="#实例号wp_ins_id">实例号（WP_INS_ID）</a></h2>
+<p>每个 wparse 实例必须持有自己的实例号，它决定 <code>wp_event_id</code> 的实例段。多个实例共用同一个实例号会直接产出重复 ID。</p>
+<ul>
+<li><strong>环境变量</strong>: <code>WP_INS_ID</code></li>
+<li><strong>取值范围</strong>: <code>100..=1123</code>（共 1024 个实例）</li>
+<li><strong>默认值</strong>: <code>100</code></li>
+<li><strong>读取顺序</strong>: 进程环境（<code>docker -e</code> / systemd）优先；未设置时读取 work root 下的 <code>.env</code>，再退到 <code>&lt;work_root&gt;/.warp_parse/.env</code>，与 <code>WP_GLOBAL_TAGS</code> 完全一致</li>
+<li><strong>校验</strong>: 非数字、越界、或首次发号后被改为其它值 → <strong>启动失败</strong>（不会静默回退）</li>
+</ul>
+<pre><code class="language-bash"># 方式一：环境变量
+docker run -e WP_INS_ID=101 ...
+# 方式二：work root/.env
+WP_INS_ID=101
+</code></pre>
+<p><strong>未设置时会打 WARN</strong>：单实例部署无所谓，多实例部署下所有未配置的实例都会拿到 <code>100</code>，ID 必然重复。</p>
+<pre><code class="language-text">WARN WP_INS_ID not set; using default instance id 100 (multiple instance will collide)
+</code></pre>
+<p>实例号写进历史数据后不可更改（否则同一实例前后两批数据的 ID 段会冲突），分配前请留足余量。</p>
+<h2 id="配置控制"><a class="header" href="#配置控制">配置控制</a></h2>
+<p>上述机制字段由引擎配置（<code>wparse.toml</code>）控制：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>配置项</th><th>默认</th><th>控制字段</th></tr>
+</thead>
+<tbody>
+<tr><td><code>gen_msg_id</code></td><td>开（解析期硬编码开启）</td><td><code>wp_event_id</code> / <code>wp_src_key</code> / <code>wp_src_ip</code>（事件 meta 总开关）</td></tr>
+<tr><td><code>gen_event_md5</code></td><td>关</td><td><code>wp_event_md5</code>（嵌在 <code>gen_msg_id</code> 下，需 <code>gen_msg_id</code> 开启）</td></tr>
+</tbody>
+</table>
+</div>
+<p>字段一经盖戳，会出现在该事件产出的<strong>所有</strong> record 上——包括 <code>copy_event_parse</code> 产出的旁路 record。</p>
+<h2 id="关闭输出wp_meta_disable"><a class="header" href="#关闭输出wp_meta_disable">关闭输出（wp_meta_disable）</a></h2>
+<p>若某个 sink 组不希望输出某个机制字段（如 <code>wp_event_md5</code>），可在 <code>[sink_group]</code> 配置 <code>wp_meta_disable</code>：</p>
+<pre><code class="language-toml">[sink_group]
+name = "/sink/example"
+wp_meta_disable = ["wp_event_md5"]
+</code></pre>
+<p>当前支持禁用的字段：<code>wp_oml_name</code>、<code>wp_event_md5</code>。该配置只在 sink 输出层过滤，不影响引擎盖戳。</p>
+<h2 id="性能开销"><a class="header" href="#性能开销">性能开销</a></h2>
+<p>接力判定对每条记录只多做<strong>一次字段名扫描</strong>（<code>wp_</code> 前缀短路，业务字段一次 3 字节比较就退出）。实测（release 构建、28 字段记录、100 万次迭代）：</p>
+<div class="table-wrapper">
+<table>
+<thead>
+<tr><th>操作</th><th>成本</th></tr>
+</thead>
+<tbody>
+<tr><td><code>scan_upstream_meta</code>（接力判定新增）</td><td><strong>+37.7 ns/record</strong>（约 1.35 ns/字段）</td></tr>
+<tr><td>保留上游 <code>wp_event_md5</code>（跳过重算）</td><td><strong>−622 ns/record</strong></td></tr>
+<tr><td>覆盖上游值（先移除同名字段）</td><td>+约 220 ns/record</td></tr>
+</tbody>
+</table>
+</div>
+<p>参考量级：</p>
+<ul>
+<li>盖戳步骤整体（含 <code>set_id</code> 的插入与 3 个字段追加）约 850 ns/record，新增扫描占 <strong>4.5%</strong></li>
+<li>按 200 万 EPS 换算，新增扫描约 <strong>0.075 核</strong> CPU；8 个 parse worker 分摊后每核约 1%</li>
+<li><strong>接力 + <code>gen_event_md5 = true</code> 时整条路径比改动前更快</strong>：保留上游 md5 省掉的一次 md5 计算（622 ns）远大于新增扫描（38 ns）</li>
+</ul>
+<p>复现命令（基准测试默认 <code>#[ignore]</code>，不进 CI）：</p>
+<pre><code class="language-bash">cd wp-motor
+cargo test --release --lib perf_probe_meta_stamp -- --ignored --nocapture
+</code></pre>
 
                     </main>
 
@@ -222,7 +406,7 @@
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
-                            <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/index.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="../../../10-user/05-connectors/01-sources/10-count_source.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                             </a>
 
@@ -236,7 +420,7 @@
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 
-                    <a rel="next prefetch" href="../../../10-user/05-connectors/02-sinks/index.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="../../../10-user/05-connectors/01-sources/10-count_source.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M278.6 233.4c12.5 12.5 12.5 32.8 0 45.3l-160 160c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L210.7 256 73.4 118.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l160 160z"/></svg></span>
                     </a>
             </nav>

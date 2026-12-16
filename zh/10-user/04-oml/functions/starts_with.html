@@ -46,10 +46,10 @@
             const path_to_root = "../../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../../toc-72b7c040.js"></script>
+        <script src="../../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -239,10 +239,10 @@ warning_message = pipe take(log_message) | starts_with('WARN');
 <h3 id="场景-4-与-map_to-组合使用"><a class="header" href="#场景-4-与-map_to-组合使用">场景 4: 与 map_to 组合使用</a></h3>
 <pre><code class="language-oml">name : classify_secure_requests
 ---
-# 如果是 HTTPS，标记为安全
+// 如果是 HTTPS，标记为安全
 is_secure = pipe take(url) | starts_with('https://') | map_to(true);
 
-# 如果是 HTTPS，设置安全级别
+// 如果是 HTTPS，设置安全级别
 security_level = pipe take(url) | starts_with('https://') | map_to(3);
 </code></pre>
 <p><strong>输入:</strong> <code>url = "https://api.example.com"</code>
@@ -260,7 +260,7 @@ security_level = pipe take(url) | starts_with('https://') | map_to(3);
 <h3 id="场景-5-多条件过滤"><a class="header" href="#场景-5-多条件过滤">场景 5: 多条件过滤</a></h3>
 <pre><code class="language-oml">name : extract_specific_prefix
 ---
-# 提取特定前缀的字段
+// 提取特定前缀的字段
 https_url = pipe take(url) | starts_with('https://');
 ftp_url = pipe take(url) | starts_with('ftp://');
 websocket_url = pipe take(url) | starts_with('wss://');
@@ -269,10 +269,10 @@ websocket_url = pipe take(url) | starts_with('wss://');
 <h3 id="场景-6-路径规范化"><a class="header" href="#场景-6-路径规范化">场景 6: 路径规范化</a></h3>
 <pre><code class="language-oml">name : normalize_paths
 ---
-# 只接受绝对路径
+// 只接受绝对路径
 absolute_path = pipe take(file_path) | starts_with('/');
 
-# 只接受相对路径
+// 只接受相对路径
 relative_path = pipe take(file_path) | starts_with('./');
 </code></pre>
 <h2 id="与其他函数的对比"><a class="header" href="#与其他函数的对比">与其他函数的对比</a></h2>
@@ -310,7 +310,7 @@ info = pipe take(message) | starts_with('[INFO]');
 <h3 id="4-文件扩展名检查配合其他字段"><a class="header" href="#4-文件扩展名检查配合其他字段">4. 文件扩展名检查（配合其他字段）</a></h3>
 <pre><code class="language-oml">name : file_type_check
 ---
-# 注意：这个示例假设 filename 已经被规范化
+// 注意：这个示例假设 filename 已经被规范化
 json_file = pipe take(filename) | starts_with('data_') | map_to('json');
 </code></pre>
 <h2 id="实现细节"><a class="header" href="#实现细节">实现细节</a></h2>
@@ -345,7 +345,7 @@ json_file = pipe take(filename) | starts_with('data_') | map_to('json');
 
                     <nav class="nav-wrapper" aria-label="Page navigation">
                         <!-- Mobile navigation buttons -->
-                            <a rel="prev" href="../../../10-user/04-oml/functions/match_functions.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                            <a rel="prev" href="../../../10-user/04-oml/functions/privacy_pipes.html" class="mobile-nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                                 <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                             </a>
 
@@ -359,7 +359,7 @@ json_file = pipe take(filename) | starts_with('data_') | map_to('json');
             </div>
 
             <nav class="nav-wide-wrapper" aria-label="Page navigation">
-                    <a rel="prev" href="../../../10-user/04-oml/functions/match_functions.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
+                    <a rel="prev" href="../../../10-user/04-oml/functions/privacy_pipes.html" class="nav-chapters previous" title="Previous chapter" aria-label="Previous chapter" aria-keyshortcuts="Left">
                         <span class=fa-svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Free 6.2.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2022 Fonticons, Inc. --><path d="M41.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l160 160c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L109.3 256 246.6 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-160 160z"/></svg></span>
                     </a>
 

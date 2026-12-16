@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-72b7c040.js"></script>
+        <script src="../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -193,7 +193,7 @@
 <blockquote>
 <p>重点边界：</p>
 <ul>
-<li>当前没有正式的隐私段语法</li>
+<li>隐私处理使用管道算子 <code>mask</code> / <code>mask_text</code> / <code>hash</code> / <code>tokenize</code> / <code>remove</code></li>
 <li>当前 SQL 入口关键字是 <code>select</code></li>
 <li>当前没有 <code>query ...</code> 主语法</li>
 <li><code>static</code> 只支持纯常量表达式</li>
@@ -209,12 +209,33 @@
 <li>字面量关键字直接写成字符串</li>
 </ul>
 <hr>
+<h2 id="注释"><a class="header" href="#注释">注释</a></h2>
+<p><code>CommentParser::ignore_comment</code>（<code>wp-primitives</code>，由 <code>wp-oml</code> 的 <code>code.rs</code> 调用）只在扫描点识别注释：先吃掉空白，再只剥离此时以 <code>//</code> 或 <code>/*</code> 开头的注释。扫描点出现在文件开头，以及上一行代码被取走之后。<code>//</code> 吃到行尾，<code>/* */</code> 可以跨行。因此通常只有独占一行（前面可以有空白）的注释会被去掉：</p>
+<pre><code class="language-oml">// 顶层注释
+name : demo_alert
+rule : /demo/log
+---
+field1 = read(f1) ;
+</code></pre>
+<p>注意：</p>
+<ul>
+<li>赋值行中间或行尾的 <code>//</code> 不会被剥掉，会留在代码里导致解析失败。注释要单独写成一行 <code>// ...</code>。</li>
+<li><code>#</code> 不是 OML 注释。</li>
+<li><code>[[item]]</code> 这一行是例外：item 头解析会把行尾的 <code>//</code> 或 <code>#</code> 一直消费到行尾。</li>
+</ul>
+<hr>
 <h2 id="顶层结构"><a class="header" href="#顶层结构">顶层结构</a></h2>
 <pre><code class="language-ebnf">oml               = name_decl, { head_decl }, sep_line,
-                    { static_block }, aggregate_item, { aggregate_item },
-                    [ sep_line ] ;
+                    { static_block }, body ;
 
-name_decl         = "name", ":", obj_path ;
+body              = item_section, { item_section }
+                  | aggregate_item, { aggregate_item }, [ sep_line ] ;
+
+item_section      = "[[", item_key, "]]", aggregate_item, { aggregate_item } ;
+item_key          = ? [A-Za-z0-9_-/]+ ? ;       (* 可含 '-' '/'，不得含 '.' *)
+
+name_decl         = "name", ":", set_name ;
+set_name          = ? [A-Za-z0-9_/-]+ ? ;       (* 不得含 '.' *)
 head_decl         = enable_decl | rule_decl ;
 enable_decl       = "enable", ":", ("true" | "false") ;
 rule_decl         = "rule", ":", rule_path, { rule_path } ;
@@ -235,9 +256,14 @@ target_name       = wild_key | "_" ;
 <li><code>rule</code> 与 <code>enable</code> 都是可选的，顺序不限</li>
 <li><code>rule</code> 后面可以跟多个规则路径</li>
 <li><code>---</code> 是头部和主体之间的强制分隔线</li>
-<li><code>static</code> 必须位于 <code>---</code> 之后、普通聚合语句之前</li>
-<li>主体至少要有一条聚合语句</li>
-<li>结尾允许额外出现一个 <code>---</code>，但当前实现不会把它当作“隐私段开始”</li>
+<li><code>static</code> 必须位于 <code>---</code> 之后、普通聚合语句或 <code>[[item]]</code> 之前</li>
+<li>老格式：主体至少要有一条聚合语句，结尾允许额外出现一个 <code>---</code></li>
+<li>新格式：每个 <code>[[item_key]]</code> 至少包含一条聚合语句；item 之间不能用 <code>---</code> 分隔</li>
+<li>set 名与 <code>[[key]]</code> 都不能含 <code>.</code>。<code>.</code> 只留给 <code>set.item</code> 限定名。item key 可以含 <code>-</code> 和 <code>/</code></li>
+<li><code>---</code> 之后、<code>[[item]]</code> 之前的 <code>static { ... }</code> 写入该 set 的每个输出，各 item 共享同一份头部静态字段</li>
+<li>有 <code>[[item]]</code> 时，每个 item 产出一份输出，输出名为 <code>set_name.item_key</code>；没有 <code>[[item]]</code> 时退化为单个隐式 item（输出名 = set 名）</li>
+<li>顶层逗号目标里，<code>read</code> / <code>take</code> 只物化第一个目标。<code>a, b = read(x)</code> 不会写入 <code>b</code>。一次写出多列，用 <code>select</code>。对象字面量里的 <code>a, b = read()</code> 会拆成两条成员，各自按自己的名字读取</li>
+<li><code>_</code> 的安全名是 <code>_</code>。把它放在逗号列表第一位时，后面的 <code>read</code> / <code>take</code> 目标不会被求值</li>
 </ul>
 <hr>
 <h2 id="求值表达式"><a class="header" href="#求值表达式">求值表达式</a></h2>
@@ -245,10 +271,12 @@ target_name       = wild_key | "_" ;
                   | match_expr
                   | lookup_expr
                   | object_expr
+                  | array_expr
                   | pipe_expr
                   | collect_expr
                   | sql_expr
                   | fmt_expr
+                  | access_direct_expr
                   | direct_expr
                   | value_expr
                   | builtin_fun
@@ -280,6 +308,21 @@ metrics = collect read(keys:[cpu_*, mem_*]) ;
 name = read(/user/info/name) ;
 country = read(country) { _ : chars(CN) } ;
 </code></pre>
+<h3 id="access_direct"><a class="header" href="#access_direct"><code>access_direct(...)</code></a></h3>
+<p>组合 src/dst 两个 IP 的内外归属得到访问方向，返回 <code>L2L</code>/<code>L2W</code>/<code>W2L</code>/<code>W2W</code>。</p>
+<pre><code class="language-ebnf">access_direct_expr = "access_direct", "(", var_get, ",", var_get, ")", [ "|", pipe_item, { "|", pipe_item } ] ;
+</code></pre>
+<p><strong>说明</strong></p>
+<ul>
+<li>内/外判定使用内网网段知识（<code>knowdb.toml</code> 的 <code>[intranet_nets]</code> 节）；<code>intranet_ip</code> 的结果是 <code>LAN</code> / <code>WAN</code></li>
+<li>src/dst 缺失或非法输出 <code>Ignore</code>，可用管道 <code>| on_fail('unknown')</code> 提供兜底</li>
+<li>支持 IPv4 + IPv6；IPv4-mapped IPv6 按 IPv4 判定</li>
+</ul>
+<p><strong>示例</strong></p>
+<pre><code class="language-oml">direction = access_direct(read(sip), read(dip)) | on_fail('unknown') ;
+// 内网→内网: "L2L"；内网→外网: "L2W"；外网→内网: "W2L"；外网→外网: "W2W"
+// src/dst 缺失: "unknown"（on_fail 兜底）
+</code></pre>
 <hr>
 <h2 id="值字面量与内置函数"><a class="header" href="#值字面量与内置函数">值字面量与内置函数</a></h2>
 <pre><code class="language-ebnf">value_expr        = data_type, "(", literal_body, ")" ;
@@ -288,9 +331,17 @@ builtin_fun       = "Now::time", "(", ")"
                   | "Now::hour", "(", ")" ;
 static_ref        = ident ;
 </code></pre>
+<p><code>data_type</code> 集合（对齐 <code>tree-sitter-oml</code>）：</p>
+<pre><code class="language-text">auto, ip, chars, digit, float, time, bool, obj, array,
+time_iso, time_3339, time_2822, time_timestamp, time/clf,
+url, domain, ip_net, kv, json, base64,
+array/&lt;子类型&gt;, time/&lt;子类型&gt;
+</code></pre>
 <p><strong>说明</strong></p>
 <ul>
 <li>值字面量的实际类型集合复用 WPL 的 datatype 解析能力</li>
+<li><code>obj</code> 是 OML 特有类型，不在 WPL 类型表中</li>
+<li><code>array/&lt;子类型&gt;</code> 与 <code>time/&lt;子类型&gt;</code> 支持斜杠子类型（如 <code>array/digit</code>、<code>time/iso</code>）</li>
 <li>当前能直接解析的内置函数只有 <code>Now::time()</code>、<code>Now::date()</code>、<code>Now::hour()</code></li>
 <li>裸标识符只在“静态符号引用”场景下作为表达式使用</li>
 </ul>
@@ -309,20 +360,49 @@ var_get           = read_expr | take_expr | "@", ident ;
 </code></pre>
 <hr>
 <h2 id="管道表达式"><a class="header" href="#管道表达式">管道表达式</a></h2>
-<pre><code class="language-ebnf">pipe_expr         = [ "pipe" ], var_get, pipe_item, { pipe_item } ;
+<pre><code class="language-ebnf">pipe_expr         = [ "pipe" ], pipe_source, pipe_item, { pipe_item } ;
+pipe_source       = var_get
+                  | read_or_take_with_default
+                  | object_expr
+                  | array_expr
+                  | match_expr
+                  | fmt_expr
+                  | collect_expr
+                  | calc_expr
+                  | lookup_expr
+                  | access_direct_expr
+                  | builtin_fun
+                  | value_expr
+                  | static_ref
+                  | sql_expr ;
 pipe_item         = "|", pipe_fun ;
-pipe_fun          = pipe_fun_with_args | pipe_fun_simple ;
+pipe_fun          = pipe_fun_privacy | pipe_fun_with_args | pipe_fun_simple ;
+
+pipe_fun_privacy  = "mask", "(", mask_kind, { ",", named_arg }, ")"
+                  | "mask_text", "(", mask_text_kind, { ",", named_arg }, ")"
+                  | "hash", "(", [ hash_algo | named_arg ], { ",", named_arg }, ")"
+                  | "tokenize", "(", [ named_arg, { ",", named_arg } ], ")"
+                  | "remove" ;
 
 pipe_fun_with_args = "nth", "(", unsigned, ")"
                    | "get", "(", key_path, ")"
+                   | "on_fail", "(", string, ")"
                    | "starts_with", "(", string, ")"
                    | "map_to", "(", map_value, ")"
                    | "base64_decode", "(", [ encode_type ], ")"
                    | "path", "(", [ "name" | "path" ], ")"
                    | "url", "(", [ "domain" | "host" | "uri" | "path" | "params" ], ")"
+                   | "intranet_replace", "(", ip_literal, ")"
+                   | "Time::to_ts", "(", signed_int, ")"
+                   | "Time::to_ts_ms", "(", signed_int, ")"
+                   | "Time::to_ts_us", "(", signed_int, ")"
+                   | "Time::from_ts", "(", signed_int, ")"
+                   | "Time::from_ts_ms", "(", signed_int, ")"
+                   | "Time::from_ts_us", "(", signed_int, ")"
                    | "Time::to_ts_zone", "(", signed_int, ",", ("s" | "ss" | "ms" | "us"), ")" ;
 
 pipe_fun_simple   = "base64_encode"
+                  | "hex_decode"
                   | "html_escape"
                   | "html_unescape"
                   | "str_escape"
@@ -331,38 +411,66 @@ pipe_fun_simple   = "base64_encode"
                   | "Time::to_ts"
                   | "Time::to_ts_ms"
                   | "Time::to_ts_us"
+                  | "Time::from_ts"
+                  | "Time::from_ts_ms"
+                  | "Time::from_ts_us"
                   | "to_json"
                   | "to_str"
                   | "skip_empty"
                   | "ip4_to_int"
+                  | "ip_to_biguint"
+                  | "intranet_ip"
+                  | "intranet_replace"
                   | "extract_main_word"
                   | "extract_subject_object" ;
+
+mask_kind         = "ip" | "mobile" | "id_card" | "mail" | "domain"
+                  | "name" | "address" | "company" | "keymsg" | "text" ;
+mask_text_kind    = "pii" | "mobile" | "id_card" | "mail" | "ip" | "domain" | "http_auth" ;
+hash_algo         = "sha256" | "sha1" | "md5" ;
+named_arg         = ident, ":", arg_value ;
 </code></pre>
 <p><strong>说明</strong></p>
 <ul>
-<li><code>pipe</code> 关键字可以省略</li>
-<li>无前缀管道的起点仍然必须是 <code>read(...)</code>、<code>take(...)</code> 或 <code>@field</code></li>
+<li>顶层赋值会先窥视一个标识符。<code>read</code> / <code>take</code> / <code>calc</code> / <code>Now::</code> / 值字面量这类以标识符开头的管道可以省略 <code>pipe</code></li>
+<li>右值以 <code>@</code> 开头时，这个窥视失败，必须写成 <code>pipe @字段 | ...</code>。<code>@字段</code> 仍然是 <code>read(字段)</code> 的语法糖，用在 <code>pipe</code>、<code>fmt</code>、<code>calc</code>、<code>match</code> 内部</li>
+<li>管道起点除 <code>read</code> / <code>take</code> / <code>@字段</code> 外，还可以是 <code>object</code>、<code>array</code>、<code>match</code>、<code>fmt</code>、<code>collect</code>、<code>calc</code>、<code>lookup_nocase</code>、<code>access_direct</code>、<code>Now::*</code>、值字面量、已声明的 static 符号，以及 <code>read()</code> / <code>take()</code> 的 <code>{ 默认值 }</code></li>
+<li><code>select</code> 也在管道源候选里。<code>oml_sql</code> 会读到分号为止，分号前的 <code>|</code> 会进入 WHERE 文本，因此 <code>select ... | 管道 ;</code> 不会被当成管道</li>
 <li>当前实现中没有 <code>sxf_get(...)</code>、<code>str_unescape</code></li>
+<li><code>remove</code> 必须是管道最后一个算子</li>
+<li>六个时间戳函数（<code>to_ts</code>/<code>to_ts_ms</code>/<code>to_ts_us</code>/<code>from_ts</code>/<code>from_ts_ms</code>/<code>from_ts_us</code>）的 <code>zone</code> 参数可选，默认东8区（正东负西，0 = UTC）；<code>|zone| &gt; 23</code> 或超 i32 范围在解析期报错</li>
+<li>隐私参数、<code>intranet_replace</code> 的占位地址、<code>on_fail</code> 的兜底语义见 <a href="./04-functions-reference.html">04-functions-reference.md</a> 与 <a href="./functions/privacy_pipes.html">functions/privacy_pipes.md</a></li>
 </ul>
 <p><strong>示例</strong></p>
 <pre><code class="language-oml">host = read(url) | url(host) ;
-ts = pipe read(time) | Time::to_ts_zone(0, ms) ;
-flag = @message | starts_with('ERROR') | map_to(true) ;
+ts = pipe read(time) | Time::to_ts(0) ;
+t = pipe read(ts_ms) | Time::from_ts_ms(0) ;
+flag = pipe @message | starts_with('ERROR') | map_to(true) ;
+side = read(src_ip) | intranet_ip | on_fail('unknown') ;
+text = chars(hello) | mask(text, keep_first:1) ;
+fallback = read(src_ip) { _ : ip(127.0.0.1) } | intranet_ip ;
 </code></pre>
 <hr>
 <h2 id="对象与数组"><a class="header" href="#对象与数组">对象与数组</a></h2>
 <pre><code class="language-ebnf">object_expr       = "object", "{", object_item, { object_item }, "}" ;
 object_item       = object_targets, "=", object_value, [ ";" ] ;
-object_targets    = ident, { ",", ident }, [ ":", data_type ] ;
-object_value      = read_expr | take_expr | value_expr | builtin_fun | static_ref ;
+object_targets    = ( ident | "*" ), { ",", ident }, [ ":", data_type ] ;
+object_value      = pipe_expr
+                  | read_expr | take_expr | value_expr | builtin_fun | static_ref
+                  | object_expr | array_expr ;
+
+array_expr        = "array", "{", array_item, { array_item }, "}" ;
+array_item        = object_expr | array_expr | read_expr | take_expr
+                  | value_expr | builtin_fun | static_ref, [ ";" ] ;
 
 collect_expr      = "collect", var_get ;
 </code></pre>
 <p><strong>说明</strong></p>
 <ul>
-<li><code>object { ... }</code> 内部当前不再递归接受所有顶层表达式</li>
-<li>子项值当前只支持 <code>read/take</code>、值字面量、<code>Now::*</code>、静态符号</li>
-<li><code>collect</code> 的输入来源是一个 <code>var_get</code></li>
+<li><code>object { ... }</code> 子项值支持 <code>read/take</code>、值字面量、<code>Now::*</code>、静态符号、管道（如 <code>read(src_ip) | mask(ip)</code>），以及嵌套 <code>object { ... }</code> 与 <code>array { ... }</code> 字面量</li>
+<li><code>* = read(&lt;字段&gt;)</code> 是对象展开成员：把源 <code>obj</code> 字段的全部键值原样合并到当前对象。源字段缺失，或来源不是对象时，不写任何键。后续具名成员会覆盖同名键</li>
+<li><code>array { ... }</code> 元素为完整的 object / 值表达式，求值后收集为对象数组（元素字段名不进入 JSON 输出）</li>
+<li><code>collect</code> 的输入来源是一个 <code>var_get</code>（按 keys 收集为数组）</li>
 </ul>
 <p><strong>示例</strong></p>
 <pre><code class="language-oml">info : obj = object {
@@ -370,7 +478,30 @@ collect_expr      = "collect", var_get ;
     city, province : chars = read() ;
 } ;
 
+roles_obj = object {
+    source = object {
+        entity_type = chars(host) ;
+        host = object {
+            id = read(asset_id) ;
+            name = read(computer_name) ;
+            ip = read(ip) ;
+        } ;
+    } ;
+} ;
+
+signatures = array {
+    object { signer = read(process_sign) ; } ;
+    object { signer = read(process_parent_sign) ; } ;
+} ;
+
 ports : array = collect read(keys:[sport, dport]) ;
+
+// 整对象透传 + 注入（配合 WPL `json(obj@metric, ...)`）：
+// 契约里未声明的动态 label 原样保留，同时注入选择类 label。
+metric : obj = object {
+    * = read(metric) ;
+    tenant_id = read(option:[tenant_id]) ;
+} ;
 </code></pre>
 <hr>
 <h2 id="calc"><a class="header" href="#calc"><code>calc(...)</code></a></h2>
@@ -443,7 +574,7 @@ lookup_arg        = lookup_expr
                   | value_expr
                   | builtin_fun
                   | static_ref ;
-pipe_expr_noprefix = var_get, pipe_item, { pipe_item } ;
+pipe_expr_noprefix = pipe_source, pipe_item, { pipe_item } ;
 </code></pre>
 <p><strong>说明</strong></p>
 <ul>
@@ -452,21 +583,28 @@ pipe_expr_noprefix = var_get, pipe_item, { pipe_item } ;
 </ul>
 <hr>
 <h2 id="sql"><a class="header" href="#sql">SQL</a></h2>
-<pre><code class="language-ebnf">sql_expr          = "select", sql_body, "where", sql_cond, ";" ;
+<pre><code class="language-ebnf">sql_expr          = "select", sql_body, "where", sql_cond,
+                    [ "order by", order_item, { ",", order_item } ],
+                    [ "limit", unsigned ], ";" ;
+order_item        = sql_ident, [ "asc" | "desc" ] ;
 </code></pre>
 <p><strong>当前实现特征</strong></p>
 <ul>
 <li>SQL 必须从 <code>select</code> 开始</li>
 <li><code>where</code> 和结尾分号 <code>;</code> 都是必需的</li>
-<li><code>select</code> 与 <code>where</code> 之间的 body 在严格模式下会校验为 <code>&lt;cols&gt; from &lt;table&gt;</code></li>
+<li><code>order by</code> / <code>limit</code> 写在 <code>where</code> 条件之后，<code>limit</code> 必须在最后。没有 <code>where</code> 的 <code>select ... limit N</code> 解析失败</li>
+<li><code>order by</code> 每一列按标识符校验：非空，字符只能是 ASCII 字母、数字、<code>_</code> 或 <code>.</code>，可选 <code>asc</code> / <code>desc</code>。因此 <code>order by 1</code>、<code>order by t.col desc</code> 可以通过，<code>order by a b</code> 不行。<code>limit</code> 只能是结尾的非负整数</li>
+<li><code>select</code> 与 <code>where</code> 之间的 body：环境变量 <code>OML_SQL_STRICT</code> 默认开启（未设置即严格；仅 <code>0</code> 关闭）。严格模式下正文须能整理成 <code>&lt;列&gt; from &lt;来源&gt;</code>。列可以是标识符、<code>*</code> 或单层函数；来源是 <code>[A-Za-z0-9_.]</code>，或带可选别名的括号子查询。非严格模式校验失败时退回原文</li>
 <li><code>where</code> 条件由内部条件解析器处理，可引用 <code>read(...)</code></li>
-<li>针对 <code>fn(...) = literal</code> 做了兼容重写</li>
+<li><code>fn(...) = 字面量</code> 会改写成 <code>字面量 = fn(...)</code>。其中 <code>1 = ip4_between(x, a, b)</code> 再改写成 <code>a &lt;= ip4_int(x) and b &gt;= ip4_int(x)</code></li>
 </ul>
 <p><strong>示例</strong></p>
 <pre><code class="language-oml">user_name, level =
     select name, level
     from users
-    where id = read(user_id) ;
+    where id = read(user_id)
+    order by name asc
+    limit 10 ;
 </code></pre>
 <hr>
 <h2 id="static---"><a class="header" href="#static---"><code>static { ... }</code></a></h2>
@@ -493,13 +631,13 @@ static_calc       = "calc", "(", static_calc_expr, ")" ;
 <pre><code class="language-oml">* = take() ;
 alert* = take() ;
 *_log = read() ;
+*_mail = read() | mask(mail) ;
 </code></pre>
-<p>批量模式只支持 <code>read(...)</code> / <code>take(...)</code> 这两类来源。</p>
+<p>批量模式的来源只支持 <code>read(...)</code> / <code>take(...)</code>（可带默认值）。这两类来源后面可以再接管道。</p>
 <hr>
-<h2 id="实现差异说明"><a class="header" href="#实现差异说明">实现差异说明</a></h2>
-<p>如果你在旧文档或旧示例里看到下面这些内容，请以当前实现为准：</p>
+<h2 id="当前语法边界"><a class="header" href="#当前语法边界">当前语法边界</a></h2>
 <ul>
-<li>隐私段</li>
+<li>隐私处理通过管道算子完成</li>
 <li><code>query ...</code></li>
 <li><code>sxf_get(...)</code></li>
 <li><code>static</code> 中执行运行期表达式</li>

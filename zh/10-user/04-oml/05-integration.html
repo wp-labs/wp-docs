@@ -46,10 +46,10 @@
             const path_to_root = "../../";
             const default_light_theme = "light";
             const default_dark_theme = "navy";
-            window.path_to_searchindex_js = "../../searchindex-253f8552.js";
+            window.path_to_searchindex_js = "../../searchindex-66ecdd2a.js";
         </script>
         <!-- Start loading toc.js asap -->
-        <script src="../../toc-72b7c040.js"></script>
+        <script src="../../toc-3838f740.js"></script>
     </head>
     <body>
     <div id="mdbook-help-container">
@@ -285,7 +285,7 @@ timestamp : time = read(time) ;
 status : digit = read(status_code) ;
 uri = read(request_uri) ;
 
-# 创建结构化输出
+// 创建结构化输出
 log : obj = object {
     user : chars = read(user_id) ;
     time : time = read(timestamp) ;
@@ -300,19 +300,24 @@ log : obj = object {
 
 [sink_group]
 name = "输出组名称"
-oml = ["&lt;OML 模型名称&gt;", ...]  # 关联的 OML 模型
-rule = ["&lt;WPL 规则模式&gt;", ...]  # 可选：限定处理的规则
+oml = ["nginx_access"]          # set 名；也可以写成 set.item
+rule = []                        # 可选：不限定规则时留空
 parallel = 1                     # 可选：并行度
-tags = ["key:value", ...]        # 可选：标签
+tags = ["env:prod"]              # 可选：标签
 
 [[sink_group.sinks]]
 name = "输出目标名称"
 connect = "&lt;连接器 ID&gt;"
-tags = ["key:value", ...]
+tags = ["format:json"]
 
 [sink_group.sinks.params]
 # 连接器特定的参数
 </code></pre>
+<blockquote>
+<p><code>oml</code> 可以写 set 名（如 <code>nginx_access</code>，订阅 set 下所有 item），也可以写限定名（如 <code>nginx_access.access</code>，只订阅该 item）。
+同一 set 的不同 item 可以分别配到不同 <code>sink_group</code>；但同一个 <code>集合名.输出名</code> 只能属于一个 group。
+set 名和 <code>[[key]]</code> 都不能含 <code>.</code>。item key 可以含 <code>-</code> 和 <code>/</code>。同一个文件里的多个 <code>[[item]]</code> 之间不要写 <code>---</code>。<code>---</code> 之后、第一个 <code>[[item]]</code> 之前的 <code>static { ... }</code> 由这些输出共享。</p>
+</blockquote>
 <p><strong>示例</strong>：<code>topology/sinks/web_logs.toml</code></p>
 <pre><code class="language-toml">version = "2.0"
 
@@ -544,13 +549,13 @@ user_id = read(user_id) ;
 action = read(action) ;
 timestamp : time = Now::time() ;
 
-# 从数据库查询用户信息
+// 从数据库查询用户信息
 user_name, user_level =
     select name, level
     from users
     where id = read(user_id) ;
 
-# 聚合输出
+// 聚合输出
 activity : obj = object {
     user : obj = object {
         id : chars = read(user_id) ;
@@ -628,13 +633,14 @@ brokers = ["localhost:9092"]
 </code></pre>
 <h3 id="2-rule-模式设计"><a class="header" href="#2-rule-模式设计">2. Rule 模式设计</a></h3>
 <p>使用有意义的层次结构：</p>
-<pre><code class="language-oml"># 好的示例
+<pre><code class="language-oml">// 好的示例
 rule : /nginx/access_log
 rule : /apache/access_log
 rule : /system/cpu_metrics
 
-# 避免过于宽泛
-rule : *  # 会匹配所有数据
+// 避免过于宽泛
+rule : *
+// 会匹配所有数据
 </code></pre>
 <h3 id="3-sink-group-组织"><a class="header" href="#3-sink-group-组织">3. Sink Group 组织</a></h3>
 <p>按业务逻辑组织 Sink Group：</p>
@@ -678,27 +684,29 @@ oml = []  # 明确表示不使用 OML
 <li>检查 Sink Group 的 <code>oml</code> 配置</li>
 </ol>
 <p><strong>示例</strong>：</p>
-<pre><code class="language-oml"># OML 模型
+<pre><code class="language-oml">// OML 模型
 rule : /nginx/access_log
 
-# 数据 Rule
-/nginx/access  # ❌ 不匹配（缺少 _log）
+// 数据 Rule
+/nginx/access
+// ❌ 不匹配（缺少 _log）
 
-# 修正
-rule : /nginx/access*  # ✅ 匹配
+// 修正
+rule : /nginx/access*
+// ✅ 匹配
 </code></pre>
 <hr>
 <h3 id="问题-2数据被重复处理"><a class="header" href="#问题-2数据被重复处理">问题 2：数据被重复处理</a></h3>
 <p><strong>可能原因</strong>：</p>
 <ul>
-<li>多个 Sink Group 匹配同一数据</li>
-<li>多个 OML 模型匹配同一 Rule</li>
+<li>同一个 item 被多个 Sink Group 订阅（不同 item 可以分别进不同 group，但同一个 <code>集合名.输出名</code> 只能属于一个 group）</li>
+<li>同一 set 内声明了多个 <code>[[item]]</code>：这是<strong>预期的多输出</strong>，不是重复处理</li>
 </ul>
 <p><strong>排查步骤</strong>：</p>
 <ol>
-<li>检查所有 Sink Group 的 <code>rule</code> 配置</li>
-<li>确认是否需要并行处理</li>
-<li>调整 Rule 模式避免重复</li>
+<li>检查是否同一个 item 出现在多个 group 的 <code>oml</code> 中</li>
+<li>确认是否使用了多个 <code>[[item]]</code>；如果是，按 <code>wp_oml_name</code> 区分输出</li>
+<li>若不需要多输出，删除多余的 <code>[[item]]</code></li>
 </ol>
 <hr>
 <h3 id="问题-3oml-转换失败"><a class="header" href="#问题-3oml-转换失败">问题 3：OML 转换失败</a></h3>
@@ -716,7 +724,7 @@ rule : /nginx/access*  # ✅ 匹配
 <li>检查类型转换逻辑</li>
 </ol>
 <p><strong>示例</strong>：</p>
-<pre><code class="language-oml"># 容错处理
+<pre><code class="language-oml">// 容错处理
 port : digit = read(port) { _ : digit(80) } ;
 user_id = read(user_id) { _ : chars(unknown) } ;
 </code></pre>
